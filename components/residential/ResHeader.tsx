@@ -2,15 +2,22 @@ import Link from "next/link";
 import { IconPhone } from "@tabler/icons-react";
 import { residential } from "@/config/residential";
 import MobileMenu from "./MobileMenu";
+import ResourcesMenu from "./ResourcesMenu";
 
-const links = [
+// Shown in the header bar on desktop.
+const mainLinks = [
   { label: "How it works", href: "/#how-it-works" },
   { label: "Pricing", href: "/residential/pricing" },
   { label: "Airbnb hosts", href: "/hosts" },
   { label: "FAQ", href: "/residential/faq" },
+];
+// Tucked under the "Resources" dropdown on desktop.
+const resourceLinks = [
   { label: "Trash Day SD Guide", href: "/residential/trash-day" },
   { label: "Blog", href: "/blog" },
 ];
+// The phone menu is already a dropdown, so it lists everything.
+const links = [...mainLinks, ...resourceLinks];
 
 export default function ResHeader() {
   return (
@@ -26,11 +33,12 @@ export default function ResHeader() {
           </span>
         </Link>
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
-          {links.map((l) => (
+          {mainLinks.map((l) => (
             <Link key={l.href} href={l.href} className="hover:text-res-teal transition-colors">
               {l.label}
             </Link>
           ))}
+          <ResourcesMenu links={resourceLinks} />
         </nav>
         <div className="flex items-center gap-1.5 shrink-0">
         <a
