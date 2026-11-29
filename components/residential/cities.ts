@@ -21,9 +21,13 @@ export type CityPage = {
   strHeavy: boolean;
   // Banner photo at public/residential/cities/<slug>.jpg; `position` is the CSS object-position.
   photo?: { position?: string };
+  // Archived pages are left out of every list, the sitemap and the trash day guide, and their URL
+  // returns 404. The content stays here so the page can come back by removing this flag.
+  archived?: boolean;
 };
 
-export const cityPages: CityPage[] = [
+// Every city page, archived ones included. Use cityPages (live pages only) everywhere else.
+export const allCityPages: CityPage[] = [
   // The City of San Diego itself, for "trash can valet San Diego" searches. Its ZIPs are the
   // city neighborhoods that have no page of their own, so no ZIP is shared with another page.
   {
@@ -463,6 +467,7 @@ export const cityPages: CityPage[] = [
   },
   {
     slug: "coronado",
+    archived: true, // Archived by Adil 2026-11-29: Coronado taken out of the service area for now.
     name: "Coronado",
     zips: ["92118"],
     intro:
@@ -555,5 +560,8 @@ export const cityPages: CityPage[] = [
     photo: { position: "50% 10%" }, // keeps the Vista arch sign in view
   },
 ];
+
+// City pages that are live on the site (not archived).
+export const cityPages = allCityPages.filter((c) => !c.archived);
 
 export const cityBySlug = (slug: string) => cityPages.find((c) => c.slug === slug);

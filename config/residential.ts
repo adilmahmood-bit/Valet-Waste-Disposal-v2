@@ -134,7 +134,7 @@ export const residential = {
 
   // Launch ZIPs, set by Adil 2026-10-26 (San Diego and North County). Others go to the waitlist.
   // 2026-11-03: Adil opened all of coastal North County and coastal South County except
-  // Imperial Beach (91932 stays out).
+  // Imperial Beach (91932 stays out). 2026-11-29: Coronado taken out, so no South County for now.
   serviceZips: [
     "92007", "92008", "92009", "92010", "92011", "92014", "92024", "92029",
     "92037", "92056", "92064", "92067", "92069", "92075", "92078", "92081",
@@ -147,14 +147,14 @@ export const residential = {
     "92106", "92107", "92110",
     // Central San Diego, added by Adil 2026-11-03: Downtown, Uptown (Hillcrest, Mission Hills, Bankers Hill), North Park
     "92101", "92103", "92104",
-    // Coastal South County: Coronado (National City and Chula Vista left out by Adil 2026-11-03)
-    "92118",
+    // Coronado (92118) taken out by Adil 2026-11-29; its city page is archived in cities.ts.
+    // National City and Chula Vista were left out on 2026-11-03.
   ],
 
   // Cities and neighborhoods those ZIPs cover, for page copy and search engines. Keep in step with serviceZips.
   serviceCities: [
     "Oceanside", "Carlsbad", "Encinitas", "Cardiff-by-the-Sea", "Solana Beach", "Del Mar", "Rancho Santa Fe", "La Jolla",
-    "Pacific Beach", "Mission Beach", "Mission Bay", "Bay Park", "Ocean Beach", "Point Loma", "Coronado",
+    "Pacific Beach", "Mission Beach", "Mission Bay", "Bay Park", "Ocean Beach", "Point Loma",
     "Downtown San Diego", "Uptown", "Hillcrest", "Mission Hills", "North Park",
     "Carmel Valley", "Clairemont", "Linda Vista", "University City", "Sorrento Valley", "Mira Mesa", "Rancho Peñasquitos",
     "Rancho Bernardo", "Scripps Ranch", "Poway", "Escondido", "San Marcos", "Vista",
