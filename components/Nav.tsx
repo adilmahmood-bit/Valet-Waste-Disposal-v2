@@ -1,9 +1,9 @@
 "use client";
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import Link from "next/link";
 import { IconHome } from "@tabler/icons-react";
 import { poppins } from "@/app/fonts/fonts";
+import { DOORSTEP } from "@/lib/sites";
 
 export default function Nav() {
   const pathname = usePathname();
@@ -15,9 +15,6 @@ export default function Nav() {
     window.addEventListener("scroll", handler);
     return () => window.removeEventListener("scroll", handler);
   }, []);
-
-  // The app demo, residential pages (including /hosts) and admin have their own chrome.
-  if (["/app", "/residential", "/hosts", "/admin", "/account"].some((p) => pathname?.startsWith(p))) return null;
 
   // Section links point at the homepage, so they also work from /blog pages.
   const home = pathname === "/" ? "" : "/";
@@ -51,15 +48,15 @@ export default function Nav() {
 
         {/* Desktop nav */}
         <div className="hidden md:flex items-center gap-6">
-          {/* "For Homes" is the residential bin valet section; the homepage stays multifamily.
+          {/* "For Homes" goes to the residential site, yourdoorstepdisposal.com; this site stays multifamily.
               Filled in the homepage's step blue so it reads as its own button next to the teal "Get a Quote". */}
-          <Link
-            href="/residential"
+          <a
+            href={DOORSTEP}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-white rounded-full px-5 py-2 bg-[#2C7FB8] transition-colors duration-200 hover:bg-[#3A92CF]"
           >
             <IconHome size={16} stroke={2} aria-hidden="true" />
             For Homes
-          </Link>
+          </a>
           {links.map((l) => (
             <a
               key={l.href}
@@ -102,14 +99,14 @@ export default function Nav() {
           className="md:hidden px-4 pb-4 flex flex-col gap-4 border-t"
           style={{ backgroundColor: "#1B4F72", borderColor: "rgba(255,255,255,0.1)" }}
         >
-          <Link
-            href="/residential"
+          <a
+            href={DOORSTEP}
             className="mt-3 inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-white rounded-full px-4 py-2 bg-[#2C7FB8]"
             onClick={() => setOpen(false)}
           >
             <IconHome size={16} stroke={2} aria-hidden="true" />
             For Homes
-          </Link>
+          </a>
           {links.map((l) => (
             <a
               key={l.href}

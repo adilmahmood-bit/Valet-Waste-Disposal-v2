@@ -4,7 +4,8 @@ import JsonLd from "@/components/JsonLd";
 import Footer from "@/components/Footer";
 import PorterCalculator from "@/components/blog/PorterCalculator";
 import PollResults from "@/components/blog/PollResults";
-import { postUrl, posts, SITE, formatPostDate as fmt } from "@/lib/blog";
+import { postUrl, posts, formatPostDate as fmt } from "@/lib/blog";
+import { VALET as SITE } from "@/lib/sites";
 
 const post = posts.find((p) => p.slug === "is-valet-trash-worth-it")!;
 const url = postUrl(post.slug);

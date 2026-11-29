@@ -16,7 +16,7 @@ export default function FaqPage() {
       <JsonLd
         data={{
           "@context": "https://schema.org",
-          "@graph": [faqPage(faqs), breadcrumbs([{ name: "For Homes", path: "/residential" }, { name: "FAQ", path: "/residential/faq" }])],
+          "@graph": [faqPage(faqs), breadcrumbs([{ name: "For Homes", path: "/" }, { name: "FAQ", path: "/residential/faq" }])],
         }}
       />
       <h1 className="text-4xl font-bold">Trash-to-curb service: questions and answers</h1>

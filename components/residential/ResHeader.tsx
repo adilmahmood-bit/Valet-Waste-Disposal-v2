@@ -4,11 +4,12 @@ import { residential } from "@/config/residential";
 import MobileMenu from "./MobileMenu";
 
 const links = [
-  { label: "How it works", href: "/residential#how-it-works" },
+  { label: "How it works", href: "/#how-it-works" },
   { label: "Pricing", href: "/residential/pricing" },
   { label: "Airbnb hosts", href: "/hosts" },
   { label: "FAQ", href: "/residential/faq" },
   { label: "Trash Day SD Guide", href: "/residential/trash-day" },
+  { label: "Blog", href: "/blog" },
 ];
 
 export default function ResHeader() {
@@ -16,7 +17,7 @@ export default function ResHeader() {
     // Same blue as the main site's nav bar.
     <header className="relative bg-[#1B4F72] text-white">
       <div className="max-w-6xl mx-auto px-4 h-[72px] md:h-20 flex items-center justify-between gap-3">
-        <Link href="/residential" className="flex items-center gap-2.5 md:gap-3 min-w-0">
+        <Link href="/" className="flex items-center gap-2.5 md:gap-3 min-w-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo/vwd-icon-white.png" alt="Doorstep Disposal logo" aria-hidden="true" width={48} height={48} className="h-10 md:h-12 w-auto shrink-0" />
           <span className="leading-tight min-w-0">

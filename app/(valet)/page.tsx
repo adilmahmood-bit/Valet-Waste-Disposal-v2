@@ -9,6 +9,8 @@ import HowItWorks from "@/components/HowItWorks";
 import CTABand from "@/components/CTABand";
 import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
+import { VALET, DOORSTEP } from "@/lib/sites";
+import { BUSINESS_ID } from "@/components/residential/schema";
 
 // Leads with "valet trash", the phrase property managers search for.
 export const metadata: Metadata = {
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-const SITE = "https://yourdoorstepdisposal.com";
+const SITE = VALET;
 
 // Site name and business details for search engines; Google uses these for the site name and sitelinks.
 const siteJsonLd = {
@@ -44,8 +46,8 @@ const siteJsonLd = {
       telephone: "+1-619-324-8875",
       email: "contact@valetwastedisposal.com",
       areaServed: "San Diego County, CA",
-      // The residential and short-term rental brand, described on /residential.
-      subOrganization: { "@id": `${SITE}/residential#business`, name: "Doorstep Disposal", url: `${SITE}/residential` },
+      // The residential and short-term rental brand, on its own site.
+      subOrganization: { "@id": BUSINESS_ID, name: "Doorstep Disposal", url: DOORSTEP },
     },
     {
       "@type": "Service",
@@ -87,9 +89,9 @@ function ValetTrashAbout() {
         </p>
         <p className="text-ink-mid leading-relaxed">
           Looking for trash can to curb service for a house or short-term rental instead?{" "}
-          <Link href="/residential" className="font-semibold underline underline-offset-4" style={{ color: "#0E9AA7" }}>
+          <a href={DOORSTEP} className="font-semibold underline underline-offset-4" style={{ color: "#0E9AA7" }}>
             See our can-to-curb service for homes
-          </Link>
+          </a>
           .
         </p>
       </div>

@@ -26,10 +26,17 @@ const nextConfig = {
         destination: "https://yourdoorstepdisposal.com/:path*",
         permanent: true,
       },
-      { source: "/demo", destination: "/app", permanent: true },
-      { source: "/demo/:path*", destination: "/app/:path*", permanent: true },
-      // The hosts page moved to a shorter URL on 2026-11-03.
-      { source: "/residential/hosts", destination: "/hosts", permanent: true },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.valetwastedisposal.com" }],
+        destination: "https://valetwastedisposal.com/:path*",
+        permanent: true,
+      },
+      // /demo is the Valet app demo; send it straight to the Valet domain.
+      { source: "/demo", destination: "https://valetwastedisposal.com/app", permanent: true },
+      { source: "/demo/:path*", destination: "https://valetwastedisposal.com/app/:path*", permanent: true },
+      // The hosts page moved to a shorter URL on 2026-11-03 (it is on yourdoorstepdisposal.com).
+      { source: "/residential/hosts", destination: "https://yourdoorstepdisposal.com/hosts", permanent: true },
       { source: "/hosts/demo", destination: "/hosts/portal", permanent: true },
     ];
   },

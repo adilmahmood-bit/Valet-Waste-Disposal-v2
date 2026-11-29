@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
-import Footer from "@/components/Footer";
 import { PostHeader, PostFaqs, HomesCta } from "@/components/blog/PostParts";
 import { getPost, postMetadata, postJsonLd } from "@/lib/blogPage";
 import { cityPages } from "@/components/residential/cities";
@@ -170,7 +169,6 @@ export default function Page() {
           />
         </div>
       </article>
-      <Footer />
     </>
   );
 }

@@ -1,0 +1,59 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { posts } from "@/lib/blog";
+import { VALET, DOORSTEP, siteForHost } from "@/lib/sites";
+
+// One app, two websites. The domain a visitor came in on decides what they see.
+//
+// valetwastedisposal.com (apartments): /, /blog (apartment posts), /app demo, /privacy.
+//   Anything for homes or hosts is sent to yourdoorstepdisposal.com.
+// yourdoorstepdisposal.com (homes and short-term rentals): the residential home page at /,
+//   /residential/*, /hosts, /blog (home and STR posts), /account, /r, /admin.
+//   /residential itself redirects to /. Apartment pages are sent to valetwastedisposal.com.
+// Both: /api (forms, webhooks), /privacy, /llms.txt, sitemap and robots, static files.
+
+const homesSlugs = new Set(posts.filter((p) => p.audience === "homes").map((p) => p.slug));
+const apartmentSlugs = new Set(posts.filter((p) => p.audience === "apartments").map((p) => p.slug));
+
+// Paths that belong only to the Doorstep site.
+const DOORSTEP_PREFIXES = ["/residential", "/hosts", "/account", "/r", "/admin"];
+// Paths that belong only to the Valet site.
+const VALET_PREFIXES = ["/app"];
+
+const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
+
+function moved(req: NextRequest, base: string, path: string) {
+  return NextResponse.redirect(new URL(`${path}${req.nextUrl.search}`, base), 301);
+}
+
+export function proxy(req: NextRequest) {
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  const site = siteForHost(host);
+  const path = req.nextUrl.pathname;
+  const blogSlug = path.startsWith("/blog/") ? path.slice("/blog/".length).replace(/\/$/, "") : null;
+
+  if (site === "valet") {
+    // Doorstep pages live on the other domain. /residential was the home page there.
+    if (path === "/residential" || path === "/residential/") return moved(req, DOORSTEP, "/");
+    if (under(path, "/residential/blog")) return moved(req, DOORSTEP, path.replace("/residential/blog", "/blog"));
+    if (DOORSTEP_PREFIXES.some((p) => under(path, p))) return moved(req, DOORSTEP, path);
+    if (blogSlug && homesSlugs.has(blogSlug)) return moved(req, DOORSTEP, path);
+    return NextResponse.next();
+  }
+
+  // Doorstep
+  if (path === "/") return NextResponse.rewrite(new URL(`/residential${req.nextUrl.search}`, req.url));
+  if (path === "/residential" || path === "/residential/") return moved(req, DOORSTEP, "/");
+  // The Doorstep blog's pages live under app/residential/blog but are shown at /blog.
+  if (under(path, "/residential/blog")) return moved(req, DOORSTEP, path.replace("/residential/blog", "/blog"));
+  if (path === "/blog" || path === "/blog/") return NextResponse.rewrite(new URL("/residential/blog", req.url));
+  if (blogSlug && homesSlugs.has(blogSlug)) return NextResponse.rewrite(new URL(`/residential/blog/${blogSlug}`, req.url));
+  if (blogSlug && apartmentSlugs.has(blogSlug)) return moved(req, VALET, path);
+  if (VALET_PREFIXES.some((p) => under(path, p))) return moved(req, VALET, path);
+  return NextResponse.next();
+}
+
+export const config = {
+  // Skip API routes, Next's own files and anything with a file extension (images, PDFs, the
+  // nightly report HTML, robots.txt, sitemap.xml, llms.txt).
+  matcher: ["/((?!api/|_next/|.*\\.[a-zA-Z0-9]+$).*)"],
+};

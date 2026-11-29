@@ -203,7 +203,7 @@ export default function TrashDayPage() {
             },
             faqPage([...topFaqs, ...bottomFaqs, ...perHoliday, ...perCityBulky]),
             breadcrumbs([
-              { name: "For Homes", path: "/residential" },
+              { name: "For Homes", path: "/" },
               { name: "Trash day", path: "/residential/trash-day" },
             ]),
           ],
@@ -222,7 +222,7 @@ export default function TrashDayPage() {
         <div className="absolute inset-0 bg-res-navy/70 md:bg-res-navy/55" aria-hidden="true" />
         <div className="relative max-w-3xl mx-auto px-4 pt-8 pb-10 md:py-20 text-shadow-md text-shadow-black/80">
           <nav aria-label="Breadcrumb" className="text-xs text-white/60">
-            <Link href="/residential" className="hover:text-white">For Homes</Link> › <span className="text-white/80">Trash day</span>
+            <Link href="/" className="hover:text-white">For Homes</Link> › <span className="text-white/80">Trash day</span>
           </nav>
           <h1 className="mt-3 text-[2rem] md:text-5xl font-bold leading-[1.15]">
             When is trash day in San Diego? Updated <time dateTime={updated}>{year}</time>

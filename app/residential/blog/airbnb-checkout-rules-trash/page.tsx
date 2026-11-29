@@ -1,6 +1,5 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
-import Footer from "@/components/Footer";
 import { HomesCta, PostFaqs, PostHeader } from "@/components/blog/PostParts";
 import { getPost, postMetadata, postJsonLd } from "@/lib/blogPage";
 import { isLive } from "@/lib/blog";
@@ -174,7 +173,6 @@ export default function Page() {
           </p>
         </div>
       </article>
-      <Footer />
     </>
   );
 }

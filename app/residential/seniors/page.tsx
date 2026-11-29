@@ -58,7 +58,7 @@ export default function SeniorsPage() {
               areaServed: areaServed(),
               offers: offers(),
             },
-            breadcrumbs([{ name: "For Homes", path: "/residential" }, { name: "For seniors", path: "/residential/seniors" }]),
+            breadcrumbs([{ name: "For Homes", path: "/" }, { name: "For seniors", path: "/residential/seniors" }]),
           ],
         }}
       />
