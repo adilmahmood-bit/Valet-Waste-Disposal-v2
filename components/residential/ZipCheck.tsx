@@ -1,43 +1,96 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { isServiceZip } from "@/config/residential";
+import { isServiceZip, residential } from "@/config/residential";
+import { cityPages } from "./cities";
 import WaitlistForm from "./WaitlistForm";
 
+// "Do we serve you?" box: takes a 5-digit ZIP code or a city / neighborhood name.
+
+// "City of Del Mar" / "del mar, ca" / "Del-Mar" -> "del mar"
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/,?\s*(ca|california)\s*$/, "")
+    .replace(/^city of\s+/, "")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+type CityMatch = { name: string; slug?: string };
+
+// Places we serve: every city page (by name, slug or neighborhood) and every name in serviceCities.
+function findServedPlace(raw: string): CityMatch | null {
+  const q = norm(raw);
+  if (!q) return null;
+  const page =
+    cityPages.find((c) => norm(c.name) === q || norm(c.slug) === q) ??
+    cityPages.find((c) => c.name.split("&").some((part) => norm(part) === q)) ??
+    cityPages.find((c) => c.neighborhoods.some((n) => norm(n.replace(/\barea\b/i, "")) === q));
+  if (page) return { name: page.name, slug: page.slug };
+  const city = residential.serviceCities.find((c) => norm(c) === q);
+  return city ? { name: city } : null;
+}
+
+// Suggestions shown as you type.
+const suggestions = Array.from(new Set([...cityPages.map((c) => c.name), ...residential.serviceCities])).sort();
+
 export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?: boolean }) {
-  const [zip, setZip] = useState("");
-  const [checked, setChecked] = useState<string | null>(null);
+  const [value, setValue] = useState("");
+  // What was checked: a ZIP code, a place we serve, or a place we couldn't match.
+  const [checked, setChecked] = useState<
+    { kind: "zip"; zip: string } | { kind: "city"; match: CityMatch } | { kind: "unknown"; text: string } | null
+  >(null);
   const [hint, setHint] = useState(false);
 
-  const valid = /^\d{5}$/.test(zip);
-  const inArea = checked ? isServiceZip(checked) : false;
-  const signupHref = `/residential/signup?zip=${checked}${plan ? `&plan=${plan}` : ""}`;
+  const planParam = plan ? `plan=${plan}` : "";
+  const muted = dark ? "text-white/80" : "text-slate-600";
+  const box = `mt-4 rounded-2xl p-4 ${dark ? "bg-white/10" : "bg-res-mist"}`;
+  const startButton = "mt-3 inline-block rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-navy";
 
   return (
     <div id="check" className="scroll-mt-24">
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          setHint(!valid);
-          if (valid) setChecked(zip);
+          const text = value.trim();
+          const zip = text.replace(/\s/g, "");
+          if (/^\d{5}$/.test(zip)) {
+            setHint(false);
+            setChecked({ kind: "zip", zip });
+          } else if (/^\d+$/.test(zip) || text.length < 2) {
+            setHint(true);
+            setChecked(null);
+          } else {
+            setHint(false);
+            const match = findServedPlace(text);
+            setChecked(match ? { kind: "city", match } : { kind: "unknown", text });
+          }
         }}
         className="flex gap-2"
       >
-        <label htmlFor="zip-check" className="sr-only">Your ZIP code</label>
+        <label htmlFor="zip-check" className="sr-only">Your ZIP code or city</label>
         <input
           id="zip-check"
-          inputMode="numeric"
-          autoComplete="postal-code"
-          maxLength={5}
-          placeholder="Your ZIP code"
-          value={zip}
+          list="zip-check-places"
+          autoComplete="off"
+          maxLength={60}
+          placeholder="ZIP code or city"
+          value={value}
           onChange={(e) => {
-            setZip(e.target.value.replace(/\D/g, ""));
+            setValue(e.target.value);
             setChecked(null);
             setHint(false);
           }}
           className="flex-1 min-w-0 rounded-full border-2 border-slate-300 bg-white px-5 py-3 text-base text-res-navy focus:border-res-teal focus:outline-none"
         />
+        <datalist id="zip-check-places">
+          {suggestions.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
         <button
           type="submit"
           className={`shrink-0 rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white transition-colors ${dark ? "hover:bg-res-teal" : "hover:bg-res-navy"}`}
@@ -46,25 +99,50 @@ export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?:
         </button>
       </form>
       {hint && (
-        <p className={`mt-2 text-sm ${dark ? "text-white/80" : "text-slate-600"}`} role="alert">
-          Enter your 5-digit ZIP code.
+        <p className={`mt-2 text-sm ${muted}`} role="alert">
+          Enter a 5-digit ZIP code or a city name.
         </p>
       )}
 
-      {checked && inArea && (
-        <div className={`mt-4 rounded-2xl p-4 ${dark ? "bg-white/10" : "bg-res-mist"}`} role="status">
-          <p className="font-semibold">Good news: we serve {checked}.</p>
-          <Link href={signupHref} className="mt-3 inline-block rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-navy">
+      {checked?.kind === "zip" && isServiceZip(checked.zip) && (
+        <div className={box} role="status">
+          <p className="font-semibold">Good news: we serve {checked.zip}.</p>
+          <Link href={`/residential/signup?zip=${checked.zip}${planParam ? `&${planParam}` : ""}`} className={startButton}>
             Start sign-up
           </Link>
         </div>
       )}
 
-      {checked && !inArea && (
-        <div className={`mt-4 rounded-2xl p-4 ${dark ? "bg-white/10" : "bg-res-mist"}`} role="status">
-          <p className="font-semibold">We don&apos;t serve {checked} yet.</p>
+      {checked?.kind === "zip" && !isServiceZip(checked.zip) && (
+        <div className={box} role="status">
+          <p className="font-semibold">We don&apos;t serve {checked.zip} yet.</p>
           <p className="text-sm mt-1 opacity-90">Join the waitlist. We&apos;ll reach out when we start in your area.</p>
-          <WaitlistForm zip={checked} dark={dark} />
+          <WaitlistForm zip={checked.zip} dark={dark} />
+        </div>
+      )}
+
+      {checked?.kind === "city" && (
+        <div className={box} role="status">
+          <p className="font-semibold">Good news: we serve {checked.match.name}.</p>
+          {checked.match.slug && (
+            <p className="text-sm mt-1 opacity-90">
+              See{" "}
+              <Link href={`/residential/${checked.match.slug}`} className="font-semibold underline underline-offset-2">
+                {checked.match.name} ZIP codes and trash day
+              </Link>
+              .
+            </p>
+          )}
+          <Link href={`/residential/signup${planParam ? `?${planParam}` : ""}`} className={startButton}>
+            Start sign-up
+          </Link>
+        </div>
+      )}
+
+      {checked?.kind === "unknown" && (
+        <div className={box} role="status">
+          <p className="font-semibold">We don&apos;t serve &ldquo;{checked.text}&rdquo; yet, or we couldn&apos;t find it.</p>
+          <p className="text-sm mt-1 opacity-90">Enter your 5-digit ZIP code to check, or to join the waitlist for your area.</p>
         </div>
       )}
     </div>

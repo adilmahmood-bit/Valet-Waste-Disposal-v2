@@ -26,7 +26,7 @@ export default async function ServiceAreaPage({ searchParams }: { searchParams: 
         }}
       />
       <h1 className="text-4xl font-bold">Do we serve your street?</h1>
-      <p className="mt-3 text-slate-600">Enter your ZIP code. If we&apos;re not there yet, join the waitlist and we&apos;ll let you know.</p>
+      <p className="mt-3 text-slate-600">Enter your ZIP code or city. If we&apos;re not there yet, join the waitlist and we&apos;ll let you know.</p>
       <div className="mt-8">
         <ZipCheck plan={plan} />
       </div>

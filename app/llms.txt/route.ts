@@ -69,7 +69,7 @@ ${cityPages.map((c) => `- [${c.name}](${SITE}/residential/${c.slug})`).join("\n"
 
 ## Common questions
 
-${faqs.map((f) => `Q: ${f.q}\nA: ${f.a}`).join("\n\n")}
+${faqs.map((f) => `Q: ${f.q}\nA: ${f.a}${f.link ? ` ${f.link.label}: ${SITE}${f.link.href}` : ""}`).join("\n\n")}
 `;
 }
 

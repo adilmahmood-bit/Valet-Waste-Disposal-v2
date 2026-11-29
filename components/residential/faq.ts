@@ -7,7 +7,14 @@ const oneTime = planById("one_time")!;
 const askUs = `We're finalizing this. Call or text us at ${contact.phone} for details.`;
 
 // Answers follow the claims rules: no guarantee, credit or notice period until it's set in config.
-export const faqs: { q: string; a: string }[] = [
+export type Faq = {
+  q: string;
+  a: string;
+  // Optional link shown after the answer (not part of the answer text that search engines read).
+  link?: { href: string; label: string };
+};
+
+export const faqs: Faq[] = [
   {
     q: "How much does a trash can valet service cost?",
     a: `Weekly service is ${money(weekly.basePrice)} a month month-to-month, or ${money(annual.basePrice)} a month with a 12-month agreement, for up to ${weekly.includedBins} cans. Our first ${residential.promo.limit} customers get ${money(residential.promo.monthlyOff)} a month off with code ${residential.promo.label}: ${money(advertisedPrice(weekly))} and ${money(advertisedPrice(annual))}. Extra cans are ${money(weekly.extraBinPrice)} each per month. A one-time round trip is ${money(oneTime.basePrice)}.`,
@@ -64,7 +71,8 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "Do you take bulky items?",
-    a: `Bulky items aren't part of this service. Ask us about it.`,
+    a: "Bulky items aren't part of this service. Our bulky item guide covers free pickup and drop-off options in each city.",
+    link: { href: "/residential/trash-day#bulky", label: "See the bulky item pickup guide" },
   },
   {
     q: "Are your staff background-checked?",

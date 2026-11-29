@@ -210,7 +210,8 @@ export const residential = {
   policies: {
     // Set by Adil 2026-10-26: cancel anytime; it takes effect at the next billing month.
     cancellation: "Your cancellation takes effect at the start of your next billing month, and you won't be charged again." as string | null,
-    missedVisit: null as string | null, // FILL IN
+    // Set by Adil 2026-11-29.
+    missedVisit: "It's extremely unlikely, because we track every visit with photo proof. In the rare event we miss one, we credit that week back to you." as string | null,
     rain: "Yes. We come rain or shine." as string | null, // Set by Adil 2026-10-26
   },
 };
