@@ -9,7 +9,7 @@ const mainLinks = [
   { label: "How it works", href: "/#how-it-works" },
   { label: "Pricing", href: "/residential/pricing" },
   { label: "Airbnb hosts", href: "/hosts" },
-  { label: "FAQ", href: "/residential/faq" },
+  { label: "FAQ & Service Area", href: "/residential/faq" },
 ];
 // Tucked under the "Resources" dropdown on desktop.
 const resourceLinks = [
@@ -32,7 +32,8 @@ export default function ResHeader() {
             <span className="block text-[11px] md:text-xs font-medium uppercase tracking-[0.18em] text-res-teal">For Homes</span>
           </span>
         </Link>
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+        {/* Full link bar from laptop width; below that the ☰ menu (MobileMenu) has every link. */}
+        <nav className="hidden lg:flex items-center gap-6 text-sm font-medium whitespace-nowrap">
           {mainLinks.map((l) => (
             <Link key={l.href} href={l.href} className="hover:text-res-teal transition-colors">
               {l.label}
