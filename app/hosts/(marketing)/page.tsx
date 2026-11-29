@@ -85,7 +85,7 @@ export default function HostsPage() {
               offers: offers(),
             },
             faqPage(faqs),
-            breadcrumbs([{ name: "For Homes", path: "/residential" }, { name: "Airbnb & Vrbo hosts", path: "/hosts" }]),
+            breadcrumbs([{ name: "For Homes", path: "/" }, { name: "Airbnb & Vrbo hosts", path: "/hosts" }]),
           ],
         }}
       />

@@ -69,7 +69,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
       },
       faqPage(city.faqs),
       breadcrumbs([
-        { name: "For Homes", path: "/residential" },
+        { name: "For Homes", path: "/" },
         { name: "Service area", path: "/residential/service-area" },
         { name: city.name, path: `/residential/${city.slug}` },
       ]),
@@ -98,7 +98,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
         {/* Dark text shadow keeps the copy readable over the photo. */}
         <div className={`relative max-w-4xl mx-auto px-4 pt-8 pb-10 md:py-20 ${city.photo ? "text-shadow-md text-shadow-black/80" : ""}`}>
           <nav aria-label="Breadcrumb" className="text-xs text-white/60">
-            <Link href="/residential" className="hover:text-white">For Homes</Link> ›{" "}
+            <Link href="/" className="hover:text-white">For Homes</Link> ›{" "}
             <Link href="/residential/service-area" className="hover:text-white">Service area</Link> › <span className="text-white/80">{city.name}</span>
           </nav>
           <h1 className="mt-3 text-[2rem] md:text-5xl font-bold leading-[1.15]">Trash can valet in {city.name}</h1>

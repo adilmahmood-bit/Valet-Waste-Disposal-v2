@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { VALET } from "@/lib/sites";
 import { residential } from "@/config/residential";
 import { cityPages } from "./cities";
 
@@ -30,7 +31,8 @@ export default function ResFooter() {
           <Link href="/residential/faq" className="hover:text-white">FAQ</Link>
           <Link href="/residential/terms" className="hover:text-white">Service terms</Link>
           <Link href="/privacy" className="hover:text-white">Privacy notice</Link>
-          <Link href="/" className="hover:text-white">Apartment communities</Link>
+          <Link href="/blog" className="hover:text-white">Blog</Link>
+          <a href={VALET} className="hover:text-white">Apartment communities</a>
         </div>
         <div className="flex flex-col gap-1">
           <p className="font-semibold text-white">Areas</p>

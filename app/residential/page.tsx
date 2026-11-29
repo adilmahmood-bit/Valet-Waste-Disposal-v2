@@ -31,7 +31,8 @@ const trust = ["Background-checked staff", "Locally owned in San Diego", "Follow
 const section = "py-10 md:py-20";
 const heading = "text-2xl md:text-3xl font-bold text-center";
 
-export const metadata: Metadata = { alternates: { canonical: "/residential" } };
+// Served at yourdoorstepdisposal.com/ (proxy.ts); /residential redirects there.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // What Google and AI tools read about this page: the business, the service, where, and for how much.
 function serviceJsonLd() {
@@ -43,7 +44,7 @@ function serviceJsonLd() {
         "@type": "Service",
         name: "Doorstep Disposal Trash Can Valet",
         serviceType: "Curbside trash can service",
-        url: `${SITE}/residential`,
+        url: SITE,
         description: "We take trash, recycling and green waste cans to the curb the evening before pickup and bring them back after.",
         provider: businessRef(),
         areaServed: areaServed(),

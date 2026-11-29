@@ -2,7 +2,8 @@ import { residential, enabledPlans, advertisedPrice, promoOn, money } from "@/co
 import { cityPages } from "@/components/residential/cities";
 import { faqs } from "@/components/residential/faq";
 import { SITE } from "@/components/residential/schema";
-import { livePosts } from "@/lib/blog";
+import { livePosts, postUrl } from "@/lib/blog";
+import { VALET } from "@/lib/sites";
 
 // /llms.txt: a plain-text summary of the business for AI assistants and crawlers
 // (see llmstxt.org). Built from config at build time, so prices, areas and contact
@@ -49,18 +50,18 @@ Valet Waste Disposal provides nightly doorstep valet trash for apartment communi
 
 ## Pages
 
-- [Trash-to-curb service for homes](${SITE}/residential)
+- [Trash-to-curb service for homes](${SITE}/)
 - [Pricing](${SITE}/residential/pricing)
 - [Service area and ZIP check](${SITE}/residential/service-area)
 - [Airbnb and Vrbo hosts](${SITE}/hosts)
 - [Service for seniors](${SITE}/residential/seniors)
 - [FAQ](${SITE}/residential/faq)
 - [When is trash day? Pickup day finder for San Diego County](${SITE}/residential/trash-day)
-- [Apartment valet trash](${SITE}/)
+- [Apartment valet trash](${VALET}/)
 
 ## Articles for apartment managers
 
-${livePosts.map((p) => `- [${p.title}](${SITE}/blog/${p.slug}): ${p.description}`).join("\n")}
+${livePosts.map((p) => `- [${p.title}](${postUrl(p.slug)}): ${p.description}`).join("\n")}
 
 ## City pages
 

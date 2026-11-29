@@ -21,7 +21,7 @@ export default async function ServiceAreaPage({ searchParams }: { searchParams: 
           "@context": "https://schema.org",
           "@graph": [
             residentialBusiness(),
-            breadcrumbs([{ name: "For Homes", path: "/residential" }, { name: "Service area", path: "/residential/service-area" }]),
+            breadcrumbs([{ name: "For Homes", path: "/" }, { name: "Service area", path: "/residential/service-area" }]),
           ],
         }}
       />

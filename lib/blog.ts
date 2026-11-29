@@ -1,7 +1,13 @@
-// Blog posts. Each post has its own page under app/blog/<slug>/page.tsx; this list feeds the
-// /blog index (grouped by audience), the sitemap and llms.txt. Newest first within each audience.
+// Blog posts. This list feeds both blog indexes, the sitemaps and llms.txt. Newest first within each audience.
+// Each site has its own blog at /blog:
+//   "apartments" posts: valetwastedisposal.com, page at app/(valet)/blog/<slug>/page.tsx
+//   "homes" posts:      yourdoorstepdisposal.com, page at app/residential/blog/<slug>/page.tsx
+//                       (proxy.ts serves them at /blog/<slug> on that domain)
 
-export const SITE = "https://yourdoorstepdisposal.com";
+import { VALET, DOORSTEP, type Site } from "./sites";
+
+// Used by the customer portal, admin and email code for links: all on the Doorstep site.
+export const SITE = DOORSTEP;
 
 export type Post = {
   slug: string;
@@ -97,7 +103,15 @@ export const posts: Post[] = [
 export const livePosts = posts.filter((p) => !p.archived);
 export const isLive = (slug: string) => livePosts.some((p) => p.slug === slug);
 
-export const postUrl = (slug: string) => `${SITE}/blog/${slug}`;
+export const postSiteKey = (p: Post): Site => (p.audience === "homes" ? "doorstep" : "valet");
+// The site (domain) a post lives on.
+export const postSite = (p: Post) => (p.audience === "homes" ? DOORSTEP : VALET);
+export const livePostsFor = (site: Site) => livePosts.filter((p) => postSiteKey(p) === site);
+
+export const postUrl = (slug: string) => {
+  const p = posts.find((x) => x.slug === slug);
+  return `${p ? postSite(p) : DOORSTEP}/blog/${slug}`;
+};
 
 // "2026-11-17" -> "November 17, 2026"
 export const formatPostDate = (iso: string) =>

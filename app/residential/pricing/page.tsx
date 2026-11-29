@@ -28,7 +28,7 @@ export default function PricingPage() {
               provider: residentialBusiness(),
               offers: offers(),
             },
-            breadcrumbs([{ name: "For Homes", path: "/residential" }, { name: "Pricing", path: "/residential/pricing" }]),
+            breadcrumbs([{ name: "For Homes", path: "/" }, { name: "Pricing", path: "/residential/pricing" }]),
           ],
         }}
       />

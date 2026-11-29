@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { posts, postUrl, SITE, type Post } from "@/lib/blog";
+import { posts, postUrl, postSite, type Post } from "@/lib/blog";
+import { VALET } from "@/lib/sites";
 import { BUSINESS_ID } from "@/components/residential/schema";
 
 // Shared metadata and structured data for blog post pages. Homeowner posts are credited to
@@ -9,6 +10,7 @@ export const getPost = (slug: string) => posts.find((p) => p.slug === slug)!;
 
 export function postMetadata(post: Post): Metadata {
   return {
+    metadataBase: new URL(postSite(post)),
     title: { absolute: post.seoTitle ?? post.title },
     description: post.description,
     alternates: { canonical: `/blog/${post.slug}` },
@@ -30,7 +32,10 @@ export function postMetadata(post: Post): Metadata {
 // BlogPosting + FAQPage + BreadcrumbList. Questions must match the page word for word.
 export function postJsonLd(post: Post, faqs: { q: string; a: string }[], about: string[]) {
   const url = postUrl(post.slug);
-  const by = post.audience === "homes" ? { "@id": BUSINESS_ID } : { "@id": `${SITE}/#org` };
+  const SITE = postSite(post);
+  // The company (Valet Waste Disposal) publishes both sites.
+  const org = { "@id": `${VALET}/#org` };
+  const by = post.audience === "homes" ? { "@id": BUSINESS_ID } : org;
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -43,7 +48,7 @@ export function postJsonLd(post: Post, faqs: { q: string; a: string }[], about: 
         datePublished: post.published,
         dateModified: post.updated,
         author: by,
-        publisher: { "@id": `${SITE}/#org` },
+        publisher: org,
         mainEntityOfPage: url,
         about,
         spatialCoverage: { "@type": "AdministrativeArea", name: "San Diego County, CA" },

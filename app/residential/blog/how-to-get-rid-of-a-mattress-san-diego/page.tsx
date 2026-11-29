@@ -1,6 +1,5 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
-import Footer from "@/components/Footer";
 import { BulkyTable, bulkyRows, extraBulkyRows } from "@/components/residential/BulkyTable";
 import { PostHeader, PostFaqs, HomesCta } from "@/components/blog/PostParts";
 import { getPost, postMetadata, postJsonLd } from "@/lib/blogPage";
@@ -142,7 +141,6 @@ export default function Page() {
           />
         </div>
       </article>
-      <Footer />
     </>
   );
 }

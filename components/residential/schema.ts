@@ -3,7 +3,9 @@ import { residential, enabledPlans } from "@/config/residential";
 // Structured data shared by the residential and /hosts pages. Every page names the same
 // business ("Doorstep Disposal", run by Valet Waste Disposal) under one @id, so search
 // engines and AI tools see a single brand instead of two competing names.
-export const SITE = "https://yourdoorstepdisposal.com";
+import { VALET, DOORSTEP } from "@/lib/sites";
+
+export const SITE = DOORSTEP;
 export const BRAND = "Doorstep Disposal";
 export const PARENT = "Valet Waste Disposal";
 export const BUSINESS_ID = `${SITE}/residential#business`;
@@ -23,14 +25,14 @@ export function residentialBusiness() {
     alternateName: `${BRAND} - Trash-to-Curb`,
     description:
       "Trash-to-curb (trash can valet) service for homes and short-term rentals in San Diego and North County. We take trash, recycling and green waste cans to the curb the evening before pickup and bring them back after.",
-    url: `${SITE}/residential`,
+    url: SITE,
     telephone: `+1-${contact.phone}`,
     email: contact.email,
     image: `${SITE}/residential-hero-ranch.jpg`,
     address: { "@type": "PostalAddress", addressLocality: "San Diego", addressRegion: "CA", addressCountry: "US" },
     areaServed: areaServed(),
     sameAs: [GOOGLE_PROFILE],
-    parentOrganization: { "@type": "Organization", "@id": `${SITE}/#org`, name: PARENT, url: SITE },
+    parentOrganization: { "@type": "Organization", "@id": `${VALET}/#org`, name: PARENT, url: VALET },
   };
 }
 
