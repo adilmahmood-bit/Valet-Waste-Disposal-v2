@@ -39,6 +39,16 @@ function serviceJsonLd() {
   return {
     "@context": "https://schema.org",
     "@graph": [
+      // The site name Google shows above results ("Doorstep Disposal" instead of the bare domain).
+      // Only on the home page, as Google asks.
+      {
+        "@type": "WebSite",
+        "@id": `${SITE}/#website`,
+        name: "Doorstep Disposal",
+        alternateName: ["Doorstep Disposal Trash Can Valet", "yourdoorstepdisposal.com"],
+        url: `${SITE}/`,
+        publisher: businessRef(),
+      },
       residentialBusiness(),
       {
         "@type": "Service",
