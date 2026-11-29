@@ -25,7 +25,7 @@ export default function FaqPage() {
       {/* Same ZIP list and checker as /residential/service-area. */}
       <section id="service-area" className="mt-8 rounded-2xl bg-res-mist p-6 scroll-mt-6">
         <h2 className="text-2xl font-bold">Do we serve your street?</h2>
-        <p className="mt-2 text-slate-700">Enter your ZIP code. If we&apos;re not there yet, join the waitlist and we&apos;ll let you know.</p>
+        <p className="mt-2 text-slate-700">Enter your ZIP code or city. If we&apos;re not there yet, join the waitlist and we&apos;ll let you know.</p>
         <div className="mt-5">
           <ZipCheck />
         </div>
@@ -46,6 +46,11 @@ export default function FaqPage() {
           <div key={f.q} className="py-5">
             <h3 className="font-semibold text-lg">{f.q}</h3>
             <p className="mt-2 text-slate-700 leading-relaxed">{f.a}</p>
+            {f.link && (
+              <Link href={f.link.href} className="mt-2 inline-block font-semibold text-res-teal-dark hover:underline">
+                {f.link.label} →
+              </Link>
+            )}
           </div>
         ))}
       </div>
