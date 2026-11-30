@@ -7,6 +7,7 @@ import { VALET, DOORSTEP, siteForHost } from "@/lib/sites";
 // valetwastedisposal.com (apartments): /, /blog (apartment posts), /app demo, /privacy.
 //   Anything for homes or hosts is sent to yourdoorstepdisposal.com.
 // yourdoorstepdisposal.com (homes and short-term rentals): the residential home page at /,
+//   /app and /portal (short links to the /hosts/portal STR demo),
 //   /residential/*, /hosts, /blog (home and STR posts), /account, /r, /admin.
 //   /residential itself redirects to /. Apartment pages are sent to valetwastedisposal.com.
 // Both: /api (forms, webhooks), /privacy, /llms.txt, sitemap and robots, static files.
@@ -48,6 +49,10 @@ export function proxy(req: NextRequest) {
   if (path === "/blog" || path === "/blog/") return NextResponse.rewrite(new URL("/residential/blog", req.url));
   if (blogSlug && homesSlugs.has(blogSlug)) return NextResponse.rewrite(new URL(`/residential/blog/${blogSlug}`, req.url));
   if (blogSlug && apartmentSlugs.has(blogSlug)) return moved(req, VALET, path);
+  // Short links to the STR host portal demo. Temporary redirects so they can be repointed later.
+  // (/app/<page> still goes to the Valet apartment demo below.)
+  if (path === "/app" || path === "/app/") return NextResponse.redirect(new URL(`/hosts/portal${req.nextUrl.search}`, req.url), 307);
+  if (under(path, "/portal")) return NextResponse.redirect(new URL(`/hosts${path}${req.nextUrl.search}`, req.url), 307);
   if (VALET_PREFIXES.some((p) => under(path, p))) return moved(req, VALET, path);
   return NextResponse.next();
 }
