@@ -8,7 +8,7 @@ import { residentialBusiness, breadcrumbs } from "@/components/residential/schem
 
 export const metadata: Metadata = {
   title: { absolute: "Trash Can Valet Service Area: San Diego & North County" },
-  description: `Curbside trash can service in ${residential.serviceCities.slice(0, 6).join(", ")} and more. Check your ZIP code or join the waitlist.`,
+  description: `Curbside trash can service in ${residential.serviceCities.slice(0, 4).join(", ")} and more. Check your ZIP code to see if we serve your street.`,
   alternates: { canonical: "/residential/service-area" },
 };
 

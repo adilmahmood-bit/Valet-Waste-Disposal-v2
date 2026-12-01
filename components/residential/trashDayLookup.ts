@@ -59,7 +59,6 @@ export const sanDiegoCity: OtherArea = {
 // and Republic Services' Chula Vista page all list the same six holidays.
 export const otherAreas: OtherArea[] = [
   sanDiegoCity,
-  { name: "Escondido", hauler: "Escondido Disposal (EDCO)", url: "https://www.escondidodisposal.com/service-schedules/", linkLabel: "Escondido Disposal collection day lookup", zips: ["92025", "92026", "92027", "92029"], holidaysObserved: sixHolidays , bulkySummary: { curbside: true, cost: "$16.71 per item ($66.85 for fridges, freezers and AC units)", mattresses: "Ask Escondido Disposal" }, bulkyLink: { href: "https://www.escondidodisposal.com/residential-waste-services/curbside-pickup/bulky-item-pickup/", label: "Escondido Disposal bulky item pickup" } },
   { name: "Poway", hauler: "EDCO", url: edcoLookup("poway"), linkLabel: "EDCO Poway collection day lookup", zips: ["92064"], holidaysObserved: sixHolidays , bulkySummary: edcoFee, bulkyLink: edcoBulky("poway", "Poway") },
   // Republic Services' all-locations schedule lookup (Adil, 2026-11-15).
   { name: "Chula Vista", hauler: "Republic Services", url: "https://www.republicservices.com/schedule", linkLabel: "Republic Services pickup schedule", zips: ["91910", "91911", "91913", "91914", "91915"], aliases: ["eastlake", "otay ranch", "rancho del rey"], holidaysObserved: sixHolidays , bulkySummary: { curbside: true, cost: "Not published", mattresses: "Ask Republic" }, bulkyLink: { href: "https://www.republicservices.com/municipality/chula-vista-ca", label: "Republic Services Chula Vista" } },
@@ -110,14 +109,19 @@ export type TrashDayMatch =
 // Neighborhood pages inside the City of San Diego (they use the City's collection lookup).
 const sdPages = cityPages.filter((c) => trashCollectors[c.slug]?.lookupUrl === sdCity.lookupUrl);
 
+// City pages without a hauler entry (Rancho Santa Fe: several haulers) fall through to the County guide.
+const hauledPages = cityPages.filter((c) => trashCollectors[c.slug]);
+
 export function findTrashDay(raw: string): TrashDayMatch | null {
   const q = normalizePlace(raw);
   if (!q) return null;
 
   const zip = q.match(/\b(9[12]\d{3})\b/)?.[1];
   if (zip) {
-    const pages = cityPages.filter((c) => c.zips.includes(zip));
+    const pages = hauledPages.filter((c) => c.zips.includes(zip));
     // Vista's page lists only the ZIPs we serve; its trash rules cover all of Vista.
+    // Escondido's page lists only the ZIP we serve; its trash rules cover all of the city.
+    if (["92025", "92026", "92027"].includes(zip)) return { kind: "page", slug: "escondido", name: "Escondido" };
     if (zip === "92084") return { kind: "page", slug: "vista", name: "Vista" };
     if (pages.length === 1) return { kind: "page", slug: pages[0].slug, name: pages[0].name };
     if (pages.length > 1) {
@@ -136,9 +140,9 @@ export function findTrashDay(raw: string): TrashDayMatch | null {
   }
 
   const page =
-    cityPages.find((c) => normalizePlace(c.name) === q || normalizePlace(c.slug.replace(/-/g, " ")) === q) ??
-    cityPages.find((c) => c.name.split("&").some((part) => normalizePlace(part) === q)) ??
-    cityPages.find((c) => c.neighborhoods.some((n) => normalizePlace(n.replace(/\barea\b/, "")) === q));
+    hauledPages.find((c) => normalizePlace(c.name) === q || normalizePlace(c.slug.replace(/-/g, " ")) === q) ??
+    hauledPages.find((c) => c.name.split("&").some((part) => normalizePlace(part) === q)) ??
+    hauledPages.find((c) => c.neighborhoods.some((n) => normalizePlace(n.replace(/\barea\b/, "")) === q));
   if (page) return { kind: "page", slug: page.slug, name: page.name };
 
   const area = otherAreas.find((a) => normalizePlace(a.name) === q || a.aliases?.includes(q));

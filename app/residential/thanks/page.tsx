@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { residential } from "@/config/residential";
 import { addDays, formatLong } from "@/lib/residential/schedule";
+import TrackEvent from "@/components/TrackEvent";
 
 export const metadata: Metadata = { title: "Thank you", robots: { index: false } };
 
@@ -14,6 +15,8 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="max-w-xl mx-auto px-4 py-12 md:py-16">
+      {/* Counts a finished sign-up (not the unpaid case, where the person still has to pay). */}
+      {!unpaid && <TrackEvent name={quote ? "quote_request" : "sign_up"} />}
       <h1 className="text-3xl md:text-4xl font-bold">{name ? `Thank you, ${name}!` : "Thank you!"}</h1>
 
       {unpaid ? (

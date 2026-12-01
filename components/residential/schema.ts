@@ -11,6 +11,8 @@ export const PARENT = "Valet Waste Disposal";
 export const BUSINESS_ID = `${SITE}/residential#business`;
 // Doorstep Disposal's Google Business Profile (knowledge graph ID /g/11zkyrvklp, from the share
 // link Adil sent 2026-11-23). Tells Google the site and the profile are the same business.
+export const NEXTDOOR_PAGE = "https://nextdoor.com/page/valet-waste-disposal-solana-beach-ca";
+export const GOOGLE_SHARE = "https://share.google/nf9k2v7Q5HXzQvqzf";
 export const GOOGLE_PROFILE = "https://www.google.com/search?kgmid=/g/11zkyrvklp";
 
 export const areaServed = () => residential.serviceCities.map((name) => ({ "@type": "City", name: `${name}, CA` }));
@@ -31,7 +33,7 @@ export function residentialBusiness() {
     image: `${SITE}/residential-hero-ranch.jpg`,
     address: { "@type": "PostalAddress", addressLocality: "San Diego", addressRegion: "CA", addressCountry: "US" },
     areaServed: areaServed(),
-    sameAs: [GOOGLE_PROFILE],
+    sameAs: [GOOGLE_PROFILE, GOOGLE_SHARE, NEXTDOOR_PAGE],
     parentOrganization: { "@type": "Organization", "@id": `${VALET}/#org`, name: PARENT, url: VALET },
   };
 }

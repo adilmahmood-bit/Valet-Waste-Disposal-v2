@@ -55,6 +55,7 @@ export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?:
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag?.("event", "check_address");
           const text = value.trim();
           const zip = text.replace(/\s/g, "");
           if (/^\d{5}$/.test(zip)) {
