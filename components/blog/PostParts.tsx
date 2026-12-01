@@ -82,7 +82,7 @@ export function HomesCta({
 // A short call to action for the middle of a post, so readers who stop early still see it.
 export function InlineCta({ text, link }: { text: string; link: CtaLink }) {
   return (
-    <aside className="key-points">
+    <aside className="cta-inline">
       <p>
         {text}{" "}
         <Link href={link.href} className="font-semibold text-teal hover:underline">
