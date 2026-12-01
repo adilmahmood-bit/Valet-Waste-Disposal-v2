@@ -1,6 +1,6 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
-import { HomesCta, PostFaqs, PostHeader } from "@/components/blog/PostParts";
+import { HomesCta, InlineCta, PostFaqs, PostHeader } from "@/components/blog/PostParts";
 import { getPost, postMetadata, postJsonLd } from "@/lib/blogPage";
 import { isLive } from "@/lib/blog";
 import { residential, planById, advertisedPrice, money } from "@/config/residential";
@@ -18,7 +18,7 @@ const price = `${money(advertisedPrice(weekly))} a month per property for up to 
 const faqs = [
   {
     q: "Can Airbnb hosts make guests take out the trash?",
-    a: "Not anymore, for bookings made on or after November 20, 2026. Airbnb's house rules policy says hosts generally can't ask guests to do tasks that take significant effort or time or that a cleaner would normally do, and it names taking trash offsite as one of them.",
+    a: "For bookings made on or after November 20, 2026, mostly not. Airbnb's house rules policy says hosts generally can't ask guests to do tasks that take significant effort or time or that a cleaner would normally do, and it names taking trash offsite as one of them. Rolling carts to the curb isn't named, but it's the kind of chore the policy is aimed at, so most hosts are taking it off the guest's list.",
   },
   {
     q: "When do Airbnb's new checkout rules start?",
@@ -52,7 +52,7 @@ export default function Page() {
         <div className="max-w-3xl mx-auto">
           <PostHeader
             post={post}
-            lede="Airbnb's new house rules policy takes the trash off the guest's checkout list. Here's what changed, when it starts, and how San Diego hosts can still get the cans to the curb and back every week."
+            lede="Airbnb's new house rules policy limits the chores hosts can ask of guests, and taking trash offsite is one of them. Here's what changed, when it starts, and how San Diego hosts can still get the cans to the curb and back every week."
           />
 
           <div className="article mt-8">
@@ -62,7 +62,7 @@ export default function Page() {
                 <li>For bookings made on or after November 20, 2026, Airbnb hosts generally can&apos;t ask guests to take trash offsite.</li>
                 <li>Stripping beds and washing and putting away dishes are off the list too.</li>
                 <li>House rules must be on the listing at booking. No new rules by message or signs after booking.</li>
-                <li>Trash day is now fully the host&apos;s job: cans out by 6 a.m., and back in by 6 p.m. in the City of San Diego.</li>
+                <li>Trash day is safest as the host&apos;s job: cans out by 6 a.m., and back in by 6 p.m. in the City of San Diego.</li>
               </ul>
             </aside>
 
@@ -81,7 +81,15 @@ export default function Page() {
             <p>
               The same policy says house rules have to be reasonable and shown in the house rules section of the listing
               when the guest books. Hosts can&apos;t add new rules after booking, whether by message, by a sign in the home
-              or in person. Hosts also can&apos;t fine guests for breaking a rule.
+              or in person. Hosts also generally can&apos;t fine guests for breaking a rule.
+            </p>
+
+            <h2>Does that include rolling the cans to the curb?</h2>
+            <p>
+              Airbnb&apos;s example is taking trash <em>offsite</em>, and the policy doesn&apos;t mention carts or trash
+              day. But rolling cans out and back is a task that takes time, has to happen at set hours, and is usually done
+              by the host or a cleaner. That&apos;s what the policy is aimed at, and if a guest complains, Airbnb makes the
+              call. Most hosts will want trash day off the guest&apos;s list.
             </p>
 
             <h2>What happens to hosts who ignore it</h2>
@@ -104,7 +112,7 @@ export default function Page() {
               Taking trash out isn&apos;t just carrying a bag to the cart. On trash day the carts have to be at the curb by
               6 a.m. In the City of San Diego they must also be back in by 6 p.m. the same day and stored out of view from
               the street. In Oceanside, carts have to be off the street by 11 p.m. Guests were never a reliable way to meet
-              those times, and now you can&apos;t make it their job at all.
+              those times, and making it their job now puts your listing at risk.
             </p>
             <p>
               Checkout day and trash day rarely line up, either. A cleaner who comes on checkout day may never be there on
@@ -129,6 +137,10 @@ export default function Page() {
               <li><strong>A neighbor.</strong> Common and often reliable, until they travel or move.</li>
               <li><strong>A valet trash service.</strong> Someone rolls the cans out the evening before and back after pickup every week, whoever is staying. That&apos;s what we do.</li>
             </ul>
+            <InlineCta
+              text="Doorstep Disposal handles trash day for San Diego short-term rentals: cans out and back every week, with a photo each time."
+              link={{ href: "/hosts", label: "See how it works for hosts" }}
+            />
 
             <h2>What to put on your listing</h2>
             <p>
@@ -165,8 +177,10 @@ export default function Page() {
 
           <HomesCta
             eyebrow="For Airbnb and Vrbo hosts"
-            title="Your guests can't take the trash out. We can."
+            title="Take trash day off your guests' checkout list"
             text={`We roll your cans to the curb the evening before pickup and back after, whoever is staying, with a GPS-logged photo each time. From ${price}.`}
+            primary={{ href: "/hosts", label: "See host plans" }}
+            secondary={{ href: "/residential/signup", label: "Sign up a property" }}
           />
           <p className="mt-4 text-center text-sm text-muted">
             More for hosts: <Link href="/hosts" className="font-semibold text-teal hover:underline">trash-to-curb for short-term rentals</Link>
