@@ -46,12 +46,12 @@ export const posts: Post[] = [
   },
   {
     slug: "how-to-get-rid-of-a-mattress-san-diego",
-    title: "Free Bulky Item Drop-Off and Pickup for San Diego Residents (2026)",
-    seoTitle: "Free Bulky Item Drop-Off and Pickup in San Diego (2026)",
+    title: "Free Bulky Item and Mattress Drop-Off and Pickup Guide for San Diego Residents (2026)",
+    seoTitle: "Bulky Item & Mattress Drop-Off and Pickup in San Diego (2026)",
     description:
       "Free mattress drop-off at Miramar Landfill, which cities pick up mattresses for free, and what other haulers charge across San Diego County.",
     published: "2026-11-23",
-    updated: "2026-11-23",
+    updated: "2026-12-01",
     image: {
       // Photo sent by Adil 2026-11-23.
       src: "/blog/bulky/bulky-items-at-curb.webp",
