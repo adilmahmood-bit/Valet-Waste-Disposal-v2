@@ -46,12 +46,12 @@ export const posts: Post[] = [
   },
   {
     slug: "how-to-get-rid-of-a-mattress-san-diego",
-    title: "How to Get Rid of a Mattress in San Diego: Free Drop-Off and Pickup by City (2026)",
-    seoTitle: "How to Get Rid of a Mattress in San Diego (2026)",
+    title: "Free Bulky Item and Mattress Drop-Off and Pickup Guide for San Diego Residents (2026)",
+    seoTitle: "Bulky Item & Mattress Drop-Off and Pickup in San Diego (2026)",
     description:
       "Free mattress drop-off at Miramar Landfill, which cities pick up mattresses for free, and what other haulers charge across San Diego County.",
     published: "2026-11-23",
-    updated: "2026-11-23",
+    updated: "2026-12-01",
     image: {
       // Photo sent by Adil 2026-11-23.
       src: "/blog/bulky/bulky-items-at-curb.webp",
@@ -82,12 +82,12 @@ export const posts: Post[] = [
   },
   {
     slug: "airbnb-checkout-rules-trash",
-    title: "Airbnb's New Checkout Rules (Nov 2026): Guests Can't Be Asked to Take Out the Trash",
+    title: "Airbnb's New Checkout Rules (Nov 2026): Can Hosts Still Ask Guests to Take Out the Trash?",
     seoTitle: "Airbnb's New Rules Nov 2026: Who Takes Out the Trash?",
     description:
       "Airbnb's house rules policy for bookings from Nov. 20, 2026 bars asking guests to take trash offsite. What it means for San Diego hosts on trash day.",
     published: "2026-11-23",
-    updated: "2026-11-23",
+    updated: "2026-12-01",
     image: {
       src: "/residential-hosts-bungalow.jpg",
       alt: "Trash cans at the curb in front of a beach rental with surfboards by the garage",

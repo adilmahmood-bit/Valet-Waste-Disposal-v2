@@ -49,7 +49,7 @@ export default function Page() {
         <div className="max-w-3xl mx-auto">
           <PostHeader
             post={post}
-            lede="The City of San Diego won't pick up a mattress at the curb, but you can drop one off free. In the rest of the county it depends on who collects your trash. Here's what each hauler offers."
+            lede="The City of San Diego doesn't pick up bulky items at the curb, but you can drop mattresses off free. In the rest of the county it depends on who collects your trash. Here's what each hauler offers for furniture, appliances and mattresses."
           />
 
           <div className="article mt-8">

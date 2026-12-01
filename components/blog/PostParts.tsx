@@ -42,7 +42,22 @@ export function PostFaqs({ faqs }: { faqs: { q: string; a: string }[] }) {
   );
 }
 
-export function HomesCta({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
+type CtaLink = { href: string; label: string; filled?: boolean; dark?: boolean };
+
+// The sign-up box. Homeowner posts use the default buttons; host posts pass their own (e.g. /hosts).
+export function HomesCta({
+  eyebrow,
+  title,
+  text,
+  primary = { href: "/residential/signup", label: "Get started" },
+  secondary = { href: "/residential/pricing", label: "See pricing" },
+}: {
+  eyebrow: string;
+  title: string;
+  text: string;
+  primary?: CtaLink;
+  secondary?: CtaLink;
+}) {
   const { contact } = residential;
   return (
     <div className="mt-12 rounded-3xl bg-navy p-8 sm:p-10 text-white">
@@ -50,16 +65,44 @@ export function HomesCta({ eyebrow, title, text }: { eyebrow: string; title: str
       <h2 className="font-heading text-2xl sm:text-3xl mt-2">{title}</h2>
       <p className="mt-3 text-white/85">{text}</p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Link href="/residential/signup" className="btn-primary rounded-full px-5 py-2.5 text-sm font-semibold text-white">
-          Get started
+        <Link
+          href={primary.href}
+          className={
+            primary.dark
+              ? "rounded-full border border-white/40 bg-[#0B2A40] px-5 py-2.5 text-sm font-semibold text-white hover:border-white"
+              : "btn-primary rounded-full px-5 py-2.5 text-sm font-semibold text-white"
+          }
+        >
+          {primary.label}
         </Link>
-        <Link href="/residential/pricing" className="rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold text-white hover:border-white">
-          See pricing
+        <Link
+          href={secondary.href}
+          className={
+            secondary.filled
+              ? "btn-primary rounded-full px-5 py-2.5 text-sm font-semibold text-white"
+              : "rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold text-white hover:border-white"
+          }
+        >
+          {secondary.label}
         </Link>
         <a href={`tel:${contact.phoneHref}`} className="rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold text-white hover:border-white">
           Call or text {contact.phone}
         </a>
       </div>
     </div>
+  );
+}
+
+// A short call to action for the middle of a post, so readers who stop early still see it.
+export function InlineCta({ text, link }: { text: string; link: CtaLink }) {
+  return (
+    <aside className="cta-inline">
+      <p>
+        {text}{" "}
+        <Link href={link.href} className="font-semibold text-teal hover:underline">
+          {link.label} →
+        </Link>
+      </p>
+    </aside>
   );
 }
