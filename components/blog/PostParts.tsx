@@ -42,7 +42,7 @@ export function PostFaqs({ faqs }: { faqs: { q: string; a: string }[] }) {
   );
 }
 
-type CtaLink = { href: string; label: string; filled?: boolean };
+type CtaLink = { href: string; label: string; filled?: boolean; dark?: boolean };
 
 // The sign-up box. Homeowner posts use the default buttons; host posts pass their own (e.g. /hosts).
 export function HomesCta({
@@ -65,7 +65,14 @@ export function HomesCta({
       <h2 className="font-heading text-2xl sm:text-3xl mt-2">{title}</h2>
       <p className="mt-3 text-white/85">{text}</p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Link href={primary.href} className="btn-primary rounded-full px-5 py-2.5 text-sm font-semibold text-white">
+        <Link
+          href={primary.href}
+          className={
+            primary.dark
+              ? "rounded-full border border-white/40 bg-[#0B2A40] px-5 py-2.5 text-sm font-semibold text-white hover:border-white"
+              : "btn-primary rounded-full px-5 py-2.5 text-sm font-semibold text-white"
+          }
+        >
           {primary.label}
         </Link>
         <Link

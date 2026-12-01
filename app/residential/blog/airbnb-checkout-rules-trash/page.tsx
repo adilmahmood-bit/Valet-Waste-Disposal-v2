@@ -183,7 +183,7 @@ export default function Page() {
             eyebrow="For Airbnb and Vrbo hosts"
             title="Take trash day off your guests' checkout list"
             text={`We roll your cans to the curb the evening before pickup and back after, whoever is staying, with a GPS-logged photo each time. From ${price}.`}
-            primary={{ href: "/hosts", label: "See host plans" }}
+            primary={{ href: "/hosts", label: "See host plans", dark: true }}
             secondary={{ href: "/residential/signup", label: "Sign up a property", filled: true }}
           />
           <p className="mt-4 text-center text-sm text-muted">
