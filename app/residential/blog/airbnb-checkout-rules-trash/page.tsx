@@ -65,6 +65,10 @@ export default function Page() {
                 <li>Trash day is safest as the host&apos;s job: cans out by 6 a.m., and back in by 6 p.m. in the City of San Diego.</li>
               </ul>
             </aside>
+            <InlineCta
+              text="Host in San Diego? We roll your cans out and back every trash day, with a photo each time."
+              link={{ href: "/hosts", label: "See how it works for hosts" }}
+            />
 
             <h2>What Airbnb changed</h2>
             <p>
