@@ -184,7 +184,7 @@ export default function Page() {
             title="Take trash day off your guests' checkout list"
             text={`We roll your cans to the curb the evening before pickup and back after, whoever is staying, with a GPS-logged photo each time. From ${price}.`}
             primary={{ href: "/hosts", label: "See host plans" }}
-            secondary={{ href: "/residential/signup", label: "Sign up a property" }}
+            secondary={{ href: "/residential/signup", label: "Sign up a property", filled: true }}
           />
           <p className="mt-4 text-center text-sm text-muted">
             More for hosts: <Link href="/hosts" className="font-semibold text-teal hover:underline">trash-to-curb for short-term rentals</Link>

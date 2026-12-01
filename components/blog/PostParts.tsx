@@ -42,7 +42,7 @@ export function PostFaqs({ faqs }: { faqs: { q: string; a: string }[] }) {
   );
 }
 
-type CtaLink = { href: string; label: string };
+type CtaLink = { href: string; label: string; filled?: boolean };
 
 // The sign-up box. Homeowner posts use the default buttons; host posts pass their own (e.g. /hosts).
 export function HomesCta({
@@ -68,7 +68,14 @@ export function HomesCta({
         <Link href={primary.href} className="btn-primary rounded-full px-5 py-2.5 text-sm font-semibold text-white">
           {primary.label}
         </Link>
-        <Link href={secondary.href} className="rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold text-white hover:border-white">
+        <Link
+          href={secondary.href}
+          className={
+            secondary.filled
+              ? "btn-primary rounded-full px-5 py-2.5 text-sm font-semibold text-white"
+              : "rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold text-white hover:border-white"
+          }
+        >
           {secondary.label}
         </Link>
         <a href={`tel:${contact.phoneHref}`} className="rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold text-white hover:border-white">
