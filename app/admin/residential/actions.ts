@@ -9,7 +9,7 @@ import { requireAdmin, passwordMatches, startAdminSession, endAdminSession } fro
 import { syncCustomer, retrySync, pullContacts, addNote } from "@/lib/residential/hubspot";
 import { firstServiceDate, todaySD as todaySDForAdmin } from "@/lib/residential/schedule";
 import { routificConfigured } from "@/lib/residential/routific";
-import { addOneOff, pushRollouts, removeOrders, syncRoutific, type OneOffKind } from "@/lib/residential/routific-sync";
+import { addOneOff, pushStops, removeOrders, syncRoutific, type OneOffKind } from "@/lib/residential/routific-sync";
 import { saveVisitPhoto } from "@/lib/residential/photos";
 import { notifyVisit } from "@/lib/residential/visit-notify";
 import { acceptRequest, declineRequest } from "@/lib/residential/portal-requests";
@@ -312,17 +312,34 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const back = (date: string, msg: string, error = false) =>
   redirect(`/admin/residential/routific?date=${date}&${error ? "err" : "msg"}=${encodeURIComponent(msg.slice(0, 400))}`);
 
-export async function pushSelectedRollouts(f: FormData) {
+// Each row on the dispatch list posts "stop" = "kind|addressId|orderRowId" (the last part is
+// empty when nothing has been sent yet), so one tick list drives both Push and Remove.
+const parseStops = (f: FormData) =>
+  f
+    .getAll("stop")
+    .map(String)
+    .map((v) => {
+      const [kind, addressId, orderId] = v.split("|");
+      return { kind, addressId, orderId };
+    });
+
+export async function pushSelectedStops(f: FormData) {
   await requireAdmin();
   const date = s(f, "date");
-  const ids = f.getAll("address_id").map(String).filter(Boolean);
   if (!DATE_RE.test(date)) return back(todaySDForAdmin(), "Pick a date first.", true);
-  if (!ids.length) return back(date, "Tick at least one roll-out to push.", true);
+  const picked = parseStops(f);
+  // Older form field from the roll-out-only list.
+  for (const id of f.getAll("address_id").map(String).filter(Boolean)) picked.push({ kind: "rollout", addressId: id, orderId: "" });
+  const pick = {
+    rollout: picked.filter((p) => p.kind === "rollout" && p.addressId).map((p) => p.addressId),
+    rollin: picked.filter((p) => p.kind === "rollin" && p.addressId).map((p) => p.addressId),
+  };
+  if (!pick.rollout.length && !pick.rollin.length) return back(date, "Tick at least one roll-out or roll-in to push.", true);
   let note: string;
   let failed = false;
   try {
-    const r = await pushRollouts(date, ids);
-    note = `Sent ${r.create.length} new and ${r.update.length} updated roll-outs to Routific; ${r.keep.length} were already there.`;
+    const r = await pushStops(date, pick);
+    note = `Sent ${r.create.length} new and ${r.update.length} updated stops to Routific; ${r.keep.length} were already there.`;
     if (r.routing.length) note += ` ${r.routing.map((n) => n.replace(/^! /, "")).join(" ")}`;
     if (r.routing.some((n) => n.startsWith("!"))) failed = true;
     if (r.errors.length) {
@@ -339,8 +356,8 @@ export async function pushSelectedRollouts(f: FormData) {
 export async function removeSelectedOrders(f: FormData) {
   await requireAdmin();
   const date = s(f, "date");
-  const ids = f.getAll("order_id").map(String).filter(Boolean);
-  if (!ids.length) return back(date, "Tick at least one stop to remove.", true);
+  const ids = [...f.getAll("order_id").map(String), ...parseStops(f).map((p) => p.orderId)].filter(Boolean);
+  if (!ids.length) return back(date, "Tick at least one stop that's in Routific to remove.", true);
   const errors = await removeOrders(ids);
   back(date, errors.length ? `Some stops weren't removed: ${errors.join("; ")}` : `Removed ${ids.length} from Routific.`, errors.length > 0);
 }

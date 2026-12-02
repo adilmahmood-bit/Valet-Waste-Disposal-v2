@@ -308,30 +308,53 @@ export async function recentOrders() {
 
 // ---------- dispatch dashboard ----------
 
-// Sends the chosen properties' roll-outs for one evening (creating or updating), and nothing else.
-export async function pushRollouts(rollOutDate: string, addressIds: string[]) {
+// Sends the chosen stops for one day (roll-outs that evening and roll-ins after that day's
+// pickup), creating or updating them, then puts them on that day's route and publishes it.
+export type StopPick = { rollout: string[]; rollin: string[] };
+
+export async function pushStops(date: string, pick: StopPick) {
   if (!routificConfigured()) throw new Error("Routific isn't set up.");
-  if (rollOutDate < todaySD()) throw new Error("That date has passed.");
-  const day = await syncDay(rollOutDate, false, { only: new Set(addressIds), remove: false, kinds: ["rollout"] });
-  const routing = await routeAndPublish(rollOutDate, addressIds);
+  if (date < todaySD()) throw new Error("That date has passed.");
+  const day: DaySync = { rollOutDate: date, pickupDate: addDays(date, 1), create: [], update: [], remove: [], keep: [], errors: [] };
+  for (const kind of ["rollin", "rollout"] as Kind[]) {
+    if (!pick[kind].length) continue;
+    const d = await syncDay(date, false, { only: new Set(pick[kind]), remove: false, kinds: [kind] });
+    day.create.push(...d.create);
+    day.update.push(...d.update);
+    day.keep.push(...d.keep);
+    day.errors.push(...d.errors);
+  }
+  const routing = await routeAndPublish(date, pick);
   return { ...day, routing };
 }
 
+// Kept for older callers: roll-outs only.
+export async function pushRollouts(rollOutDate: string, addressIds: string[]) {
+  return pushStops(rollOutDate, { rollout: addressIds, rollin: [] });
+}
+
 // Creating an order only puts it in Routific's "unscheduled" list; the driver sees nothing until
-// it is on a route and the route is published. This does both for the chosen roll-outs: schedules
-// the ones not on a route yet onto that day's routes, then publishes the day. Returns notes for
-// the dashboard (problems start with "!").
-async function routeAndPublish(date: string, addressIds: string[]): Promise<string[]> {
+// it is on a route and the route is published. This does both for the chosen stops (roll-outs and
+// roll-ins delivered that day): schedules the ones not on a route yet onto that day's routes, then
+// publishes the day. Returns notes for the dashboard (problems start with "!").
+type RouteRow = { id: string; order_uuid: string | null; routific_order_number: string | null; routific_status: string | null };
+async function routeAndPublish(date: string, pick: StopPick): Promise<string[]> {
   const notes: string[] = [];
-  const rows = must(
-    await db()
-      .from("res_routific_orders")
-      .select("id, order_uuid, routific_order_number, routific_status")
-      .eq("kind", "rollout")
-      .eq("delivery_date", date)
-      .in("address_id", addressIds)
-      .is("deleted_at", null),
-  ) as { id: string; order_uuid: string | null; routific_order_number: string | null; routific_status: string | null }[];
+  const rows: RouteRow[] = [];
+  for (const kind of ["rollin", "rollout"] as Kind[]) {
+    if (!pick[kind].length) continue;
+    rows.push(
+      ...(must(
+        await db()
+          .from("res_routific_orders")
+          .select("id, order_uuid, routific_order_number, routific_status")
+          .eq("kind", kind)
+          .eq("delivery_date", date)
+          .in("address_id", pick[kind])
+          .is("deleted_at", null),
+      ) as RouteRow[]),
+    );
+  }
   const live = rows.filter((r) => r.order_uuid && !DONE.includes(r.routific_status ?? ""));
   if (!live.length) return notes;
 
