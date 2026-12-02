@@ -52,8 +52,10 @@ export const residential = {
     rollInWindow: { start: "12:00", end: "18:00" },
     // Time at each stop, in seconds: a base plus a little per can.
     stopSeconds: { base: 120, perBin: 30 },
-    // Days ahead to keep in Routific. 1 = tonight's and tomorrow night's roll-outs.
-    daysAhead: 1,
+    // Days ahead to keep in Routific. 0 = only today's stops (tonight's roll-outs, today's
+    // roll-ins). Set to 0 by Adil 2026-11-30: with 1, tomorrow's roll-out sat in Routific's
+    // unscheduled list and got put on today's route (ORD-38, 2640 Chestnut Ave).
+    daysAhead: 0,
   },
 
   // Emails to customers when cans go out or come back in. Off until Adil says to start
