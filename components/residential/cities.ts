@@ -94,6 +94,7 @@ export const allCityPages: CityPage[] = [
       },
     ],
     strHeavy: false,
+    photo: { position: "50% 40%" },
   },
   // Rancho Santa Fe is unincorporated: no single city hauler, so this page has no trash day lookup.
   {
@@ -125,6 +126,7 @@ export const allCityPages: CityPage[] = [
       },
     ],
     strHeavy: false,
+    photo: { position: "50% 50%" },
   },
   // Carmel Valley is part of the City of San Diego (same hauler and rules as the San Diego page).
   // ZIP 92130 also covers Torrey Hills, Pacific Highlands Ranch and Del Mar Mesa.
@@ -157,6 +159,7 @@ export const allCityPages: CityPage[] = [
       },
     ],
     strHeavy: false,
+    photo: { position: "50% 60%" },
   },
   {
     slug: "oceanside",
