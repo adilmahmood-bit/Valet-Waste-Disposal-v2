@@ -2,6 +2,7 @@ import Link from "next/link";
 import { VALET } from "@/lib/sites";
 import { residential } from "@/config/residential";
 import { cityPages } from "./cities";
+import { FACEBOOK_PAGE, GOOGLE_REVIEW, GOOGLE_SHARE, INSTAGRAM_PAGE, NEXTDOOR_PAGE, TIKTOK_PAGE } from "./schema";
 
 export default function ResFooter() {
   const { contact } = residential;
@@ -19,6 +20,20 @@ export default function ResFooter() {
           </p>
           <p>
             <a href={`mailto:${contact.email}`} className="hover:text-white break-all">{contact.email}</a>
+          </p>
+          <p className="mt-3">
+            <a href={GOOGLE_SHARE} target="_blank" rel="noopener noreferrer" className="hover:text-white">Google</a>
+            {" · "}
+            <a href={NEXTDOOR_PAGE} target="_blank" rel="noopener noreferrer" className="hover:text-white">Nextdoor</a>
+            {" · "}
+            <a href={FACEBOOK_PAGE} target="_blank" rel="noopener noreferrer" className="hover:text-white">Facebook</a>
+            {" · "}
+            <a href={INSTAGRAM_PAGE} target="_blank" rel="noopener noreferrer" className="hover:text-white">Instagram</a>
+            {" · "}
+            <a href={TIKTOK_PAGE} target="_blank" rel="noopener noreferrer" className="hover:text-white">TikTok</a>
+          </p>
+          <p className="mt-3">
+            <a href={GOOGLE_REVIEW} target="_blank" rel="noopener noreferrer" className="font-semibold text-white hover:text-res-teal">Review us on Google</a>
           </p>
         </div>
         <div className="flex flex-col gap-1">

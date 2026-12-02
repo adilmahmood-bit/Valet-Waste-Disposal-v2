@@ -14,7 +14,7 @@ const all = [...bulkyRows, ...extraBulkyRows];
 const free = all.filter((r) => r.summary.free);
 const freeNames = joinNames(free.map((r) => r.label));
 const wrapped = all.filter((r) => r.summary.mattresses.toLowerCase().includes("wrapped"));
-const escondido = extraBulkyRows.find((r) => r.key === "Escondido");
+const escondido = all.find((r) => r.label === "Escondido");
 
 const faqs = [
   {

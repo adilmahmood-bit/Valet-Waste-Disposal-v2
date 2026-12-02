@@ -31,7 +31,8 @@ export async function generateMetadata({ params }: { params: Promise<{ city: str
   // Kept under 160 characters (Google cuts longer ones), even for the longest city names.
   const description = `Trash can valet in ${city.name}: we roll your cans to the curb and back every week. Plus your ${city.name} trash day and ${currentYear()} holidays.`;
   // Link previews (texts, social posts) show this city's photo. Made by scripts/city-og-images.mjs.
-  const image = { url: `/residential/og/${city.slug}.jpg`, width: 1200, height: 630, alt: `${city.name}, California` };
+  // Every city page has a banner photo; the fallback only covers a page added before its photo.
+  const image = { url: `/residential/og/${city.photo ? city.slug : "san-diego"}.jpg`, width: 1200, height: 630, alt: `Trash can valet in ${city.name}, California` };
   return {
     title: { absolute: title },
     description,

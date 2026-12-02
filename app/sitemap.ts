@@ -6,33 +6,52 @@ import { livePostsFor } from "@/lib/blog";
 import { trashDayUpdated } from "@/components/residential/holidayDates";
 import { siteForHost, siteUrl, type Site } from "@/lib/sites";
 
-// lastModified is the build (deploy) time, so search engines recrawl after each release.
-const lastModified = new Date();
+// lastModified is the date each page's content last changed, not the build time (search engines
+// ignore dates that change on every deploy). Bump a date here when you change that page's content.
+const updated = {
+  home: "2026-12-01",
+  pricing: "2026-12-01",
+  serviceArea: "2026-12-01",
+  seniors: "2026-12-01",
+  faq: "2026-12-01",
+  hosts: "2026-12-01",
+  blogIndex: "2026-12-01",
+  valetHome: "2026-11-20",
+  privacy: "2026-11-20",
+};
+const day = (iso: string) => new Date(iso);
 
 // Each domain lists only its own pages (see proxy.ts). The interactive /app screens are noindex.
 // /app/features was taken out on 2026-11-23 (no page links to it).
 function pages(site: Site): MetadataRoute.Sitemap {
   const SITE = siteUrl(site);
   const blog = [
-    { url: `${SITE}/blog`, lastModified, changeFrequency: "weekly" as const, priority: 0.6 },
+    { url: `${SITE}/blog`, lastModified: day(updated.blogIndex), changeFrequency: "weekly" as const, priority: 0.6 },
     ...livePostsFor(site).map((p) => ({ url: `${SITE}/blog/${p.slug}`, lastModified: new Date(p.updated), changeFrequency: "monthly" as const, priority: 0.6 })),
   ];
   if (site === "valet") {
     return [
-      { url: SITE, lastModified, changeFrequency: "monthly", priority: 1 },
+      { url: SITE, lastModified: day(updated.valetHome), changeFrequency: "monthly", priority: 1 },
       ...blog,
-      { url: `${SITE}/privacy`, lastModified, changeFrequency: "yearly", priority: 0.2 },
+      { url: `${SITE}/privacy`, lastModified: day(updated.privacy), changeFrequency: "yearly", priority: 0.2 },
     ];
   }
   return [
-    { url: SITE, lastModified, changeFrequency: "monthly", priority: 1 },
-    ...["/pricing", "/service-area", "/seniors", "/faq"].map((path) => ({
+    { url: SITE, lastModified: day(updated.home), changeFrequency: "monthly", priority: 1 },
+    ...(
+      [
+        ["/pricing", updated.pricing],
+        ["/service-area", updated.serviceArea],
+        ["/seniors", updated.seniors],
+        ["/faq", updated.faq],
+      ] as const
+    ).map(([path, date]) => ({
       url: `${SITE}/residential${path}`,
-      lastModified,
+      lastModified: day(date),
       changeFrequency: "monthly" as const,
       priority: 0.6,
     })),
-    { url: `${SITE}/hosts`, lastModified, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE}/hosts`, lastModified: day(updated.hosts), changeFrequency: "monthly", priority: 0.6 },
     ...blog,
     // Trash day content: the same "Updated" date the pages show.
     ...["/trash-day", ...cityPages.map((c) => `/${c.slug}`)].map((path) => ({

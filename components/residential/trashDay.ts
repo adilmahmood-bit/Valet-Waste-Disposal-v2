@@ -227,6 +227,27 @@ export const trashCollectors: Record<string, TrashCollector> = {
   // Source: poway.edcodisposal.com/service-schedules (checked 2026-11-20; link sent by Adil). Same
   // EDCO holiday rule. Used for holiday weeks on routes; no Poway city page yet.
   poway: edco("Poway", "poway"),
+  // Source: escondidodisposal.com/service-schedules (checked 2026-12-01): holiday list and shifts.
+  // Bulky pricing matches the Escondido entry that was in trashDayLookup.ts. The page states no
+  // set-out or bring-in time, so none is listed. Map sent by Adil 2026-12-01.
+  escondido: {
+    name: "Escondido Disposal",
+    who: "Home trash, recycling and organics in the City of Escondido are collected by Escondido Disposal.",
+    lookupUrl: "https://www.escondidodisposal.com/service-schedules/",
+    lookupLabel: "Escondido Disposal collection day lookup",
+    note: "Homes just outside the city limits, such as Harmony Grove and Del Dios, may be served by a different hauler. If the lookup doesn't find your address, check with your hauler or HOA.",
+    holidaysObserved: sixHolidays,
+    map: { src: "/residential/trash-maps/escondido.jpg", width: 1400, height: 1562 },
+    rules: {
+      holidays:
+        "No pickup on New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving or Christmas. Starting on the holiday, pickup is one day later for the rest of that week, so a Friday pickup moves to Saturday. Holidays on a Saturday or Sunday don't delay the week.",
+      bulky:
+        "Escondido Disposal picks up bulky items at the curb for $16.71 per item, or $66.85 for fridges, freezers and AC units. Ask Escondido Disposal about mattresses.",
+    },
+    bulkyLink: { href: "https://www.escondidodisposal.com/residential-waste-services/curbside-pickup/bulky-item-pickup/", label: "Escondido Disposal bulky item pickup" },
+    bulkySummary: { curbside: true, cost: "$16.71 per item ($66.85 for fridges, freezers and AC units)", mattresses: "Ask Escondido Disposal" },
+  },
+  "carmel-valley": sanDiego,
   "san-diego": sanDiego,
   "mission-beach": sanDiego,
   "pacific-beach": sanDiego,

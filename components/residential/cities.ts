@@ -33,7 +33,7 @@ export const allCityPages: CityPage[] = [
   {
     slug: "san-diego",
     name: "San Diego",
-    zips: ["92101", "92110", "92111", "92117", "92121", "92122", "92126", "92127", "92128", "92129", "92130", "92131"],
+    zips: ["92101", "92110", "92111", "92117", "92121", "92122", "92126", "92127", "92128", "92129", "92131"],
     intro:
       "Trash can valet for San Diego homes. The evening before your trash day, we roll your trash, recycling and green waste cans to the curb. After the truck comes, we bring them back to their spot.",
     localHeading: "Trash day in San Diego",
@@ -42,7 +42,7 @@ export const allCityPages: CityPage[] = [
       "From Clairemont and Bay Park to Mira Mesa, Carmel Valley and Rancho Bernardo, a lot of homes keep their cans in a side yard, behind a gate or up a sloped driveway. Tell us where yours live and we'll take them out and bring them back the same way every week.",
     ],
     neighborhoods: [
-      "Clairemont", "Bay Park", "Linda Vista", "University City", "Mira Mesa", "Carmel Valley",
+      "Clairemont", "Bay Park", "Linda Vista", "University City", "Mira Mesa", "Sorrento Valley",
       "Rancho Peñasquitos", "Rancho Bernardo", "Scripps Ranch", "Downtown San Diego",
     ],
     whoUsesIt: [
@@ -54,7 +54,7 @@ export const allCityPages: CityPage[] = [
     faqs: [
       {
         q: "Which parts of San Diego do you serve?",
-        a: "We serve these San Diego ZIP codes: 92101, 92110, 92111, 92117, 92121, 92122, 92126, 92127, 92128, 92129, 92130 and 92131. We also have pages for La Jolla, Pacific Beach, Mission Beach, Ocean Beach, Point Loma, Hillcrest and North Park. Type your ZIP above to check your street.",
+        a: "We serve these San Diego ZIP codes: 92101, 92110, 92111, 92117, 92121, 92122, 92126, 92127, 92128, 92129 and 92131. We also have pages for Carmel Valley (92130), La Jolla, Pacific Beach, Mission Beach, Ocean Beach, Point Loma, Hillcrest and North Park. Type your ZIP above to check your street.",
       },
       {
         q: "Do you know which weeks are recycling weeks?",
@@ -63,6 +63,103 @@ export const allCityPages: CityPage[] = [
     ],
     strHeavy: false,
     photo: { position: "50% 55%" },
+  },
+  // Escondido: only the ZIPs in residential.serviceZips are listed (92025 added by Adil 2026-12-01).
+  {
+    slug: "escondido",
+    name: "Escondido",
+    zips: ["92025", "92029"],
+    intro:
+      "Trash can valet for Escondido homes. The evening before your trash day, we roll your trash, recycling and organics carts to the curb. After the truck comes, we bring them back to their spot.",
+    localHeading: "Trash day in Escondido",
+    local: [
+      "Escondido Disposal collects home trash, recycling and organics in the city, and your pickup day depends on your street. Its map splits the city into five areas, one for each weekday, Monday through Friday.",
+      "A lot of Escondido homes sit on hilly streets or at the end of a long driveway, which makes the trip to the curb a real chore. Tell us where your carts live and we'll take them out and bring them back the same way every week.",
+    ],
+    neighborhoods: ["Downtown Escondido", "Felicita", "Orange Glen", "Kit Carson"],
+    whoUsesIt: [
+      "Busy families and commuters",
+      "Homeowners with a long or sloped driveway",
+      "Frequent travelers and owners of second homes",
+      "Older residents and their families",
+    ],
+    faqs: [
+      {
+        q: "Who collects trash in Escondido?",
+        a: "Escondido Disposal collects trash, recycling and organics for homes in the city. We follow its schedule for your street, holiday weeks included, so the right carts go out each week.",
+      },
+      {
+        q: "Which parts of Escondido do you serve?",
+        a: "Right now we serve ZIP codes 92025 and 92029. Type your ZIP above to check your street.",
+      },
+    ],
+    strHeavy: false,
+    photo: { position: "50% 40%" },
+  },
+  // Rancho Santa Fe is unincorporated: no single city hauler, so this page has no trash day lookup.
+  {
+    slug: "rancho-santa-fe",
+    name: "Rancho Santa Fe",
+    zips: ["92067", "92091"],
+    intro:
+      "Trash can valet for Rancho Santa Fe homes. The evening before your trash day, we roll your trash, recycling and green waste cans to the curb. After the truck comes, we bring them back to their spot.",
+    localHeading: "Trash day in Rancho Santa Fe",
+    local: [
+      "Rancho Santa Fe isn't a city, so there's no single city hauler. The County of San Diego's haulers-by-area guide lists several companies that serve it, and which one picks up at your house depends on your address.",
+      "Many properties here sit well back from the road, so getting the cans to the curb and back means a long walk or drive. We'll do it every week, and we keep track of your pickup day with your hauler.",
+    ],
+    neighborhoods: ["The Covenant", "Fairbanks Ranch", "The Crosby", "Whispering Palms"],
+    whoUsesIt: [
+      "Homeowners with a long private driveway",
+      "Frequent travelers and owners of second homes",
+      "Estate managers and house managers",
+      "Older residents and their families",
+    ],
+    faqs: [
+      {
+        q: "Who picks up trash in Rancho Santa Fe?",
+        a: "Several companies serve Rancho Santa Fe, according to the County of San Diego's haulers-by-area guide. Check your bill or ask your HOA which one is yours. Once you sign up, we track your pickup day for you.",
+      },
+      {
+        q: "Which Rancho Santa Fe ZIP codes do you serve?",
+        a: "We serve 92067 and 92091. Type your ZIP above to check your street.",
+      },
+    ],
+    strHeavy: false,
+    photo: { position: "50% 50%" },
+  },
+  // Carmel Valley is part of the City of San Diego (same hauler and rules as the San Diego page).
+  // ZIP 92130 also covers Torrey Hills, Pacific Highlands Ranch and Del Mar Mesa.
+  {
+    slug: "carmel-valley",
+    name: "Carmel Valley",
+    zips: ["92130"],
+    intro:
+      "Trash can valet for Carmel Valley homes. The evening before your trash day, we roll your trash, recycling and green waste cans to the curb. After the truck comes, we bring them back to their spot.",
+    localHeading: "Trash day in Carmel Valley",
+    local: [
+      "Carmel Valley is part of the City of San Diego, and most single-family homes here have gray trash and green organics carts picked up every week, with blue recycling every other week. Keeping track of which cans go out which week is easy to get wrong.",
+      "Plenty of homes keep their cans in a side yard or behind a gate, and some streets are served by a private hauler instead of the City. Tell us where yours live and we'll take them out and bring them back the same way every week.",
+    ],
+    neighborhoods: ["Carmel Valley", "Torrey Hills", "Pacific Highlands Ranch", "Del Mar Highlands", "Torrey Highlands", "Del Mar Mesa"],
+    whoUsesIt: [
+      "Busy families and commuters",
+      "Homeowners with cans behind a gate or in a side yard",
+      "Frequent travelers and owners of second homes",
+      "Older residents and their families",
+    ],
+    faqs: [
+      {
+        q: "Which parts of Carmel Valley do you serve?",
+        a: "We serve ZIP code 92130, which covers Carmel Valley, Torrey Hills and Pacific Highlands Ranch. Type your ZIP above to check your street.",
+      },
+      {
+        q: "Do you know which weeks are recycling weeks?",
+        a: "Yes. We follow the City of San Diego schedule for your street, including holiday weeks, so the right cans go out each week.",
+      },
+    ],
+    strHeavy: false,
+    photo: { position: "50% 60%" },
   },
   {
     slug: "oceanside",
