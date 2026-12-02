@@ -16,6 +16,7 @@ export const GOOGLE_SHARE = "https://share.google/nf9k2v7Q5HXzQvqzf";
 export const FACEBOOK_PAGE = "https://www.facebook.com/profile.php?id=61597252613960";
 export const INSTAGRAM_PAGE = "https://www.instagram.com/yourdoorstepdisposal/";
 export const TIKTOK_PAGE = "https://www.tiktok.com/@doorstepdisposalsd";
+export const GOOGLE_REVIEW = "https://g.page/r/Ccou1YMFCHhVEAI/review";
 export const GOOGLE_PROFILE = "https://www.google.com/search?kgmid=/g/11zkyrvklp";
 
 export const areaServed = () => residential.serviceCities.map((name) => ({ "@type": "City", name: `${name}, CA` }));
