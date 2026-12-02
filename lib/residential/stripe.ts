@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { residential, isPromoCode, promoOn, type Plan } from "@/config/residential";
 import { cityHolidayShifts } from "./holidays";
-import { addDays, effectivePickup, fullDayName, todaySD, weekStart } from "./schedule";
+import { addDays, effectivePickup, todaySD, weekStart } from "./schedule";
 
 // Server-only Stripe client. Prices are looked up by the lookup keys that
 // scripts/stripe-setup.mjs creates (res_<plan id>, res_extra_bin), so the catalog lives in Stripe
@@ -210,8 +210,7 @@ export function firstMonthCharges(lines: ClientLine[], now = new Date()) {
     if (from.slice(0, 7) > month) return [];
     if (l.firstMonthCharge != null) {
       const cents = Math.round(l.firstMonthCharge * 100);
-      const on = new Date(`${from}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-      return cents > 0 ? [{ line: l, cents, label: `${monthName}, from ${on}: ${l.street}, ${l.city}` }] : [];
+      return cents > 0 ? [{ line: l, cents, label: serviceLabel(monthName, l) }] : [];
     }
     const shifts = cityHolidayShifts(l.city, Number(month.slice(0, 4)));
     // Every week whose regular trash day falls in this month, and where that week's pickup lands.
@@ -223,12 +222,12 @@ export function firstMonthCharges(lines: ClientLine[], now = new Date()) {
     const served = pickups.filter((p) => p.actual >= from);
     if (!pickups.length || !served.length) return [];
     const cents = Math.round((l.monthly * 100 * served.length) / pickups.length);
-    const day = fullDayName(l.trashDay);
-    const firstOn = new Date(`${served[0].actual}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-    const label = `${monthName}: ${served.length} of ${pickups.length} ${day} pickups, from ${firstOn}: ${l.street}, ${l.city}`;
-    return [{ line: l, cents, label }];
+    return [{ line: l, cents, label: serviceLabel(monthName, l) }];
   });
 }
+
+// What a client sees on a Stripe line: the month and the property, never a weekly breakdown.
+const serviceLabel = (period: string, l: { street: string; city: string }) => `Valet Trash service for ${period} for ${l.street}, ${l.city}`;
 
 const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
@@ -259,7 +258,7 @@ export async function createClientCheckout(o: {
   const monthly = o.lines.reduce((n, l) => n + Math.round(l.monthly * 100), 0);
   const first = new Date(anchor * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/Los_Angeles" });
   const what = `${o.lines.length} ${o.lines.length === 1 ? "property" : "properties"}`;
-  const description = `Trash can valet, ${what}`;
+  const description = `Valet Trash service, ${what}`;
   const charges = firstMonthCharges(o.lines.filter((l) => !deferred.includes(l)));
   const pmConfig = await bankDebitConfig();
   const common = {
@@ -282,7 +281,7 @@ export async function createClientCheckout(o: {
     mode: "payment",
     line_items: charges.map((c) => ({
       quantity: 1,
-      price_data: { currency: "usd", unit_amount: c.cents, product_data: { name: `Trash can valet, ${c.label}` } },
+      price_data: { currency: "usd", unit_amount: c.cents, product_data: { name: c.label } },
     })),
     payment_intent_data: { setup_future_usage: "off_session", description, metadata },
     invoice_creation: { enabled: true, invoice_data: { description, metadata } },
@@ -305,7 +304,7 @@ async function createQuarterlyCheckout(o: { customerId: string; stripeCustomerId
   };
   const quarterCents = o.lines.reduce((n, l) => n + Math.round(l.monthly * 300), 0);
   const what = `${o.lines.length} ${o.lines.length === 1 ? "property" : "properties"}`;
-  const description = `Trash can valet, ${what}, billed quarterly`;
+  const description = `Valet Trash service, ${what}, billed quarterly`;
   const lastDay = new Date(`${plan.next}T00:00:00Z`);
   lastDay.setUTCDate(lastDay.getUTCDate() - 1);
   const through = lastDay.toISOString().slice(0, 10);
@@ -327,7 +326,7 @@ async function createQuarterlyCheckout(o: { customerId: string; stripeCustomerId
       price_data: {
         currency: "usd",
         unit_amount: Math.round(l.monthly * 300),
-        product_data: { name: `Trash can valet, quarter ${shortDate(plan.start)} to ${shortDate(through)} (3 × ${usd(Math.round(l.monthly * 100))}): ${l.street}, ${l.city}` },
+        product_data: { name: serviceLabel(`3 months (${shortDate(plan.start)} to ${shortDate(through)})`, l) },
       },
     })),
     payment_intent_data: { setup_future_usage: "off_session", description, metadata },
@@ -356,7 +355,7 @@ export async function startClientSubscription(session: Stripe.Checkout.Session, 
   const items = [];
   for (const l of lines) {
     const product = await stripe().products.create(
-      { name: `Weekly trash can valet: ${l.street}, ${l.city}`, metadata: { res_address_id: l.addressId } },
+      { name: `Valet Trash service for ${l.street}, ${l.city}`, metadata: { res_address_id: l.addressId } },
       { idempotencyKey: `res-product-${session.id}-${l.addressId}` },
     );
     items.push({
@@ -387,7 +386,7 @@ export async function startClientSubscription(session: Stripe.Checkout.Session, 
       default_payment_method: pmId,
       billing_cycle_anchor: onTime ? anchor : quarterly ? quarterAnchor() : nextFirstOfMonth(),
       proration_behavior: onTime || quarterly ? "none" : "create_prorations",
-      description: `Trash can valet, ${lines.length} ${lines.length === 1 ? "property" : "properties"}${quarterly ? ", billed quarterly" : ""}`,
+      description: `Valet Trash service, ${lines.length} ${lines.length === 1 ? "property" : "properties"}${quarterly ? ", billed quarterly" : ""}`,
       metadata: { res_kind: "client", res_customer_id: session.metadata?.res_customer_id ?? "", res_address_ids: lines.map((l) => l.addressId).join(",") },
     },
     { idempotencyKey: `res-clientsub-${session.id}` },
