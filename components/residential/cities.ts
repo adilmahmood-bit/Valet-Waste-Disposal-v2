@@ -64,11 +64,11 @@ export const allCityPages: CityPage[] = [
     strHeavy: false,
     photo: { position: "50% 55%" },
   },
-  // Escondido: ZIP 92029 is the only Escondido ZIP in residential.serviceZips so far, so it is the only one listed.
+  // Escondido: only the ZIPs in residential.serviceZips are listed (92025 added by Adil 2026-12-01).
   {
     slug: "escondido",
     name: "Escondido",
-    zips: ["92029"],
+    zips: ["92025", "92029"],
     intro:
       "Trash can valet for Escondido homes. The evening before your trash day, we roll your trash, recycling and organics carts to the curb. After the truck comes, we bring them back to their spot.",
     localHeading: "Trash day in Escondido",
@@ -90,7 +90,7 @@ export const allCityPages: CityPage[] = [
       },
       {
         q: "Which parts of Escondido do you serve?",
-        a: "Right now we serve ZIP code 92029. Type your ZIP above to check your street.",
+        a: "Right now we serve ZIP codes 92025 and 92029. Type your ZIP above to check your street.",
       },
     ],
     strHeavy: false,

@@ -121,7 +121,7 @@ export function findTrashDay(raw: string): TrashDayMatch | null {
     const pages = hauledPages.filter((c) => c.zips.includes(zip));
     // Vista's page lists only the ZIPs we serve; its trash rules cover all of Vista.
     // Escondido's page lists only the ZIP we serve; its trash rules cover all of the city.
-    if (["92025", "92026", "92027"].includes(zip)) return { kind: "page", slug: "escondido", name: "Escondido" };
+    if (["92026", "92027"].includes(zip)) return { kind: "page", slug: "escondido", name: "Escondido" };
     if (zip === "92084") return { kind: "page", slug: "vista", name: "Vista" };
     if (pages.length === 1) return { kind: "page", slug: pages[0].slug, name: pages[0].name };
     if (pages.length > 1) {

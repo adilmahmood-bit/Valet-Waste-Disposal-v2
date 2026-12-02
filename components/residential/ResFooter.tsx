@@ -2,7 +2,7 @@ import Link from "next/link";
 import { VALET } from "@/lib/sites";
 import { residential } from "@/config/residential";
 import { cityPages } from "./cities";
-import { GOOGLE_SHARE, NEXTDOOR_PAGE } from "./schema";
+import { FACEBOOK_PAGE, GOOGLE_SHARE, NEXTDOOR_PAGE } from "./schema";
 
 export default function ResFooter() {
   const { contact } = residential;
@@ -25,6 +25,8 @@ export default function ResFooter() {
             <a href={GOOGLE_SHARE} target="_blank" rel="noopener noreferrer" className="hover:text-white">Google</a>
             {" · "}
             <a href={NEXTDOOR_PAGE} target="_blank" rel="noopener noreferrer" className="hover:text-white">Nextdoor</a>
+            {" · "}
+            <a href={FACEBOOK_PAGE} target="_blank" rel="noopener noreferrer" className="hover:text-white">Facebook</a>
           </p>
         </div>
         <div className="flex flex-col gap-1">
