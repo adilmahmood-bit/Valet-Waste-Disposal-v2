@@ -170,7 +170,32 @@ export type ClientLine = {
   firstMonthCharge?: number | null;
   // First autopay charge for a property billed in arrears (YYYY-MM-DD, the 1st); null = standard.
   autopayFrom?: string | null;
+  // Billed quarterly in advance: the day the first billed quarter starts (YYYY-MM-DD); null = monthly.
+  quarterFrom?: string | null;
 };
+
+// "YYYY-MM-DD" plus n calendar months (the day is kept, or the month's last day if shorter).
+export function addMonthsISO(date: string, n: number) {
+  const [y, m, d] = date.split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + n, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10);
+}
+
+// For quarterly lines: the quarter the checkout pays for and the day autopay takes over (the
+// next quarter's start, moved on by whole quarters if the link is paid late).
+export function quarterPlan(quarterFrom: string, now = new Date()) {
+  let start = quarterFrom;
+  let next = addMonthsISO(start, 3);
+  while (midnightPacific(next) <= Math.floor(now.getTime() / 1000) + 60) {
+    start = next;
+    next = addMonthsISO(start, 3);
+  }
+  return { start, next, anchor: midnightPacific(next) };
+}
+
+const shortDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 // This month's share for each property, by pickups: the monthly rate times the share of this
 // month's weekly pickups on or after its first service day (or today if it has none). E.g. a
@@ -220,6 +245,8 @@ export async function createClientCheckout(o: {
   returnUrl: string;
 }) {
   if (!o.lines.length) throw new Error("No active properties with a monthly rate to bill.");
+  const quarterly = o.lines.filter((l) => l.quarterFrom);
+  if (quarterly.length) return createQuarterlyCheckout(o);
   // Properties billed in arrears push autopay's first charge to their date and pay nothing now.
   const deferred = deferredLines(o.lines);
   const anchor = Math.max(nextFirstOfMonth(), ...deferred.map((l) => midnightPacific(l.autopayFrom!)));
@@ -262,6 +289,52 @@ export async function createClientCheckout(o: {
   });
 }
 
+// Quarterly clients: the checkout charges the current quarter (3 months of the monthly rate per
+// property) and saves the payment method; the webhook then starts a subscription that charges
+// every 3 months from the next quarter's start. All lines in one link must share a quarter.
+async function createQuarterlyCheckout(o: { customerId: string; stripeCustomerId: string; lines: ClientLine[]; returnUrl: string }) {
+  if (o.lines.some((l) => !l.quarterFrom)) throw new Error("This link mixes monthly and quarterly properties; put them in separate billing groups.");
+  if (new Set(o.lines.map((l) => l.quarterFrom)).size > 1) throw new Error("These properties start their quarters on different days; put them in separate billing groups.");
+  const plan = quarterPlan(o.lines[0].quarterFrom!);
+  const metadata = {
+    res_kind: "client",
+    res_customer_id: o.customerId,
+    res_address_ids: o.lines.map((l) => l.addressId).join(","),
+    res_anchor: String(plan.anchor),
+    res_interval: "quarter",
+  };
+  const quarterCents = o.lines.reduce((n, l) => n + Math.round(l.monthly * 300), 0);
+  const what = `${o.lines.length} ${o.lines.length === 1 ? "property" : "properties"}`;
+  const description = `Trash can valet, ${what}, billed quarterly`;
+  const lastDay = new Date(`${plan.next}T00:00:00Z`);
+  lastDay.setUTCDate(lastDay.getUTCDate() - 1);
+  const through = lastDay.toISOString().slice(0, 10);
+  const pmConfig = await bankDebitConfig();
+  return stripe().checkout.sessions.create({
+    ...(pmConfig ? { payment_method_configuration: pmConfig } : {}),
+    customer: o.stripeCustomerId,
+    client_reference_id: o.customerId,
+    metadata,
+    customer_update: { address: "auto" as const, name: "auto" as const },
+    custom_text: {
+      submit: { message: `Autopay: ${usd(quarterCents)} every 3 months for ${what} is charged to the bank account or card you use here, starting ${shortDate(plan.next)}.` },
+    },
+    success_url: `${o.returnUrl}${o.returnUrl.includes("?") ? "&" : "?"}autopay=done`,
+    cancel_url: o.returnUrl,
+    mode: "payment",
+    line_items: o.lines.map((l) => ({
+      quantity: 1,
+      price_data: {
+        currency: "usd",
+        unit_amount: Math.round(l.monthly * 300),
+        product_data: { name: `Trash can valet, quarter ${shortDate(plan.start)} to ${shortDate(through)} (3 × ${usd(Math.round(l.monthly * 100))}): ${l.street}, ${l.city}` },
+      },
+    })),
+    payment_intent_data: { setup_future_usage: "off_session", description, metadata },
+    invoice_creation: { enabled: true, invoice_data: { description, metadata } },
+  });
+}
+
 // After a client's checkout: put the saved bank account or card on a monthly subscription, one
 // item per property at its rate, first charged on the 1st (the anchor saved on the checkout).
 // Returns null while the payment method isn't usable yet (a bank account still being verified);
@@ -279,26 +352,42 @@ export async function startClientSubscription(session: Stripe.Checkout.Session, 
   if (intentId(pm.customer) !== customer) return null;
 
   await stripe().customers.update(customer, { invoice_settings: { default_payment_method: pmId } });
+  const quarterly = session.metadata?.res_interval === "quarter";
   const items = [];
   for (const l of lines) {
     const product = await stripe().products.create(
       { name: `Weekly trash can valet: ${l.street}, ${l.city}`, metadata: { res_address_id: l.addressId } },
       { idempotencyKey: `res-product-${session.id}-${l.addressId}` },
     );
-    items.push({ quantity: 1, price_data: { currency: "usd", product: product.id, unit_amount: Math.round(l.monthly * 100), recurring: { interval: "month" as const } } });
+    items.push({
+      quantity: 1,
+      price_data: {
+        currency: "usd",
+        product: product.id,
+        unit_amount: Math.round(l.monthly * (quarterly ? 300 : 100)),
+        recurring: { interval: "month" as const, interval_count: quarterly ? 3 : 1 },
+      },
+    });
   }
   // Normally the 1st after the link was made. If that's already passed (paid late), start now
   // and prorate the rest of this month instead.
   const anchor = Number(session.metadata?.res_anchor);
   const onTime = anchor > Math.floor(Date.now() / 1000) + 60;
+  // A quarterly checkout already paid the current quarter; if its anchor passed before the
+  // payment cleared, start at the next quarter after now instead (never prorate a quarter).
+  const quarterAnchor = () => {
+    let next = new Date(anchor * 1000).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+    while (midnightPacific(next) <= Math.floor(Date.now() / 1000) + 60) next = addMonthsISO(next, 3);
+    return midnightPacific(next);
+  };
   return stripe().subscriptions.create(
     {
       customer,
       items,
       default_payment_method: pmId,
-      billing_cycle_anchor: onTime ? anchor : nextFirstOfMonth(),
-      proration_behavior: onTime ? "none" : "create_prorations",
-      description: `Trash can valet, ${lines.length} ${lines.length === 1 ? "property" : "properties"}`,
+      billing_cycle_anchor: onTime ? anchor : quarterly ? quarterAnchor() : nextFirstOfMonth(),
+      proration_behavior: onTime || quarterly ? "none" : "create_prorations",
+      description: `Trash can valet, ${lines.length} ${lines.length === 1 ? "property" : "properties"}${quarterly ? ", billed quarterly" : ""}`,
       metadata: { res_kind: "client", res_customer_id: session.metadata?.res_customer_id ?? "", res_address_ids: lines.map((l) => l.addressId).join(",") },
     },
     { idempotencyKey: `res-clientsub-${session.id}` },
