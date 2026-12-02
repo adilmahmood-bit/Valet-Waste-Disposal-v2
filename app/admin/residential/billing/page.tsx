@@ -26,7 +26,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         <h1 className="text-2xl font-bold">Billing</h1>
         <p className="text-sm text-slate-600">
           Each customer pays through Stripe autopay: one subscription with a line per active property at its rate. The first payment covers this month&apos;s pickups from each property&apos;s first service day (e.g. 2 of 5 Mondays), whenever they pay;
-          after that Stripe charges on the 1st. Stripe is in <strong>{live ? "live" : "test"}</strong> mode.
+          after that Stripe charges on the 1st. Quarterly clients pay the current quarter up front, then every 3 months. Stripe is in <strong>{live ? "live" : "test"}</strong> mode.
         </p>
       </div>
       {q.err && <p className="rounded-xl bg-red-50 border border-red-200 text-red-900 px-4 py-3 text-sm" role="alert">{q.err}</p>}
@@ -83,7 +83,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                   <tr key={r.id} className="border-t border-slate-100">
                     <td className="py-1.5 pr-2">{r.street}, {r.city}</td>
                     <td className="py-1.5 pr-2"><Badge value={r.status} /></td>
-                    <td className="py-1.5 pr-2 text-right">{r.price ? money(r.price) : "—"}</td>
+                    <td className="py-1.5 pr-2 text-right">
+                      {r.price ? money(r.price) : "—"}
+                      {r.quarterly && r.price > 0 && <span className="block text-xs text-slate-500">billed quarterly, {money(r.price * 3)}</span>}
+                    </td>
                     <td className="py-1.5 text-right">
                       {r.stripeSub ? (
                         <a href={dash(`subscriptions/${r.stripeSub}`)} target="_blank" rel="noopener noreferrer" className="underline text-emerald-800">Autopay ({r.billing})</a>

@@ -24,6 +24,8 @@ type Row = {
         billing_group: string | null;
         first_month_charge: number | null;
         autopay_from: string | null;
+        billing_interval: string | null;
+        quarter_anchor: string | null;
       }[]
     | null;
 };
@@ -33,7 +35,7 @@ async function propertiesOf(customerId: string) {
     await db()
       .from("res_addresses")
       .select(
-        "id, street, city, zip, trash_day, status, sub:res_subscriptions(id, price, plan, status, start_date, stripe_subscription_id, billing_group, first_month_charge, autopay_from)",
+        "id, street, city, zip, trash_day, status, sub:res_subscriptions(id, price, plan, status, start_date, stripe_subscription_id, billing_group, first_month_charge, autopay_from, billing_interval, quarter_anchor)",
       )
       .eq("customer_id", customerId)
       .order("created_at"),
@@ -55,6 +57,7 @@ const lineOf = (r: Row): ClientLine => {
     startDate: s.start_date,
     firstMonthCharge: s.first_month_charge == null ? null : Number(s.first_month_charge),
     autopayFrom: s.autopay_from,
+    quarterFrom: s.billing_interval === "quarter" ? (s.quarter_anchor ?? s.start_date) : null,
   };
 };
 
@@ -100,7 +103,7 @@ export async function clientCheckoutUrl(customerId: string, returnUrl: string, g
 
 export type BillingAccount = {
   group: string | null;
-  rows: { id: string; street: string; city: string; status: string; price: number; plan: string | null; billing: string | null; stripeSub: string | null }[];
+  rows: { id: string; street: string; city: string; status: string; price: number; plan: string | null; billing: string | null; stripeSub: string | null; quarterly: boolean }[];
   monthly: number;
   unbilled: number;
 };
@@ -113,7 +116,7 @@ export function accountsOf(props: Row[]): BillingAccount[] {
       .filter((r) => groupOf(r) === group)
       .map((r) => {
         const s = subOf(r);
-        return { id: r.id, street: r.street, city: r.city, status: r.status, price: s ? Number(s.price) : 0, plan: s?.plan ?? null, billing: s?.status ?? null, stripeSub: s?.stripe_subscription_id ?? null };
+        return { id: r.id, street: r.street, city: r.city, status: r.status, price: s ? Number(s.price) : 0, plan: s?.plan ?? null, billing: s?.status ?? null, stripeSub: s?.stripe_subscription_id ?? null, quarterly: s?.billing_interval === "quarter" };
       });
     const active = rows.filter((r) => r.status === "active");
     return { group, rows, monthly: active.reduce((n, r) => n + r.price, 0), unbilled: active.filter((r) => r.price > 0 && !r.stripeSub).length };

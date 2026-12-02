@@ -29,13 +29,20 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   } catch (e) {
     return <SetupNotice error={e} />;
   }
+  // One card per customer with all their properties, like the Billing tab.
+  const customers = groupByCustomer(rows);
   const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString();
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Customers <span className="text-slate-500 font-medium">({rows.length})</span></h1>
+          <h1 className="text-2xl font-bold">
+            Customers{" "}
+            <span className="text-slate-500 font-medium">
+              ({customers.length} · {rows.length} {rows.length === 1 ? "property" : "properties"})
+            </span>
+          </h1>
           <p className="text-sm text-slate-500">Everyone signed up and their properties: plan, status, trash day and HubSpot links. &quot;View as customer&quot; shows their portal.</p>
         </div>
         <a href={`/admin/residential/export?type=customers&${qs}`} className={btnGhost}>CSV</a>
@@ -63,52 +70,107 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       <p className="text-xs text-slate-500">Edit names, phones and emails in HubSpot. They sync back here every 15 minutes, or from the Sync tab.</p>
 
       <ul className="space-y-3">
-        {rows.map((r) => <Row key={r.id} r={r} />)}
+        {customers.map((g) => <CustomerCard key={g.customer.id} g={g} />)}
         {rows.length === 0 && <li className={`${card} p-4 text-slate-500`}>No customers match.</li>}
       </ul>
     </div>
   );
 }
 
-function Row({ r }: { r: CustomerLine }) {
-  const c = r.customer;
+type CustomerGroup = { customer: CustomerLine["customer"]; rows: CustomerLine[] };
+
+function groupByCustomer(rows: CustomerLine[]): CustomerGroup[] {
+  const map = new Map<string, CustomerGroup>();
+  for (const r of rows) {
+    const g = map.get(r.customer.id) ?? { customer: r.customer, rows: [] };
+    g.rows.push(r);
+    map.set(r.customer.id, g);
+  }
+  // Within a customer: active first, then by street.
+  const rank = (st: string) => (st === "active" ? 0 : st === "signed_up" ? 1 : st === "paused" ? 2 : st === "quote_needed" ? 3 : 4);
+  for (const g of map.values()) g.rows.sort((a, b) => rank(a.status) - rank(b.status) || a.street.localeCompare(b.street));
+  return [...map.values()];
+}
+
+const money = (n: number) => `$${n.toFixed(2)}`;
+
+function CustomerCard({ g }: { g: CustomerGroup }) {
+  const c = g.customer;
+  const active = g.rows.filter((r) => r.status === "active");
+  const monthly = active.reduce((n, r) => n + Number(r.sub?.price ?? 0), 0);
+  // Billing groups, as on the Billing tab; one unnamed group shows no sub-heading.
+  const groups = new Map<string, CustomerLine[]>();
+  for (const r of g.rows) {
+    const k = r.sub?.billing_group ?? "";
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  const split = groups.size > 1;
   return (
     <li className={`${card} p-4`}>
-      <div className="grid gap-3 lg:grid-cols-[1.2fr_1.2fr_1fr_auto]">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-semibold">{c.name}</p>
-          <p className="text-sm"><a href={`tel:${c.mobile}`} className="underline">{c.mobile}</a></p>
-          <p className="text-sm text-slate-600 break-all">{c.email}</p>
-          <p className="text-xs text-slate-500 mt-1">{propertyTypeLabel(c.property_type)}</p>
+          <p className="text-sm text-slate-600 break-all">
+            <a href={`tel:${c.mobile}`} className="underline">{c.mobile}</a> · {c.email}
+          </p>
+          <p className="text-sm text-slate-600">
+            {g.rows.length} {g.rows.length === 1 ? "property" : "properties"} · {active.length} active · {money(monthly)}/month for active properties
+          </p>
         </div>
-        <div className="text-sm">
-          <p className="font-medium">{r.street}, {r.zip}</p>
-          <p>{r.trash_day} · {r.bins} bins · {planById(r.sub?.plan ?? "")?.name} ${r.sub?.price}</p>
-          {r.sub?.start_date && <p className="text-slate-600">Starts {r.sub.start_date}</p>}
-          {r.access_flags.length > 0 && <p className="text-slate-600">{r.access_flags.map(accessFlagLabel).join(", ")}</p>}
-        </div>
-        <div className="text-sm">
-          <p>Source: {sourceLabel(c.source) || "-"}</p>
-          {c.referral_code && <p>Promo: {c.referral_code}</p>}
+        <div className="text-sm text-right">
+          <p className="text-slate-600">
+            {propertyTypeLabel(c.property_type)} · Source: {sourceLabel(c.source) || "-"}
+            {c.referral_code && ` · Promo: ${c.referral_code}`}
+          </p>
           <p className="text-slate-500 text-xs">Since {c.created_at.slice(0, 10)}</p>
-          <p className="mt-1 flex gap-3 text-xs">
+          <p className="mt-1 flex flex-wrap justify-end gap-3 text-xs">
             {c.hubspot_contact_id ? <a className="underline text-res-teal-dark" target="_blank" rel="noreferrer" href={hubspotRecordUrl("contact", c.hubspot_contact_id)}>HubSpot contact</a> : <span className="text-amber-700">Not in HubSpot yet</span>}
-            {r.hubspot_deal_id && <a className="underline text-res-teal-dark" target="_blank" rel="noreferrer" href={hubspotRecordUrl("deal", r.hubspot_deal_id)}>Deal</a>}
             <Link className="underline text-res-teal-dark" href={`/admin/residential/customers/${c.id}/view`}>View as customer</Link>
           </p>
         </div>
-        <form action={setAddressStatus} className="flex items-center gap-2 self-start">
+      </div>
+      {[...groups.entries()].map(([name, list]) => (
+        <div key={name} className={split ? "mt-4 rounded-xl border border-slate-200 p-3" : "mt-3"}>
+          {split && (
+            <p className="text-sm font-semibold">
+              {name || "Main account"} · {money(list.filter((r) => r.status === "active").reduce((n, r) => n + Number(r.sub?.price ?? 0), 0))}/month
+            </p>
+          )}
+          <ul>
+            {list.map((r) => <Property key={r.id} r={r} />)}
+          </ul>
+        </div>
+      ))}
+    </li>
+  );
+}
+
+function Property({ r }: { r: CustomerLine }) {
+  return (
+    <li className="border-t border-slate-100 py-2 text-sm">
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_auto] items-center">
+        <div className="min-w-0">
+          <p className="font-medium">{r.street}, {r.city} {r.zip}</p>
+          {r.access_flags.length > 0 && <p className="text-xs text-slate-600">{r.access_flags.map(accessFlagLabel).join(", ")}</p>}
+        </div>
+        <div className="text-slate-700">
+          {r.trash_day} · {r.bins} bins · {planById(r.sub?.plan ?? "")?.name} {r.sub?.price ? money(Number(r.sub.price)) : ""}
+          {r.sub?.start_date && <span className="block text-xs text-slate-500">Starts {r.sub.start_date}</span>}
+          {r.hubspot_deal_id && (
+            <a className="block text-xs underline text-res-teal-dark" target="_blank" rel="noreferrer" href={hubspotRecordUrl("deal", r.hubspot_deal_id)}>HubSpot deal</a>
+          )}
+        </div>
+        <form action={setAddressStatus} className="flex items-center gap-2 sm:justify-end">
           <Badge value={r.status} />
           <input type="hidden" name="address_id" value={r.id} />
-          <select name="status" defaultValue={r.status} className={field} aria-label="Change status">
+          <select name="status" defaultValue={r.status} className={field} aria-label={`Change status for ${r.street}`}>
             {STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
           </select>
           <button className={btnGhost}>Set</button>
         </form>
       </div>
-
-      <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-slate-600">Pauses ({r.pauses.length}) and notes</summary>
+      <details className="mt-1">
+        <summary className="cursor-pointer text-xs text-slate-600">Pauses ({r.pauses.length}) and notes</summary>
         {r.access_notes && <p className="mt-2 text-slate-700">Notes: {r.access_notes}</p>}
         <ul className="mt-2 space-y-1">
           {r.pauses.map((p) => (
@@ -123,9 +185,9 @@ function Row({ r }: { r: CustomerLine }) {
         </ul>
         <form action={addPause} className="mt-2 flex flex-wrap items-center gap-2">
           <input type="hidden" name="address_id" value={r.id} />
-          <input type="date" name="start_date" required className={field} aria-label="Pause start" />
+          <input type="date" name="start_date" required className={field} aria-label={`Pause start for ${r.street}`} />
           <span>to</span>
-          <input type="date" name="end_date" required className={field} aria-label="Pause end" />
+          <input type="date" name="end_date" required className={field} aria-label={`Pause end for ${r.street}`} />
           <button className={btnGhost}>Add pause</button>
         </form>
       </details>
