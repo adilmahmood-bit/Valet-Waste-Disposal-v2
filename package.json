@@ -29,7 +29,10 @@
     "typescript": "^5"
   },
   "overrides": {
-    "js-yaml": "^4.2.0",
-    "postcss": "^8.5.10"
+    "cross-spawn": "^7.1.0",
+    "flatted": "^3.5.0",
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
