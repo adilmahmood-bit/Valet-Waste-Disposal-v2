@@ -4,9 +4,12 @@ import { db, must, type AddressRow } from "./db";
 import { buildRoute, type Stop } from "./routes";
 import { addDays, formatLong, todaySD } from "./schedule";
 import {
+  assignDriver,
   createOrders,
+  createRoute,
   deleteOrder,
   getOrder,
+  listDrivers,
   listRoutes,
   publishRoutes,
   RoutificError,
@@ -16,6 +19,7 @@ import {
   type RoutificOrderInput,
 } from "./routific";
 import { decryptGateCode } from "./crypto";
+import { sendEmail } from "./email";
 
 // Keeps Routific in step with our schedule: two orders per property per trash day, the evening
 // roll-out (kind "rollout", the night before) and the roll-in after pickup (kind "rollin", on
@@ -33,7 +37,7 @@ export type DaySync = {
   keep: SyncLine[];
   errors: string[];
 };
-export type SyncResult = { dryRun: boolean; days: DaySync[]; ranAt: string };
+export type SyncResult = { dryRun: boolean; days: DaySync[]; routing?: string[]; ranAt: string };
 
 type OrderRow = {
   id: string;
@@ -130,7 +134,9 @@ export async function syncRoutific({ dryRun = false, from = todaySD() }: { dryRu
   for (let i = 0; i <= residential.routific.daysAhead; i++) {
     days.push(await syncDay(addDays(start, i), dryRun));
   }
-  return { dryRun, days, ranAt: new Date().toISOString() };
+  // Today's stops all go on today's one route, published to the driver app.
+  const routing = dryRun ? [] : await routeAndPublish(today, null, { alert: true });
+  return { dryRun, days, routing, ranAt: new Date().toISOString() };
 }
 
 type DayOptions = { only?: Set<string>; remove?: boolean; kinds?: Kind[] };
@@ -334,29 +340,28 @@ export async function pushRollouts(rollOutDate: string, addressIds: string[]) {
 }
 
 // Creating an order only puts it in Routific's "unscheduled" list; the driver sees nothing until
-// it is on a route and the route is published. This does both for the chosen stops (roll-outs and
-// roll-ins delivered that day): schedules the ones not on a route yet onto that day's routes, then
-// publishes the day. Returns notes for the dashboard (problems start with "!").
+// it is on a route and the route is published. This does both: it puts that day's stops (all of
+// them, or the chosen ones) on ONE route for the day, making that route if there isn't one yet,
+// then publishes the day. It never starts a second route: a stop that can't go on the day's
+// route is reported (and, from the sync, emailed to Adil). Returns notes ("!" = a problem).
 type RouteRow = { id: string; order_uuid: string | null; routific_order_number: string | null; routific_status: string | null };
-async function routeAndPublish(date: string, pick: StopPick): Promise<string[]> {
+async function routeAndPublish(date: string, pick: StopPick | null, { alert = false }: { alert?: boolean } = {}): Promise<string[]> {
   const notes: string[] = [];
-  const rows: RouteRow[] = [];
-  for (const kind of ["rollin", "rollout"] as Kind[]) {
-    if (!pick[kind].length) continue;
-    rows.push(
-      ...(must(
-        await db()
-          .from("res_routific_orders")
-          .select("id, order_uuid, routific_order_number, routific_status")
-          .eq("kind", kind)
-          .eq("delivery_date", date)
-          .in("address_id", pick[kind])
-          .is("deleted_at", null),
-      ) as RouteRow[]),
-    );
-  }
+  let q = db()
+    .from("res_routific_orders")
+    .select("id, kind, address_id, order_uuid, routific_order_number, routific_status")
+    .eq("delivery_date", date)
+    .is("deleted_at", null);
+  if (pick) q = q.in("address_id", [...pick.rollin, ...pick.rollout]);
+  const all = must(await q) as (RouteRow & { kind: string; address_id: string })[];
+  const rows = pick ? all.filter((r) => pick[r.kind as Kind]?.includes(r.address_id)) : all;
   const live = rows.filter((r) => r.order_uuid && !DONE.includes(r.routific_status ?? ""));
   if (!live.length) return notes;
+
+  const problem = async (text: string, stops: RouteRow[]) => {
+    notes.push(`! ${text}`);
+    if (alert) await alertUnrouted(date, text, stops);
+  };
 
   try {
     const unscheduled: typeof live = [];
@@ -364,58 +369,93 @@ async function routeAndPublish(date: string, pick: StopPick): Promise<string[]> 
       const o = await getOrder(r.order_uuid!).catch(() => null);
       if (o && !o.isScheduled && !DONE.includes(o.status)) unscheduled.push(r);
     }
-    const routes = await listRoutes(date);
-    if (unscheduled.length) {
-      if (!routes.length) {
-        notes.push(`! There's no route in Routific for ${formatLong(date)}, so ${unscheduled.map((r) => r.routific_order_number).join(", ")} can't go on one. Create a route for that day in Routific (with a driver), then push again.`);
-        return notes;
-      }
-      // Routific refuses the whole request if any route is locked; drop those and try the rest.
-      let open = routes;
-      let res: Awaited<ReturnType<typeof scheduleOrders>> | null = null;
-      while (!res) {
-        if (!open.length) {
-          const names = routes.map((r) => `"${r.name}"`).join(", ");
-          notes.push(`! The ${formatLong(date)} route${routes.length > 1 ? "s" : ""} in Routific (${names}) ${routes.length > 1 ? "are" : "is"} locked, so Routific won't add stops. A route is locked once it's published or under way: add the stop to it in Routific and publish again, or unlock it there and push again.`);
-          return notes;
-        }
-        try {
-          res = await scheduleOrders(date, unscheduled.map((r) => r.order_uuid!), open.map((r) => r.uuid));
-        } catch (e) {
-          if (!(e instanceof RoutificError && e.status === 400 && e.body.includes("ROUTE_LOCKED"))) throw e;
-          const locked = String((JSON.parse(e.body) as { params?: { uuids?: string | string[] } }).params?.uuids ?? "");
-          const next = open.filter((r) => !locked.includes(r.uuid));
-          open = next.length < open.length ? next : [];
-        }
-      }
-      if (res.status !== "finished") {
-        notes.push(`! Routific couldn't put the stops on a route (${res.status}${res.error ? `: ${res.error}` : ""}).`);
-        return notes;
-      }
-      const onRoute = new Set((res.actionSummary?.scheduledOrders ?? []).map((o) => o.uuid));
-      for (const r of unscheduled) {
-        if (onRoute.has(r.order_uuid!)) {
-          await db().from("res_routific_orders").update({ routific_status: "scheduled", updated_at: new Date().toISOString() }).eq("id", r.id);
-        }
-      }
-      const left = unscheduled.filter((r) => !onRoute.has(r.order_uuid!));
-      notes.push(`Put ${onRoute.size} on the route.`);
-      if (left.length) notes.push(`! Routific left ${left.map((r) => r.routific_order_number).join(", ")} off the route; open ${formatLong(date)} in Routific to place it by hand.`);
+    if (!unscheduled.length) return notes;
+
+    const route = await dayRoute(date, notes);
+    const nums = unscheduled.map((r) => r.routific_order_number).join(", ");
+    let res: Awaited<ReturnType<typeof scheduleOrders>>;
+    try {
+      res = await scheduleOrders(date, unscheduled.map((r) => r.order_uuid!), [route.uuid]);
+    } catch (e) {
+      if (!(e instanceof RoutificError && e.status === 400 && e.body.includes("ROUTE_LOCKED"))) throw e;
+      await problem(
+        `The ${formatLong(date)} route ("${route.name}") is locked in Routific, so ${nums} couldn't be added. Add ${unscheduled.length > 1 ? "them" : "it"} to the route in the Routific app and publish again.`,
+        unscheduled,
+      );
+      return notes;
     }
+    if (res.status !== "finished") {
+      await problem(`Routific couldn't put ${nums} on the route (${res.status}${res.error ? `: ${res.error}` : ""}).`, unscheduled);
+      return notes;
+    }
+    const onRoute = new Set((res.actionSummary?.scheduledOrders ?? []).map((o) => o.uuid));
+    for (const r of unscheduled) {
+      if (onRoute.has(r.order_uuid!)) {
+        await db().from("res_routific_orders").update({ routific_status: "scheduled", updated_at: new Date().toISOString() }).eq("id", r.id);
+      }
+    }
+    const left = unscheduled.filter((r) => !onRoute.has(r.order_uuid!));
+    if (onRoute.size) notes.push(`Put ${onRoute.size} on "${route.name}".`);
+    if (left.length) {
+      await problem(
+        `Routific left ${left.map((r) => r.routific_order_number).join(", ")} off the ${formatLong(date)} route (usually the time window doesn't fit). Place ${left.length > 1 ? "them" : "it"} by hand in the Routific app.`,
+        left,
+      );
+    }
+    if (!onRoute.size) return notes;
     try {
       const pub = await publishRoutes(date);
       const bad = (pub.actionSummary?.routes ?? []).filter((r) => r.actionStatus !== "finished" && r.actionStatus !== "skipped");
       if (pub.status === "finished") notes.push("Route published to the driver app.");
-      else notes.push(`! Publishing the route ${pub.status}${pub.error ? `: ${pub.error}` : ""}${bad.length ? ` (${bad.map((r) => r.error ?? r.actionStatus).join("; ")})` : ""}.`);
+      else await problem(`Publishing the ${formatLong(date)} route ${pub.status}${pub.error ? `: ${pub.error}` : ""}${bad.length ? ` (${bad.map((r) => r.error ?? r.actionStatus).join("; ")})` : ""}.`, []);
     } catch (e) {
       // 400 PUBLISH_FAILED: nothing changed since the last publish.
       if (e instanceof RoutificError && e.status === 400 && e.body.includes("PUBLISH_FAILED")) notes.push("Route was already published.");
       else throw e;
     }
   } catch (e) {
-    notes.push(`! Routing in Routific failed: ${msg(e)}`);
+    await problem(`Routing the ${formatLong(date)} stops in Routific failed: ${msg(e)}`, live);
   }
   return notes;
+}
+
+// The day's one route: the open route already there (the busiest, if someone made several),
+// or a new one with Adil as driver, starting and ending at the depot.
+export async function dayRoute(date: string, notes: string[]) {
+  const open = (await listRoutes(date)).filter((r) => r.status !== "completed");
+  if (open.length) return open.sort((a, b) => (b.ordersCount ?? 0) - (a.ordersCount ?? 0))[0];
+  const cfg = residential.routific.route;
+  const route = await createRoute({
+    name: `Valet ${formatLong(date)}`,
+    date,
+    startTime: cfg.startTime,
+    endTime: cfg.endTime,
+    startLocation: cfg.depot,
+    endLocation: cfg.depot,
+  });
+  notes.push(`Made the ${formatLong(date)} route ("${route.name}").`);
+  const driver = (await listDrivers()).find((d) => d.name.trim().toLowerCase() === cfg.driverName.toLowerCase());
+  if (driver) await assignDriver(route.uuid, driver.uuid);
+  else notes.push(`! No driver named "${cfg.driverName}" in Routific; assign one to "${route.name}" in the app.`);
+  return route;
+}
+
+// Emails Adil once per stop when the sync can't put it on the day's route.
+async function alertUnrouted(date: string, text: string, stops: RouteRow[]) {
+  try {
+    const key = `routific_unrouted:${date}`;
+    const prev = await db().from("res_app_state").select("value").eq("key", key).maybeSingle();
+    const sent = new Set(((prev.data?.value as { orders?: string[] } | null)?.orders ?? []) as string[]);
+    const ids = stops.map((s) => s.routific_order_number ?? s.id);
+    const fresh = ids.filter((i) => !sent.has(i));
+    if (stops.length && !fresh.length) return;
+    if (!stops.length && sent.has(`msg:${text}`)) return;
+    await sendEmail(residential.notifyEmail, `Routific: stop not on the ${formatLong(date)} route`, `${text}\n\nDispatch: https://yourdoorstepdisposal.com/admin/residential/routific`);
+    const keep = [...sent, ...ids, ...(stops.length ? [] : [`msg:${text}`])];
+    await db().from("res_app_state").upsert({ key, value: { orders: keep }, updated_at: new Date().toISOString() });
+  } catch (e) {
+    console.error("[routific] could not send unrouted alert", e);
+  }
 }
 
 // Removes orders from Routific (and marks them removed here). Completed ones can't be removed.

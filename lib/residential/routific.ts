@@ -98,6 +98,29 @@ export async function listRoutes(date: string) {
   return data?.items ?? [];
 }
 
+// A new, empty route for one day (status "planned"). Routific wants coordinates for the start
+// and end, and takes the driver in a separate call.
+export async function createRoute(r: {
+  name: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  startLocation: { latitude: number; longitude: number };
+  endLocation: { latitude: number; longitude: number };
+}) {
+  const { data } = await call<RoutificRouteSummary[]>("POST", `/routes?workspaceUuid=${workspace()}`, [r]);
+  return data[0];
+}
+
+export async function listDrivers() {
+  const { data } = await call<{ items: { uuid: string; name: string }[] }>("GET", `/drivers`);
+  return data?.items ?? [];
+}
+
+export async function assignDriver(routeUuid: string, driverUuid: string) {
+  return (await call<RoutificRoute>("PUT", `/routes/${routeUuid}/driver`, { driverUuid })).data;
+}
+
 type Action<S> = { actionUuid: string; actionName: string; status: "pending" | "finished" | "failed"; error?: string | null; actionSummary?: S };
 export type ScheduleSummary = {
   scheduledOrders?: { uuid: string; routeUuid: string }[];

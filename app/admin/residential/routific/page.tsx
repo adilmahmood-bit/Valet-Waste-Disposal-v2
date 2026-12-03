@@ -323,6 +323,9 @@ export default async function RoutificPage({ searchParams }: { searchParams: Pro
             {last.days.flatMap((d) => d.errors).map((e) => (
               <span key={e} className="block text-red-700">{e}</span>
             ))}
+            {(last.routing ?? []).map((n) => (
+              <span key={n} className={`block ${n.startsWith("!") ? "text-red-700" : ""}`}>{n.replace(/^! /, "")}</span>
+            ))}
           </p>
         )}
       </section>
