@@ -40,7 +40,7 @@ export function Home({
         <h1 className="font-bold text-2xl sm:text-3xl" style={{ color: P.navy }}>Hi {first}</h1>
         <p className="mt-1 text-sm sm:text-base">
           {live.length
-            ? `${properties.length === 1 ? "Your property is" : live.length === properties.length ? (properties.length === 2 ? "Both properties are" : `All ${properties.length} properties are`) : `${live.length} of ${properties.length} properties are`} on your plan. Your cans are handled.`
+            ? `${properties.length === 1 ? "Your property is" : live.length === properties.length ? (properties.length === 2 ? "Both properties are" : `All ${properties.length} properties are`) : `${live.length} of ${properties.length} properties are`} on your plan. Your bins are handled.`
             : "Your properties will show here once service starts."}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">

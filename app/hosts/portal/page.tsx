@@ -355,7 +355,7 @@ function Dashboard({
           {active.length === s.properties.length
             ? `All ${s.properties.length} properties are covered this week.`
             : `${active.length} of ${s.properties.length} properties are covered this week.`}{" "}
-          Your cans are handled.
+          Your bins are handled.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {chips.map((c) => (
