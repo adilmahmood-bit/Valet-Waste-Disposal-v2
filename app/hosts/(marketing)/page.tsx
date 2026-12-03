@@ -43,7 +43,7 @@ function hostFaqs(weekly: NonNullable<ReturnType<typeof planById>>) {
     },
     {
       q: "How much does it cost for a short-term rental?",
-      a: `The same as a homeowner: from ${money(advertisedPrice(weekly))} a month per property for up to ${weekly.includedBins} cans with code ${residential.promo.label}. See the pricing page for every plan.`,
+      a: `The same as a homeowner: from ${money(advertisedPrice(weekly))} a month per property for up to ${weekly.includedBins} cans with code ${residential.promo.label}. See the pricing page for every plan. If you have multiple properties, let us know the location and quantity and we can discuss a customized proposal.`,
     },
     {
       q: "How do I know the cans went out and came back?",
