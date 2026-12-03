@@ -8,7 +8,8 @@
   --color-surface: #FAF8F4;
   --color-border: #e5e7eb;
   --color-navy: #1B4F72;
-  --color-teal: #0E9AA7;
+  /* Darkened from #0E9AA7 on 2026-12-03 so white-on-teal buttons and teal text pass WCAG AA contrast. */
+  --color-teal: #0B7C86;
   --color-teal-soft: #7FDDE6;
   --color-accent: #C9622B;
   /* Residential (For Homes) brand */
@@ -32,13 +33,13 @@ body {
   letter-spacing: -0.01em;
 }
 
-/* Primary CTA button — #0E9AA7 base, lighter teal on hover */
+/* Primary CTA button: #0B7C86 base, darker teal on hover (both pass contrast with white text) */
 .btn-primary {
-  background-color: #0E9AA7;
+  background-color: #0B7C86;
   transition: background-color 0.2s ease;
 }
 .btn-primary:hover {
-  background-color: #3BBFCB;
+  background-color: #086570;
 }
 
 /* Outline button hover (hero "See How It Works") */
