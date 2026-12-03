@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valet Homepage Redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: B2B, for property managers and regionals; calm, exact, credible
+   IDEA the nightly service report a manager opens every morning; the page is built around that proof
+   PICTURE a large "tonight's report" card over a real San Diego community photo
+   COLOUR white ground, deep navy #0B2A40 fields, brand teal #0E9AA7 for action, pale teal tint for panels
+   TYPE Figtree 800 for headings, Figtree 400/500 for text
+   LAYOUT laptop: headline + actions left, report picture right; phone: headline, report, actions stacked */
+:root{color-scheme:light dark;--bg:light-dark(#eef5f9,#0a1620);--card:light-dark(#ffffff,#10242f);--veil:light-dark(rgba(236,244,249,.87),rgba(10,22,32,.88));--ink:light-dark(#0b2030,#e8f0f4);--mid:light-dark(#4a5d6b,#a9bac5);--line:light-dark(#dfe7ec,#22384a);--tint:light-dark(#e1edf3,#0e2230);--navy:#0B2A40;--navy2:#123a56;--teal:#0E9AA7;--teal-d:light-dark(#0b7c86,#3cc3cf);--ok:light-dark(#15803d,#4ade80)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0;font-weight:800}
+h1{font-size:clamp(36px,5vw,58px)}
+h2{font-size:clamp(28px,3.4vw,42px)}
+h3{font-size:19px;letter-spacing:-.01em}
+p{margin:0}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1200px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:700;text-decoration:none;white-space:nowrap}
+.btn-p{background:var(--teal);color:#fff}
+.btn-p:hover{background:#0b7c86}
+.btn-o{border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent);color:var(--ink);background:color-mix(in srgb,var(--card) 70%,transparent)}
+.btn-o:hover{border-color:var(--teal)}
+.lede{font-size:clamp(17px,1.6vw,19px);color:var(--mid);max-width:58ch}
+.note{font-size:13px;color:var(--mid)}
+/* top bar + nav */
+.top{background:var(--navy);color:#cfe3ea;font-size:14px;padding:8px max(5vw,16px);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top b{color:#fff}
+@media(max-width:700px){.top span:last-child{display:none}.top{font-size:13px}}
+nav{display:flex;align-items:center;gap:28px;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav .logo{height:112px;width:auto}
+nav .links{display:flex;gap:24px;margin-left:auto;font-weight:600;font-size:15px}
+nav .links a{text-decoration:none;color:var(--mid)}
+nav .links a:hover{color:var(--ink)}
+@media(max-width:860px){nav .links{display:none}nav .btn{margin-left:auto}}
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(28px,4vw,64px);align-items:center}
+.hero .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.creds{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
+.creds img{height:34px;width:auto}
+.creds .scrha{height:75px}
+.creds .gs{display:flex;flex-direction:column;gap:6px}
+.creds .gs span{font-size:13px}
+.creds span{font-size:14px;font-weight:600;color:var(--mid)}
+.herobg{background:linear-gradient(var(--veil),var(--veil)),url(assets/hero-building.jpg) center 40%/cover}
+.shot{position:relative;padding-top:38px}
+.report{position:relative;background:#fff;color:#0b2030;border-radius:16px;padding:18px 20px;box-shadow:0 18px 40px rgba(6,24,38,.35)}
+.report header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid #e3eaef;padding-bottom:10px}
+.report header b{font-size:15px}
+.report header small{color:#5a6d7a;font-size:13px;white-space:nowrap}
+.big{display:flex;align-items:baseline;gap:10px;margin:12px 0 4px}
+.big strong{font-size:clamp(34px,3.4vw,44px);letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.big span{color:#5a6d7a;font-size:14px}
+.bar{height:8px;border-radius:9px;background:#e3eaef;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--teal)}
+.checks{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:14px}
+.checks li{display:flex;gap:7px;align-items:center}
+.checks li::before{content:"";width:16px;height:16px;flex:none;border-radius:50%;background:#15803d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.2l2.6 2.6L12 5.4' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E")}
+.sample{position:absolute;top:0;left:0;background:rgba(11,42,64,.85);color:#fff;font-size:12px;padding:4px 10px;border-radius:99px}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+@media(max-width:480px){.checks{grid-template-columns:1fr}.big strong{font-size:36px}}
+/* before / after */
+.ba{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:36px}
+.ba figure{margin:0;background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.ba img{width:100%;aspect-ratio:16/10;object-fit:cover}
+.ba figcaption{padding:16px 18px 20px}
+.ba figcaption b{display:block;font-size:17px;margin-bottom:4px}
+.ba figcaption span{color:var(--mid);font-size:15px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;margin-bottom:10px}
+.tag.bad{background:light-dark(#fde8e4,#3a1d18);color:light-dark(#b42318,#ff9b8a)}
+.tag.good{background:light-dark(#dcf3e5,#12301f);color:var(--ok)}
+@media(max-width:860px){.ba{grid-template-columns:1fr}}
+/* night timeline */
+.night{background:var(--navy);color:#e8f0f4}
+.night .lede{color:#a9c3cf}
+.steps{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid #2b5672}
+.steps li{padding:18px 18px 0 0;position:relative}
+.steps li::before{content:"";position:absolute;top:-8px;left:0;width:14px;height:14px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px var(--navy)}
+.steps time{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em;color:#fff;white-space:nowrap}
+.steps b{display:block;margin:6px 0 4px;color:#fff}
+.steps span{color:#a9c3cf;font-size:15px}
+@media(max-width:900px){.steps{grid-template-columns:1fr;border-top:0;border-left:2px solid #2b5672;margin-left:6px}.steps li{padding:0 0 22px 24px}.steps li::before{top:6px;left:-8px}}
+/* what we handle */
+.handle{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(28px,5vw,72px)}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 32px}
+.list div{border-top:2px solid var(--teal);padding-top:14px}
+.list p{color:var(--mid);font-size:15px;margin-top:6px}
+@media(max-width:860px){.handle{grid-template-columns:1fr}}
+@media(max-width:560px){.list{grid-template-columns:1fr}}
+/* report proof */
+.proof{background:var(--tint)}
+.proof .grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px);align-items:center}
+.proof img{border-radius:18px;max-height:560px;width:auto;margin:0 auto;box-shadow:0 10px 30px rgba(6,24,38,.12)}
+.proof ul{margin:22px 0 0;padding-left:20px;color:var(--mid)}
+.proof li{margin-top:8px}
+@media(max-width:860px){.proof .grid{grid-template-columns:1fr}}
+/* app */
+.app .head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap}
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:36px}
+.feat{display:grid;grid-row:span 2;grid-template-rows:subgrid;gap:16px}
+.feat p{color:var(--mid);font-size:15px}
+.who{font-size:13px;font-weight:700;color:var(--teal-d)}
+.ui{background:var(--navy);border-radius:20px;padding:18px;display:flex;flex-direction:column;justify-content:center}
+.card{background:#fff;color:#0b2030;border-radius:14px;padding:14px 16px;font-size:14px;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+.card+.card{margin-top:10px}
+.card .row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.card small{color:#5a6d7a;font-size:13px}
+.live{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#15803d}
+.live::before{content:"";width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px #dcfce7}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip-row span{border:1px solid #cfdbe3;border-radius:99px;padding:3px 10px;font-size:13px}
+.chip-row span.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.uibtn{display:block;text-align:center;background:var(--teal);color:#fff;border-radius:10px;padding:10px;font-weight:700;margin-top:12px}
+.thumb{width:64px;height:48px;border-radius:8px;object-fit:cover;flex:none}
+.pill{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.pill.ok{background:#dcf3e5;color:#15803d}
+.pill.warn{background:#fde8e4;color:#b42318}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.duo span{text-align:center;border-radius:10px;padding:9px;font-weight:700;font-size:14px}
+@media(max-width:900px){.feats{grid-template-columns:1fr}.feat{grid-row:auto;grid-template-rows:auto}}
+/* compare */
+.scroll{overflow-x:auto;margin-top:32px;border:1px solid var(--line);border-radius:16px}
+table{width:100%;border-collapse:collapse;font-size:15px;min-width:640px}
+th,td{text-align:left;padding:14px 18px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:14px;color:var(--mid);font-weight:700;background:var(--tint)}
+thead th.us{color:var(--teal-d)}
+td.us{font-weight:600}
+tr:last-child td{border-bottom:0}
+/* fit + area */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px)}
+.fit li{margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chips a{border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-size:15px;font-weight:600;text-decoration:none}
+.chips a:hover{border-color:var(--teal);color:var(--teal-d)}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+/* faq */
+.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px;margin-top:32px}
+.faq p{color:var(--mid);margin-top:6px}
+@media(max-width:760px){.faq{grid-template-columns:1fr}}
+/* cta */
+.cta{background:var(--navy);color:#fff}
+.cta .grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px);align-items:start}
+.cta .lede{color:#a9c3cf}
+.owner{display:flex;gap:16px;align-items:center;margin-top:28px}
+.owner .ph{width:72px;height:72px;border-radius:50%;border:2px dashed #4b7590;display:grid;place-items:center;font-size:12px;color:#a9c3cf;text-align:center;flex:none}
+.contact{margin-top:24px;display:grid;gap:6px;font-size:17px}
+.contact a{color:#fff;font-weight:700;text-decoration:none}
+form{background:#fff;color:#0b2030;border-radius:20px;padding:clamp(20px,3vw,32px);display:grid;grid-template-columns:1fr 1fr;gap:14px}
+form h3{grid-column:1/-1}
+label{display:grid;gap:6px;font-size:14px;font-weight:600}
+label.full{grid-column:1/-1}
+input,textarea{font:16px Figtree,sans-serif;padding:12px 14px;border:1.5px solid #cfdbe3;border-radius:10px;background:#fff;color:#0b2030}
+input:focus,textarea:focus{outline:2px solid var(--teal);border-color:var(--teal)}
+form .btn{grid-column:1/-1;justify-content:center;border:0;cursor:pointer;font:700 16px Figtree,sans-serif}
+@media(max-width:860px){.cta .grid{grid-template-columns:1fr}}
+@media(max-width:480px){form{grid-template-columns:1fr}}
+footer{background:#06192a;color:#9db4c1;font-size:14px;padding:32px max(5vw,16px);display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:center}
+footer img{height:68px;width:auto}
+footer a{color:#cfe3ea;text-decoration:none}
+.mock{position:fixed;right:12px;bottom:12px;z-index:9;background:#111;color:#fff;font-size:12px;padding:6px 12px;border-radius:99px;opacity:.85}
+</style>
+</head>
+<body>
+
+<div class="top"><span>Call or text: <b>619-324-8875</b></span><span>Greystar NetVendor compliant · SCRHA 2026 member</span></div>
+
+<nav>
+  <img class="logo" src="assets/vwd-logo-navy.png" alt="Valet Waste Disposal">
+  <div class="links"><a href="#night">How it works</a><a href="#report">Nightly report</a><a href="#app">The app</a><a href="#compare">Why us</a><a href="#faq">FAQ</a><a href="#">Blog</a><a href="#">For homes</a></div>
+  <a class="btn btn-p" href="#quote">Book a pad walk</a>
+</nav>
+
+<header class="band herobg">
+  <div class="wrap hero">
+    <div>
+      <h1>Valet trash for San Diego apartments</h1>
+      <p class="lede" style="margin-top:20px">Doorstep pickup 3 to 5 nights a week, a swept and leveled dumpster pad before your team clocks in, and a photo-verified report in your inbox by 11 p.m.</p>
+      <div class="acts">
+        <a class="btn btn-p" href="#quote">Book a free 15-minute pad walk</a>
+        <a class="btn btn-o" href="#report">See a sample report</a>
+      </div>
+      <div class="creds">
+        <img class="scrha" src="assets/scrha-2026-member.png" alt="Southern California Rental Housing Association 2026 member">
+        <div class="gs"><img src="assets/greystar.svg" alt="Greystar"><span>NetVendor compliant</span></div>
+      </div>
+    </div>
+    <div class="shot">
+      <span class="sample">Sample report</span>
+      <div class="report">
+        <header><b>Tonight's service · Mesa Ridge Apartments</b><small>10:52 PM</small></header>
+        <div class="big"><strong>284 / 284</strong><span>doors serviced, GPS-verified</span></div>
+        <div class="bar"><i></i></div>
+        <ul class="checks"><li>Check-in 7:02 PM</li><li>Bags in, not beside</li><li>Dumpsters leveled</li><li>Pad swept, lids closed</li><li>Recycling checked</li><li>12 photos attached</li></ul>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>What your dumpster pad looks like at 7 a.m.</h2>
+    <p class="lede" style="margin-top:14px">When residents carry their own trash down, your porters start the day cleaning up after them. Photos from San Diego County communities.</p>
+    <div class="ba">
+      <figure><img src="assets/dumpster-lid-cannot-close.jpg" alt="Trash bags piled above the rim of a dumpster so the lid can't close"><figcaption><span class="tag bad">Self-hauled</span><b>Lids that won't close</b><span>Overflow, pests and litter on the pad by sunrise.</span></figcaption></figure>
+      <figure><img src="assets/recycling-overflow-boxes.webp" alt="Recycling dumpster in a garage trash room piled high with boxes that were not broken down"><figcaption><span class="tag bad">Self-hauled</span><b>Boxes nobody broke down</b><span>Recycling overflows before pickup, and loose cardboard ends up on the floor.</span></figcaption></figure>
+      <figure><img src="assets/leveled-dumpsters-report-sample.jpg" alt="Report card showing two leveled dumpsters with closed lids" style="object-position:top"><figcaption><span class="tag good">With valet trash</span><b>Leveled, swept, documented</b><span>Every bag goes in the dumpster, and the report shows it.</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="band night" id="night">
+  <div class="wrap">
+    <h2>How a service night works</h2>
+    <p class="lede" style="margin-top:14px">You point us at the property and approve the welcome letter. We handle bins, resident onboarding and every night after that.</p>
+    <ol class="steps">
+      <li><time>6 PM</time><b>Set-out</b><span>Residents put their lidded bin, bag tied, outside the door.</span></li>
+      <li><time>7 PM</time><b>Check-in</b><span>A uniformed attendant logs a GPS check-in, so you know service started on time.</span></li>
+      <li><time>7–10 PM</time><b>Every door</b><span>Every floor, every bin, quietly. No skipped units.</span></li>
+      <li><time>11 PM</time><b>Report</b><span>Doors serviced, pad photos and notes, ready to forward to your regional.</span></li>
+      <li><time>7 AM</time><b>Your team arrives</b><span>The pad is already clean, so porter time goes to make-readies.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap handle">
+    <div>
+      <h2>Everything on our side. Almost nothing on yours.</h2>
+      <p class="lede" style="margin-top:14px">One vendor, one invoice, and an owner who answers the phone.</p>
+      <a class="btn btn-o" style="margin-top:24px" href="#quote">Get a per-door quote</a>
+    </div>
+    <div class="list">
+      <div><h3>Resident onboarding</h3><p>Welcome letters, lidded bins and program rules, so your office fields no setup questions.</p></div>
+      <div><h3>SB 1383 sorting</h3><p>Recycling and organics checked at disposal, picked up twice a week.</p></div>
+      <div><h3>A clean pad every morning</h3><p>Bags in the dumpster, dumpsters leveled, the enclosure swept each night.</p></div>
+      <div><h3>Spills handled</h3><p>Leakproof containers and on-site cleanup. Protective mats under bins are optional.</p></div>
+      <div><h3>Issues closed fast</h3><p>Resident questions come to us, not your office, and are handled in under 2 hours.</p></div>
+      <div><h3>A revenue amenity</h3><p>Residents pay a monthly amenity fee, you pay our flat per-door rate and keep the margin.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band proof" id="report">
+  <div class="wrap grid">
+    <img src="assets/leveled-dumpsters-report-sample.jpg" alt="Sample nightly report for one trash enclosure with fill levels on arrival and after leveling">
+    <div>
+      <h2>The report your regional will ask for</h2>
+      <p class="lede" style="margin-top:14px">Every service night ends with a photo-verified report in your inbox. When a resident complains or a violation notice arrives, the paper trail is already there.</p>
+      <ul><li>Doors serviced, with GPS check-in and finish times</li><li>Each dumpster's fill level on arrival and after leveling</li><li>Pad swept and lids closed, with photos</li><li>Anything unusual: bulky items, missorted loads, damaged bins</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="band app" id="app">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h2>One app for residents, attendants and your office</h2>
+        <p class="lede" style="margin-top:14px">Problems get solved on the property, while the attendant is still there, instead of landing in your inbox the next morning.</p>
+      </div>
+      <a class="btn btn-o" href="https://valetwastedisposal.com/app">Try the live demo</a>
+    </div>
+    <div class="feats">
+      <div class="feat">
+        <div class="ui">
+          <div class="card"><div class="row"><span class="live">Attendant on property</span><small>Building C · 7:42 PM</small></div></div>
+          <div class="card">
+            <b>Call the attendant back</b>
+            <div class="chip-row"><span>Missed pickup</span><span class="on">Got home late</span><span>Extra bag</span><span>Fixed my violation</span></div>
+            <span class="uibtn">Send callback</span>
+          </div>
+          <div class="card"><div class="row"><span>Picked up at your door</span><span class="pill ok">8:05 PM</span></div></div>
+        </div>
+        <div><span class="who">For residents</span><h3 style="margin-top:4px">Attendant callback</h3><p style="margin-top:6px">Got home late or missed set-out? Residents call the attendant back while they're still on the property, as many times as they need. The missed bag never becomes a call to your office.</p></div>
+      </div>
+      <div class="feat">
+        <div class="ui">
+          <div class="card"><div class="row" style="justify-content:flex-start;gap:12px"><img class="thumb" src="assets/bulky-items-at-curb.webp" alt="Furniture and a box spring set out for pickup"><div><b>Couch, dresser, box spring</b><br><small>Enclosure 2 · sent 9:14 AM</small></div></div></div>
+          <div class="card">
+            <div class="row"><b>Quote from Valet Waste Disposal</b><span class="pill ok">$145</span></div>
+            <small>Pickup Thursday, 7–10 PM</small>
+            <div class="duo"><span style="background:var(--teal);color:#fff">Approve</span><span style="border:1px solid #cfdbe3">Decline</span></div>
+          </div>
+        </div>
+        <div><span class="who">For property managers</span><h3 style="margin-top:4px">Bulky item pickup requests</h3><p style="margin-top:6px">Snap a photo of the abandoned couch or mattress, get a quote back, and approve it in one tap. It's tracked through to removal and added to your invoice.</p></div>
+      </div>
+      <div class="feat">
+        <div class="ui">
+          <div class="card"><div class="row" style="justify-content:flex-start;gap:12px"><img class="thumb" src="assets/recycling-overflow-boxes.webp" alt="Boxes not broken down in a recycling dumpster"><div><b>Unit 3-214</b><br><small>Boxes not broken down</small></div></div></div>
+          <div class="card"><div class="row"><span>Door QR scan</span><span class="pill ok">8:14 PM</span></div><div class="row" style="margin-top:6px"><span>Photo, geofenced</span><span class="pill ok">Verified</span></div><div class="row" style="margin-top:6px"><span>Resident notified</span><span class="pill warn">Violation</span></div></div>
+        </div>
+        <div><span class="who">For your office</span><h3 style="margin-top:4px">Violation notices with photos</h3><p style="margin-top:6px">When a bag leaks or boxes aren't broken down, the resident gets a notice with the photo and the reason. You get a paper trail by unit and building for SB 1383 and lease enforcement.</p></div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:16px">Screens show sample data.</p>
+  </div>
+</section>
+
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Same service on paper. A different call when something goes wrong.</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>When this happens</th><th class="us">Valet Waste Disposal</th><th>National operator</th></tr></thead>
+      <tbody>
+        <tr><td>You need a person, fast</td><td class="us">The owner's cell, no hold music</td><td>A district manager covering 30+ properties</td></tr>
+        <tr><td>A resident has a complaint</td><td class="us">They reach us directly, and we handle it</td><td>It's pushed back to your office</td></tr>
+        <tr><td>An attendant doesn't show</td><td class="us">The owner runs the route, and you hear from us</td><td>Service is skipped, and a resident tells you</td></tr>
+        <tr><td>A violation needs a paper trail</td><td class="us">Time-stamped photos in one email</td><td>A verbal "all good"</td></tr>
+        <tr><td>Your regional asks for proof</td><td class="us">It's already in your inbox</td><td>Request, wait, follow up</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap two">
+    <div class="fit">
+      <h2>Who it's built for</h2>
+      <ul>
+        <li><b>Garden-style communities without elevators or chutes</b>, where residents carry bags down stairs every day.</li>
+        <li><b>55+ and independent-living communities</b>, where heavy bags on stairs are a real problem.</li>
+        <li><b>Family-heavy properties</b>, where the bag doesn't always make it into the dumpster.</li>
+      </ul>
+      <p class="note" style="margin-top:16px">Small properties with easy-to-reach dumpsters often don't need us, and we'll tell you so.</p>
+    </div>
+    <div>
+      <h2>Serving San Diego County</h2>
+      <p class="lede" style="margin-top:14px">From the coast to East County. We walk every property before we quote.</p>
+      <div class="chips"><a href="#">San Diego</a><a href="#">Chula Vista</a><a href="#">National City</a><a href="#">La Mesa</a><a href="#">El Cajon</a><a href="#">Santee</a><a href="#">Escondido</a><a href="#">San Marcos</a><a href="#">Vista</a><a href="#">Oceanside</a><a href="#">Carlsbad</a><a href="#">Encinitas</a></div>
+      <p class="note" style="margin-top:12px">Each area links to its own page.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap">
+    <h2>Questions managers ask</h2>
+    <div class="faq">
+      <div><h3>How is valet trash priced?</h3><p>A flat monthly fee per unit, often called a per-door fee. Are you a lease-up community? Don't worry. We have customized pricing for you.</p></div>
+      <div><h3>Are you insured and compliant?</h3><p>Yes. We're fully Greystar NetVendor compliant and carry both auto and commercial liability insurance.</p></div>
+      <div><h3>How fast can service start?</h3><p>About 30 days after the walk-through. That covers the route, bins and the resident welcome letter.</p></div>
+      <div><h3>Does it replace our porters?</h3><p>No. It takes the nightly pad work off their list, so their mornings go to make-readies, common areas and resident requests.</p></div>
+      <div><h3>How many nights a week?</h3><p>Usually 3 to 5, built around your property's actual trash patterns.</p></div>
+      <div><h3>Are your attendants employees?</h3><p>Yes. Every attendant is a W-2 employee, background-checked and uniformed. We're licensed and insured.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band cta" id="quote">
+  <div class="wrap grid">
+    <div>
+      <h2>Give us 15 minutes at your dumpster pad</h2>
+      <p class="lede" style="margin-top:14px">We walk the property, build the route and send a per-door quote. Service can be running in about 30 days.</p>
+      <div class="owner"><p>The owner walks your property and answers your calls. That doesn't change after you sign.</p></div>
+      <div class="contact"><a href="#">619-324-8875</a><a href="#">contact@valetwastedisposal.com</a></div>
+    </div>
+    <form onsubmit="return false">
+      <h3>Request a free pad walk</h3>
+      <label>First name<input id="fn" autocomplete="given-name"></label>
+      <label>Last name<input id="ln" autocomplete="family-name"></label>
+      <label>Email<input id="em" type="email" autocomplete="email"></label>
+      <label>Phone<input id="ph" type="tel" autocomplete="tel"></label>
+      <label class="full">Property name and address<input id="pa"></label>
+      <label class="full">Units, buildings, stairs or elevators<textarea id="nt" rows="3"></textarea></label>
+      <button class="btn btn-p" type="submit">Book my pad walk</button>
+      <p class="note" style="grid-column:1/-1;color:#5a6d7a">We reply the same business day.</p>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <img src="assets/vwd-logo-white.png" alt="Valet Waste Disposal">
+  <span>Valet trash for apartment communities in San Diego County</span>
+  <span><a href="#">Blog</a> · <a href="#">Privacy</a> · <a href="#">Homes and rentals</a> · <a href="https://share.google/65kLqEDc9SqsZ2sBX" target="_blank" rel="noopener">Find us on Google</a></span>
+</footer>
+
+<div class="mock">Design mockup</div>
+</body>
+</html>

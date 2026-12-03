@@ -17,7 +17,7 @@ const updated = {
   hosts: "2026-12-01",
   blogIndex: "2026-12-01",
   valetHome: "2026-11-20",
-  privacy: "2026-11-20",
+  privacy: "2026-12-03",
 };
 const day = (iso: string) => new Date(iso);
 
