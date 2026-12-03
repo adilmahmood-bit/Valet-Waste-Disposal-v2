@@ -34,8 +34,13 @@ const points = [
   { icon: IconHomePlus, title: "More than one property", text: "Sign up your first property, then add the rest from the confirmation page. Each property keeps its own trash day and notes." },
 ];
 
+type Plan = NonNullable<ReturnType<typeof planById>>;
+
 // Shown on the page and in the FAQ structured data. Same facts as the residential FAQ.
-function hostFaqs(weekly: NonNullable<ReturnType<typeof planById>>) {
+// `a` is the plain text (structured data); `node`, when set, is what the page shows instead.
+function hostFaqs(weekly: Plan, annual: Plan): { q: string; a: string; node?: React.ReactNode }[] {
+  const multi = "If you have multiple properties, let us know the location and quantity and we can discuss a customized proposal.";
+  const was = (p: Plan) => <s className="text-slate-400">{money(p.basePrice)}</s>;
   return [
     {
       q: "How does trash-to-curb service work for an Airbnb or Vrbo?",
@@ -43,7 +48,14 @@ function hostFaqs(weekly: NonNullable<ReturnType<typeof planById>>) {
     },
     {
       q: "How much does it cost for a short-term rental?",
-      a: `The same as a homeowner: from ${money(advertisedPrice(weekly))} a month per property for up to ${weekly.includedBins} cans with code ${residential.promo.label}. See the pricing page for every plan.`,
+      a: `The same as a homeowner: from ${money(advertisedPrice(weekly))} a month (regularly ${money(weekly.basePrice)}) per property for up to ${weekly.includedBins} cans on a month-to-month plan, and ${money(advertisedPrice(annual))} (regularly ${money(annual.basePrice)}) on an annual agreement, with promo code ${residential.promo.label}. ${multi}`,
+      node: (
+        <>
+          The same as a homeowner: from {was(weekly)} {money(advertisedPrice(weekly))} a month per property for up to {weekly.includedBins} cans on a month-to-month plan and{" "}
+          {was(annual)} {money(advertisedPrice(annual))} on an annual agreement with promo code {residential.promo.label}.
+          <span className="mt-3 block">{multi}</span>
+        </>
+      ),
     },
     {
       q: "How do I know the cans went out and came back?",
@@ -66,7 +78,7 @@ function hostFaqs(weekly: NonNullable<ReturnType<typeof planById>>) {
 
 export default function HostsPage() {
   const weekly = planById("weekly")!;
-  const faqs = hostFaqs(weekly);
+  const faqs = hostFaqs(weekly, planById("annual")!);
   return (
     <>
       <JsonLd
@@ -145,7 +157,7 @@ export default function HostsPage() {
             {faqs.map((f) => (
               <div key={f.q} className="py-5">
                 <h3 className="font-semibold text-lg">{f.q}</h3>
-                <p className="mt-2 text-slate-700 leading-relaxed">{f.a}</p>
+                <p className="mt-2 text-slate-700 leading-relaxed">{f.node ?? f.a}</p>
               </div>
             ))}
           </div>
