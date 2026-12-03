@@ -3,6 +3,13 @@
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Inline each page's CSS in the HTML instead of separate stylesheet requests: they were blocking the
+  // first render (~0.5s on mobile, PageSpeed 2026-12-03). Tailwind keeps the CSS small, and most
+  // visitors are first-time visitors from search. Experimental in Next 16; drop it if a build misbehaves.
+  experimental: { inlineCss: true },
+  // Allowed image qualities (required since Next 16). 50 is for photos under a heavy overlay, like the
+  // Valet hero, where lower quality isn't visible.
+  images: { qualities: [50, 75] },
   // The app demo moved from /demo to /app; keep old shared links working.
   // The nightly report is a plain HTML file with a fixed name, so browsers would
   // otherwise keep showing an old copy after an update. Make them re-check it.
@@ -22,6 +29,8 @@ const nextConfig = {
           { key: "Vary", value: "Accept" },
         ],
       },
+      // Logos have fixed names, so cache them for 30 days (not a year) in case one is replaced.
+      { source: "/logo/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }] },
       // HSTS: browsers always use HTTPS for this host (one year). No includeSubDomains, so
       // subdomains (mail etc.) aren't affected.
       { source: "/:path*", headers: [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] },

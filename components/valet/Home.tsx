@@ -76,7 +76,7 @@ export default function ValetHome() {
     <div className={s.page}>
       {/* Hero: the building photo, washed out in light blue, behind the whole first section. */}
       <header id="hero" className={s.heroBand}>
-        <Image src="/hero-building.jpg" alt="" fill loading="eager" fetchPriority="high" sizes="100vw" className={s.heroBg} />
+        <Image src="/hero-building.jpg" alt="" fill loading="eager" fetchPriority="high" quality={50} sizes="100vw" className={s.heroBg} />
         <div className={s.heroVeil} aria-hidden="true" />
         <div className={`${s.wrap} ${s.hero}`}>
           <div>

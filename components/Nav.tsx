@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { DOORSTEP } from "@/lib/sites";
 
@@ -34,8 +35,8 @@ export default function Nav() {
       <nav className="sticky top-0 z-50 border-b border-[#dfe7ec] bg-[#eef5f9]">
         <div className="flex items-center gap-7 px-[max(5vw,16px)] py-2.5">
           <a href={`${home}#hero`} className="shrink-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo/vwd-logo-navy.png" alt="Valet Waste Disposal" className="block h-16 w-auto md:h-[112px]" />
+            {/* Through the image optimizer, so phones get a small copy instead of the 278x400 PNG. */}
+            <Image src="/logo/vwd-logo-navy.png" alt="Valet Waste Disposal" width={278} height={400} loading="eager" sizes="(min-width: 768px) 78px, 45px" className="block h-16 w-auto md:h-[112px]" />
           </a>
           <div className="ml-auto hidden items-center gap-6 text-[15px] font-semibold lg:flex">
             {links.map((l) => (
@@ -46,7 +47,7 @@ export default function Nav() {
           </div>
           <a
             href={`${home}#contact`}
-            className="ml-auto inline-flex min-h-12 items-center whitespace-nowrap rounded-full bg-[#0E9AA7] px-5 font-bold text-white transition-colors hover:bg-[#0b7c86] lg:ml-0"
+            className="ml-auto inline-flex min-h-12 items-center whitespace-nowrap rounded-full bg-[#0B7C86] px-5 font-bold text-white transition-colors hover:bg-[#086570] lg:ml-0"
           >
             Book a pad walk
           </a>

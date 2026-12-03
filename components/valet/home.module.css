@@ -10,8 +10,9 @@
   --line: #dfe7ec;
   --tint: #e1edf3;
   --navy: #0b2a40;
-  --teal: #0e9aa7;
-  --teal-d: #0b7c86;
+  /* Darkened 2026-12-03 for WCAG AA contrast (was #0e9aa7 / #0b7c86). */
+  --teal: #0b7c86;
+  --teal-d: #086570;
   --ok: #15803d;
   background: var(--bg);
   color: var(--ink);
@@ -80,7 +81,7 @@
 .ba figcaption span:last-child { color: var(--mid); font-size: 15px; }
 .tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 99px; margin-bottom: 10px; }
 .bad { composes: tag; background: #fde8e4; color: #b42318; }
-.good { composes: tag; background: #dcf3e5; color: var(--ok); }
+.good { composes: tag; background: #dcf3e5; color: #166534; }
 @media (max-width: 860px) { .ba { grid-template-columns: 1fr; } }
 
 /* night timeline */
@@ -135,7 +136,7 @@
 .uiBtn { display: block; text-align: center; background: var(--teal); color: #fff; border-radius: 10px; padding: 10px; font-weight: 700; margin-top: 12px; }
 .thumb { width: 64px; height: 48px; border-radius: 8px; object-fit: cover; flex: none; }
 .pill { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
-.pillOk { composes: pill; background: #dcf3e5; color: var(--ok); }
+.pillOk { composes: pill; background: #dcf3e5; color: #166534; }
 .pillWarn { composes: pill; background: #fde8e4; color: #b42318; }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .duo span { text-align: center; border-radius: 10px; padding: 9px; font-weight: 700; font-size: 14px; }
