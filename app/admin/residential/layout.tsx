@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { poppins } from "@/app/fonts/fonts";
+import { poppins } from "@/app/fonts/poppins";
 import { isAdmin } from "@/lib/residential/admin-auth";
 import { logout } from "./actions";
 import FollowToday from "./FollowToday";

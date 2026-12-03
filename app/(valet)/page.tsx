@@ -1,12 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import Hero from "@/components/Hero";
-import PainPoints from "@/components/PainPoints";
-import Services from "@/components/Services";
-import StatsBar from "@/components/StatsBar";
-import Compare from "@/components/Compare";
-import HowItWorks from "@/components/HowItWorks";
-import CTABand from "@/components/CTABand";
+import ValetHome, { homeFaqs } from "@/components/valet/Home";
 import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
 import { VALET, DOORSTEP } from "@/lib/sites";
@@ -65,59 +58,19 @@ const siteJsonLd = {
       areaServed: { "@type": "AdministrativeArea", name: "San Diego County, CA" },
       url: SITE,
     },
+    {
+      "@type": "FAQPage",
+      "@id": `${SITE}/#faq`,
+      mainEntity: homeFaqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+    },
   ],
 };
-
-// Plain-language summary in the words people search: valet trash, doorstep trash pickup,
-// trash valet. Also points homeowners to the residential can-to-curb service.
-function ValetTrashAbout() {
-  return (
-    <section className="py-16 px-4 bg-white">
-      <div className="max-w-3xl mx-auto">
-        <h2 className="font-heading text-2xl sm:text-3xl mb-4" style={{ color: "#1B4F72" }}>
-          Valet trash in San Diego County
-        </h2>
-        <p className="text-ink-mid leading-relaxed mb-4">
-          Valet trash, also called doorstep trash pickup or trash valet service, means residents set a bagged container
-          outside their door in the evening and a uniformed attendant collects it and carries it to the community&apos;s
-          dumpster or compactor. No one hauls trash through the halls or leaves bags on the stairs.
-        </p>
-        <p className="text-ink-mid leading-relaxed mb-4">
-          Valet Waste Disposal provides valet trash for apartment communities across San Diego County. Every night of
-          service you get a GPS check-in, a photo-verified report, recycling sortation checks and a swept trash pad, so
-          residents stay happy and you stay ahead of violations.
-        </p>
-        <p className="text-ink-mid leading-relaxed mb-4">
-          Wondering what trash already costs your property in porter time and fines?{" "}
-          <Link href="/blog/is-valet-trash-worth-it" className="font-semibold underline underline-offset-4" style={{ color: "#0E9AA7" }}>
-            Read: Is valet trash worth it? What San Diego apartments spend without it
-          </Link>
-          .
-        </p>
-        <p className="text-ink-mid leading-relaxed">
-          Looking for trash can to curb service for a house or short-term rental instead?{" "}
-          <a href={DOORSTEP} className="font-semibold underline underline-offset-4" style={{ color: "#0E9AA7" }}>
-            See our can-to-curb service for homes
-          </a>
-          .
-        </p>
-      </div>
-    </section>
-  );
-}
 
 export default function Home() {
   return (
     <>
       <JsonLd data={siteJsonLd} />
-      <Hero />
-      <PainPoints />
-      <Services />
-      <HowItWorks />
-      <StatsBar />
-      <Compare />
-      <ValetTrashAbout />
-      <CTABand />
+      <ValetHome />
       <Footer />
     </>
   );

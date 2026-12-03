@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { poppins } from "@/app/fonts/fonts";
+import { poppins } from "@/app/fonts/poppins";
 import ResHeader from "@/components/residential/ResHeader";
 import ResFooter from "@/components/residential/ResFooter";
 import PlaceholderBanner from "@/components/residential/PlaceholderBanner";

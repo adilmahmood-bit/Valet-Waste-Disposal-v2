@@ -1,132 +1,76 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { IconHome } from "@tabler/icons-react";
-import { poppins } from "@/app/fonts/fonts";
 import { DOORSTEP } from "@/lib/sites";
+
+// Valet Waste Disposal header (valetwastedisposal.com): navy top bar with the phone number, then the
+// logo, section links and the pad walk button. From the December 2026 homepage redesign.
+const PHONE = "619-324-8875";
 
 export default function Nav() {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    const handler = () => setScrolled(window.scrollY > 10);
-    window.addEventListener("scroll", handler);
-    return () => window.removeEventListener("scroll", handler);
-  }, []);
-
-  // Section links point at the homepage, so they also work from /blog pages.
+  // Section links point at the homepage, so they also work from /blog and /privacy.
   const home = pathname === "/" ? "" : "/";
   const links = [
-    { label: "Services", href: `${home}#services` },
-    { label: "How It Works", href: `${home}#how-it-works` },
-    { label: "Why Us", href: `${home}#why-us` },
+    { label: "How it works", href: `${home}#how-it-works` },
+    { label: "Nightly report", href: `${home}#report` },
+    { label: "The app", href: `${home}#app` },
+    { label: "Why us", href: `${home}#why-us` },
+    { label: "FAQ", href: `${home}#faq` },
     { label: "Blog", href: "/blog" },
+    { label: "For homes", href: DOORSTEP },
   ];
 
   return (
-    <nav
-      className={`sticky top-0 z-50 transition-shadow ${scrolled ? "shadow-md" : ""}`}
-      style={{
-        backgroundColor: "#1B4F72",
-        borderBottom: "1px solid rgba(255,255,255,0.1)",
-      }}
-    >
-      <div className="max-w-7xl mx-auto px-4 flex items-center justify-between h-[68px] md:h-[72px]">
-        {/* Logo lockup */}
-        <a href={`${home}#hero`} className="flex items-center text-white" style={{ color: "#fff" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo/vwd-icon-white.png" alt="Valet Waste Disposal logo" aria-hidden="true" className="block h-11 md:h-12 w-auto mr-3" />
-          {/* Poppins, like the "Doorstep Disposal" logo on the residential pages. */}
-          <span className={`${poppins.className} flex flex-col leading-none`}>
-            <span className="text-base md:text-lg" style={{ fontWeight: 700, letterSpacing: "0" }}>VALET WASTE</span>
-            <span className="text-base md:text-lg" style={{ fontWeight: 500, letterSpacing: "0.08em" }}>DISPOSAL</span>
-            <span className="text-[7.5px] md:text-[8.5px] mt-1" style={{ fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: "#7FDDE6" }}>Every door, every night</span>
-          </span>
-        </a>
-
-        {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-6">
-          {/* "For Homes" goes to the residential site, yourdoorstepdisposal.com; this site stays multifamily.
-              Filled in the homepage's step blue so it reads as its own button next to the teal "Get a Quote". */}
-          <a
-            href={DOORSTEP}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-white rounded-full px-5 py-2 bg-[#2C7FB8] transition-colors duration-200 hover:bg-[#3A92CF]"
-          >
-            <IconHome size={16} stroke={2} aria-hidden="true" />
-            For Homes
-          </a>
-          {links.map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              className="text-sm font-medium text-white transition-opacity hover:opacity-75"
-            >
-              {l.label}
-            </a>
-          ))}
-          <a
-            href={`${home}#contact`}
-            className="text-sm font-semibold rounded-full px-5 py-2 transition-colors duration-200"
-            style={{ backgroundColor: "#0E9AA7", color: "#fff" }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.backgroundColor = "#3BBFCB";
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.backgroundColor = "#0E9AA7";
-            }}
-          >
-            Get a Quote
-          </a>
-        </div>
-
-        {/* Mobile hamburger */}
-        <button
-          className="md:hidden flex flex-col gap-1.5 p-2"
-          onClick={() => setOpen(!open)}
-          aria-label="Toggle menu"
-        >
-          <span className="block w-6 h-0.5 bg-white" />
-          <span className="block w-6 h-0.5 bg-white" />
-          <span className="block w-6 h-0.5 bg-white" />
-        </button>
+    <>
+      <div className="flex flex-wrap justify-between gap-3 bg-[#0B2A40] px-[max(5vw,16px)] py-2 text-[13px] text-[#cfe3ea] md:text-sm">
+        <span>
+          Call or text: <a href="tel:+16193248875" className="font-bold text-white">{PHONE}</a>
+        </span>
+        <span className="hidden sm:inline">Greystar NetVendor compliant · SCRHA 2026 member</span>
       </div>
-
-      {/* Mobile dropdown */}
-      {open && (
-        <div
-          className="md:hidden px-4 pb-4 flex flex-col gap-4 border-t"
-          style={{ backgroundColor: "#1B4F72", borderColor: "rgba(255,255,255,0.1)" }}
-        >
-          <a
-            href={DOORSTEP}
-            className="mt-3 inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-white rounded-full px-4 py-2 bg-[#2C7FB8]"
-            onClick={() => setOpen(false)}
-          >
-            <IconHome size={16} stroke={2} aria-hidden="true" />
-            For Homes
+      <nav className="sticky top-0 z-50 border-b border-[#dfe7ec] bg-[#eef5f9]">
+        <div className="flex items-center gap-7 px-[max(5vw,16px)] py-2.5">
+          <a href={`${home}#hero`} className="shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo/vwd-logo-navy.png" alt="Valet Waste Disposal" className="block h-16 w-auto md:h-[112px]" />
           </a>
-          {links.map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              className="text-white font-medium"
-              onClick={() => setOpen(false)}
-            >
-              {l.label}
-            </a>
-          ))}
+          <div className="ml-auto hidden items-center gap-6 text-[15px] font-semibold lg:flex">
+            {links.map((l) => (
+              <a key={l.label} href={l.href} className="text-[#4a5d6b] transition-colors hover:text-[#0b2030]">
+                {l.label}
+              </a>
+            ))}
+          </div>
           <a
             href={`${home}#contact`}
-            className="text-sm font-semibold rounded-full px-4 py-2 text-center"
-            style={{ backgroundColor: "#0E9AA7", color: "#fff" }}
-            onClick={() => setOpen(false)}
+            className="ml-auto inline-flex min-h-12 items-center whitespace-nowrap rounded-full bg-[#0E9AA7] px-5 font-bold text-white transition-colors hover:bg-[#0b7c86] lg:ml-0"
           >
-            Get a Quote
+            Book a pad walk
           </a>
+          <button
+            className="flex flex-col gap-1.5 p-2 lg:hidden"
+            onClick={() => setOpen(!open)}
+            aria-label="Toggle menu"
+            aria-expanded={open}
+          >
+            <span className="block h-0.5 w-6 bg-[#0b2030]" />
+            <span className="block h-0.5 w-6 bg-[#0b2030]" />
+            <span className="block h-0.5 w-6 bg-[#0b2030]" />
+          </button>
         </div>
-      )}
-    </nav>
+        {open && (
+          <div className="flex flex-col gap-4 border-t border-[#dfe7ec] px-[max(5vw,16px)] pb-5 pt-4 lg:hidden">
+            {links.map((l) => (
+              <a key={l.label} href={l.href} className="font-semibold text-[#0b2030]" onClick={() => setOpen(false)}>
+                {l.label}
+              </a>
+            ))}
+          </div>
+        )}
+      </nav>
+    </>
   );
 }

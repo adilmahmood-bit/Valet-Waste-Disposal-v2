@@ -12,7 +12,7 @@ const optional = <span className="font-normal text-muted">(optional)</span>;
 // Homepage "Request a Free Quote" form. Posts to /api/quote, which emails Adil and writes the
 // contact, note and task to HubSpot. Built on the site because HubSpot's embedded form sent
 // real leads to its spam folder.
-export default function QuoteForm() {
+export default function QuoteForm({ submitLabel = "Request my quote" }: { submitLabel?: string }) {
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
 
@@ -47,7 +47,16 @@ export default function QuoteForm() {
   }
 
   return (
-    <form onSubmit={submit} className="mt-6 grid gap-4">
+    <form
+      onSubmit={submit}
+      className="mt-6 grid gap-4"
+      // WebMCP: lets in-browser AI agents find and fill this form. The person still presses submit.
+      {...{
+        toolname: "request_valet_trash_quote",
+        tooldescription:
+          "Request a free dumpster pad walk and per-door quote for valet trash at an apartment community in San Diego County. Needs a first name, email and the property address.",
+      }}
+    >
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="q-firstname" className={label}>First name</label>
@@ -87,7 +96,7 @@ export default function QuoteForm() {
         disabled={state === "sending"}
         className="btn-primary rounded-full px-6 py-3 font-semibold text-white disabled:opacity-60"
       >
-        {state === "sending" ? "Sending…" : "Request my quote"}
+        {state === "sending" ? "Sending…" : submitLabel}
       </button>
       <p className="text-xs text-muted">
         We use your details only to contact you about our service. See our{" "}

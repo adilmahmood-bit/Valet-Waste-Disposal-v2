@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { poppins } from "@/app/fonts/fonts";
+import { poppins } from "@/app/fonts/poppins";
 
 export const metadata: Metadata = {
   title: { default: "Your account | Doorstep Disposal", template: "%s | Doorstep Disposal" },

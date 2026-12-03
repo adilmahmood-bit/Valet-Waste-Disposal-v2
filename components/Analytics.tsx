@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 
-// Site-wide analytics. Both are listed in the privacy notice (/privacy); update it if this changes.
+// Site-wide analytics, loaded after the page finishes loading (lazyOnload) so they never compete
+// with the hero image or delay the page becoming interactive. Both are listed in the privacy notice (/privacy); update it if this changes.
 // - HubSpot tracking code: records page views and links them to a contact when someone submits
 //   a form. The residential sign-up API already forwards the hubspotutk cookie it sets.
 // - Microsoft Clarity: heatmaps and session replays. Leave CLARITY_ID empty to turn it off.
@@ -38,16 +39,16 @@ export default function Analytics() {
 
   return (
     <>
-      <Script id="hs-script-loader" src={`https://js-na2.hs-scripts.com/${HUBSPOT_PORTAL_ID}.js`} strategy="afterInteractive" />
+      <Script id="hs-script-loader" src={`https://js-na2.hs-scripts.com/${HUBSPOT_PORTAL_ID}.js`} strategy="lazyOnload" />
       {CLARITY_ID && (
-        <Script id="ms-clarity" strategy="afterInteractive">
+        <Script id="ms-clarity" strategy="lazyOnload">
           {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${CLARITY_ID}");`}
         </Script>
       )}
       {GA_ID && (
         <>
-          <Script id="ga-src" src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
-          <Script id="ga-init" strategy="afterInteractive">
+          <Script id="ga-src" src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="lazyOnload" />
+          <Script id="ga-init" strategy="lazyOnload">
             {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`}
           </Script>
         </>

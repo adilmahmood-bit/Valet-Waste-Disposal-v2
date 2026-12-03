@@ -72,7 +72,7 @@ export default function ResidentialHome() {
     <>
       <JsonLd data={serviceJsonLd()} />
       <section className="relative overflow-hidden bg-res-navy text-white">
-        <Image src="/residential-hero-ranch.jpg" alt="Gray, blue and green trash cans at the curb in front of a white Spanish-style house" fill priority sizes="100vw" className="object-cover object-[50%_60%]" />
+        <Image src="/residential-hero-ranch.jpg" alt="Gray, blue and green trash cans at the curb in front of a white Spanish-style house" fill loading="eager" fetchPriority="high" sizes="100vw" className="object-cover object-[50%_60%]" />
         {/* Darker on phones, where the text covers more of the photo. */}
         <div className="absolute inset-0 bg-res-navy/75 md:bg-res-navy/60" aria-hidden="true" />
         <div className="relative max-w-6xl mx-auto px-4 pt-8 pb-10 md:py-20 grid grid-cols-1 md:grid-cols-2 gap-10 items-center">

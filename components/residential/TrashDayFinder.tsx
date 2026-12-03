@@ -29,10 +29,20 @@ export default function TrashDayFinder() {
 
   return (
     <div>
-      <form onSubmit={submit} className="flex gap-2" role="search">
+      <form
+        onSubmit={submit}
+        className="flex gap-2"
+        role="search"
+        // WebMCP: lets in-browser AI agents look up a trash day.
+        {...{
+          toolname: "find_trash_day",
+          tooldescription: "Find the trash pickup day, hauler and collection rules for a city, neighborhood or ZIP code in San Diego County.",
+        }}
+      >
         <label htmlFor="trash-day-q" className="sr-only">City, neighborhood or ZIP code</label>
         <input
           id="trash-day-q"
+          name="place"
           list="trash-day-places"
           value={q}
           onChange={(e) => {
