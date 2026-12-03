@@ -10,7 +10,7 @@ import { VALET, DOORSTEP, siteForHost } from "@/lib/sites";
 //   /app and /portal (short links to the /hosts/portal STR demo),
 //   /residential/*, /hosts, /blog (home and STR posts), /account, /r, /admin.
 //   /residential itself redirects to /. Apartment pages are sent to valetwastedisposal.com.
-// Both: /api (forms, webhooks), /privacy, /llms.txt, sitemap and robots, static files.
+// Both: /api (forms, webhooks), /privacy (a different notice on each site), /llms.txt, sitemap and robots, static files.
 
 const homesSlugs = new Set(posts.filter((p) => p.audience === "homes").map((p) => p.slug));
 const apartmentSlugs = new Set(posts.filter((p) => p.audience === "apartments").map((p) => p.slug));
@@ -47,6 +47,8 @@ export function proxy(req: NextRequest) {
   // The Doorstep blog's pages live under app/residential/blog but are shown at /blog.
   if (under(path, "/residential/blog")) return moved(req, DOORSTEP, path.replace("/residential/blog", "/blog"));
   if (path === "/blog" || path === "/blog/") return NextResponse.rewrite(new URL("/residential/blog", req.url));
+  // Each site has its own privacy notice at /privacy; Doorstep's lives under app/residential.
+  if (path === "/privacy" || path === "/privacy/") return NextResponse.rewrite(new URL("/residential/privacy", req.url));
   if (blogSlug && homesSlugs.has(blogSlug)) return NextResponse.rewrite(new URL(`/residential/blog/${blogSlug}`, req.url));
   if (blogSlug && apartmentSlugs.has(blogSlug)) return moved(req, VALET, path);
   // Short links to the STR host portal demo. Temporary redirects so they can be repointed later.

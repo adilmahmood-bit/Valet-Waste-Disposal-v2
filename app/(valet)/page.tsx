@@ -32,6 +32,12 @@ export const metadata: Metadata = {
 
 const SITE = VALET;
 
+// Valet Waste Disposal's Google Business Profile ("Valet Waste Disposal - San Diego", knowledge graph
+// ID /g/11p79m17s0), from the share link Adil sent 2026-12-03. Tells Google the site and the
+// profile are the same business. Doorstep Disposal's profile is in components/residential/schema.ts.
+const GOOGLE_PROFILE = "https://www.google.com/search?kgmid=/g/11p79m17s0";
+const GOOGLE_SHARE = "https://share.google/65kLqEDc9SqsZ2sBX";
+
 // Site name and business details for search engines; Google uses these for the site name and sitelinks.
 const siteJsonLd = {
   "@context": "https://schema.org",
@@ -46,6 +52,7 @@ const siteJsonLd = {
       telephone: "+1-619-324-8875",
       email: "contact@valetwastedisposal.com",
       areaServed: "San Diego County, CA",
+      sameAs: [GOOGLE_PROFILE, GOOGLE_SHARE],
       // The residential and short-term rental brand, on its own site.
       subOrganization: { "@id": BUSINESS_ID, name: "Doorstep Disposal", url: DOORSTEP },
     },
