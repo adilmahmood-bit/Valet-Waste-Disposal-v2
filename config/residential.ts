@@ -56,6 +56,16 @@ export const residential = {
     // roll-ins). Set to 0 by Adil 2026-11-30: with 1, tomorrow's roll-out sat in Routific's
     // unscheduled list and got put on today's route (ORD-38, 2640 Chestnut Ave).
     daysAhead: 0,
+    // The sync makes one route per day and puts every stop on it (Adil 2026-12-02: separate
+    // batches were being routed by hand in Routific and became 4 routes on the wrong date).
+    // Hours cover roll-ins (from 12:00) and roll-outs (to 21:00). Start and end at 660 San
+    // Mario Dr, Solana Beach (Routific takes coordinates here, not an address).
+    route: {
+      startTime: "11:30",
+      endTime: "21:30",
+      depot: { latitude: 33.0048, longitude: -117.24073 },
+      driverName: "Adil Mahmood",
+    },
   },
 
   // Emails to customers when cans go out or come back in. Off until Adil says to start
