@@ -12,6 +12,16 @@ const nextConfig = {
       // AI crawlers read /llms.txt directly; keep it out of search results so it
       // doesn't compete with the real pages.
       { source: "/llms.txt", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+      { source: "/index.md", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+      // Homepage (both domains): point agents at the plain-text summary and the Markdown version (RFC 8288).
+      // The same URL serves HTML or Markdown depending on the Accept header, so caches must key on it.
+      {
+        source: "/",
+        headers: [
+          { key: "Link", value: '</llms.txt>; rel="describedby"; type="text/plain", </index.md>; rel="alternate"; type="text/markdown"' },
+          { key: "Vary", value: "Accept" },
+        ],
+      },
       // HSTS: browsers always use HTTPS for this host (one year). No includeSubDomains, so
       // subdomains (mail etc.) aren't affected.
       { source: "/:path*", headers: [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] },

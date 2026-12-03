@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Analytics from "@/components/Analytics";
 import { DOORSTEP } from "@/lib/sites";
-import { playfair, libreFranklin, dmSans } from "./fonts/fonts";
+import { libreFranklin, dmSans } from "./fonts/fonts";
 import "./globals.css";
 
 // The Valet nav lives in app/(valet)/layout.tsx; Doorstep pages have their own header.
@@ -18,7 +18,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${playfair.variable} ${dmSans.variable} ${libreFranklin.variable}`}>
+    <html lang="en" className={`${dmSans.variable} ${libreFranklin.variable}`}>
       <body>
         <main>{children}</main>
         <Analytics />

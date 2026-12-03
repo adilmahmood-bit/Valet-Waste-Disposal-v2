@@ -71,10 +71,16 @@ export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?:
           }
         }}
         className="flex gap-2"
+        // WebMCP: lets in-browser AI agents check an address against the service area.
+        {...{
+          toolname: "check_service_area",
+          tooldescription: "Check whether Doorstep Disposal's trash can valet service covers a ZIP code or city in San Diego County.",
+        }}
       >
         <label htmlFor="zip-check" className="sr-only">Your ZIP code or city</label>
         <input
           id="zip-check"
+          name="place"
           list="zip-check-places"
           autoComplete="off"
           maxLength={60}

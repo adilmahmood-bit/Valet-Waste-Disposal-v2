@@ -1,6 +1,13 @@
 {
   "version": 2,
   "skills": {
+    "bug-hunter": {
+      "source": "codexstar69/bug-hunter",
+      "commit": "b412f9885e3ec074625a88c862c3f5b6724ec3b4",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "bd3e0c57845e448eaee49695f626ee7e6f8388bb35cc12daee8d00220d4c6eca"
+    },
     "seo-audit": {
       "source": "coreyhaines31/marketingskills",
       "commit": "5b2b400eec1e7e1cec76245a715d0b0d4fd2a9c1",

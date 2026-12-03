@@ -32,6 +32,11 @@ export function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   const blogSlug = path.startsWith("/blog/") ? path.slice("/blog/".length).replace(/\/$/, "") : null;
 
+  // Agents that ask for Markdown get this domain's homepage as Markdown (app/index.md, lib/llms.ts).
+  if (path === "/" && (req.headers.get("accept") ?? "").includes("text/markdown")) {
+    return NextResponse.rewrite(new URL("/index.md", req.url));
+  }
+
   if (site === "valet") {
     // Doorstep pages live on the other domain. /residential was the home page there.
     if (path === "/residential" || path === "/residential/") return moved(req, DOORSTEP, "/");

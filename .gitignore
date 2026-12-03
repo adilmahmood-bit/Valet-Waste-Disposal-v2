@@ -41,3 +41,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# bug-hunter skill run output
+.bug-hunter/
+# bug-hunter's README screenshots (36 MB); the skill doesn't need them to run
+.agents/skills/bug-hunter/docs/images/
