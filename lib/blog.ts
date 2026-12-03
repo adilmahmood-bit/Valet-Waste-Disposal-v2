@@ -28,6 +28,23 @@ export type Post = {
 
 export const posts: Post[] = [
   {
+    slug: "what-is-valet-trash",
+    title: "What Is Valet Trash? How It Works and How to Set It Up in 2027",
+    seoTitle: "What Is Valet Trash? How It Works & Setup in 2027",
+    description:
+      "Valet trash is doorstep trash pickup for apartments. How it works, why managers and residents want it, and how to set it up at your community in 2027.",
+    published: "2026-12-03",
+    updated: "2026-12-03",
+    image: {
+      src: "/hero-building.jpg",
+      alt: "Mid-rise apartment community in San Diego",
+      width: 1728,
+      height: 972,
+    },
+    readMinutes: 7,
+    audience: "apartments",
+  },
+  {
     slug: "is-valet-trash-worth-it",
     title: "Is Valet Trash Worth It? What San Diego Apartments Spend in 2026 Without It",
     seoTitle: "Is Valet Trash Worth It? San Diego Apartment Costs 2026",
