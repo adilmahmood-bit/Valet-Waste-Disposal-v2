@@ -33,7 +33,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       {q.link && (
         <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 px-4 py-3 text-sm space-y-2" role="status">
           <p>
-            Payment link for <strong>{q.for}</strong>. It works for 24 hours; send it by text or email. Once they pay, their properties show as on autopay here.
+            Payment link for <strong>{q.for}</strong>. It never expires; send it by text or email, and each click opens a fresh checkout. Once they pay, their properties show as on autopay here.
           </p>
           <input readOnly value={q.link} className="w-full rounded-lg border border-emerald-300 bg-white px-3 py-2 font-mono text-xs" aria-label="Payment link" />
         </div>
