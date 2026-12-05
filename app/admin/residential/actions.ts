@@ -14,6 +14,7 @@ import { saveVisitPhoto } from "@/lib/residential/photos";
 import { notifyVisit } from "@/lib/residential/visit-notify";
 import { acceptRequest, declineRequest } from "@/lib/residential/portal-requests";
 import { clientCheckoutUrl } from "@/lib/residential/client-billing";
+import { payLinkUrl } from "@/lib/residential/pay-link";
 import { catchUpRouteMileage, syncRollinTrips } from "@/lib/residential/mileage";
 import { SITE } from "@/lib/blog";
 
@@ -425,8 +426,9 @@ export async function makeClientPaymentLink(f: FormData) {
   let to: string;
   try {
     const base = process.env.NODE_ENV === "production" ? SITE : "http://localhost:3000";
-    const { url } = await clientCheckoutUrl(id, `${base}/account?tab=billing`, group);
-    to = `/admin/residential/billing?link=${encodeURIComponent(url)}&for=${encodeURIComponent(group ? `${c.name}: ${group}` : c.name)}`;
+    // Validates now (so errors show here), then hands out our permanent link instead of the 24h Stripe URL.
+    await clientCheckoutUrl(id, `${base}/account?tab=billing`, group);
+    to = `/admin/residential/billing?link=${encodeURIComponent(payLinkUrl(base, id, group))}&for=${encodeURIComponent(group ? `${c.name}: ${group}` : c.name)}`;
   } catch (e) {
     to = `/admin/residential/billing?err=${encodeURIComponent((e instanceof Error ? e.message : String(e)).slice(0, 300))}`;
   }

@@ -17,6 +17,7 @@ import {
   scheduleOrders,
   updateOrder,
   type RoutificOrderInput,
+  type RoutificRouteSummary,
 } from "./routific";
 import { decryptGateCode } from "./crypto";
 import { sendEmail } from "./email";
@@ -342,8 +343,10 @@ export async function pushRollouts(rollOutDate: string, addressIds: string[]) {
 // Creating an order only puts it in Routific's "unscheduled" list; the driver sees nothing until
 // it is on a route and the route is published. This does both: it puts that day's stops (all of
 // them, or the chosen ones) on ONE route for the day, making that route if there isn't one yet,
-// then publishes the day. It never starts a second route: a stop that can't go on the day's
-// route is reported (and, from the sync, emailed to Adil). Returns notes ("!" = a problem).
+// then publishes the day. If the day's route is locked (the driver app opened it), it makes a
+// new route and moves all the day's unfinished stops onto it, so there is still one route to
+// drive. A stop that can't be placed is reported (and, from the sync, emailed to Adil).
+// Returns notes ("!" = a problem).
 type RouteRow = { id: string; order_uuid: string | null; routific_order_number: string | null; routific_status: string | null };
 async function routeAndPublish(date: string, pick: StopPick | null, { alert = false }: { alert?: boolean } = {}): Promise<string[]> {
   const notes: string[] = [];
@@ -371,19 +374,61 @@ async function routeAndPublish(date: string, pick: StopPick | null, { alert = fa
     }
     if (!unscheduled.length) return notes;
 
-    const route = await dayRoute(date, notes);
     const nums = unscheduled.map((r) => r.routific_order_number).join(", ");
-    let res: Awaited<ReturnType<typeof scheduleOrders>>;
-    try {
-      res = await scheduleOrders(date, unscheduled.map((r) => r.order_uuid!), [route.uuid]);
-    } catch (e) {
-      if (!(e instanceof RoutificError && e.status === 400 && e.body.includes("ROUTE_LOCKED"))) throw e;
-      await problem(
-        `The ${formatLong(date)} route ("${route.name}") is locked in Routific, so ${nums} couldn't be added. Add ${unscheduled.length > 1 ? "them" : "it"} to the route in the Routific app and publish again.`,
-        unscheduled,
-      );
-      return notes;
+    const locked = (e: unknown) => e instanceof RoutificError && e.status === 400 && e.body.includes("ROUTE_LOCKED");
+    const schedule = (stops: RouteRow[], uuid: string) => scheduleOrders(date, stops.map((r) => r.order_uuid!), [uuid]);
+
+    // The day's route, busiest first. Routific locks a published route once the driver app has
+    // opened it, and a locked route takes no new stops; then try the next route of the day.
+    let route: RoutificRouteSummary | null = null;
+    let res: Awaited<ReturnType<typeof scheduleOrders>> | null = null;
+    let tried = 0;
+    for (const r of await openRoutes(date)) {
+      tried++;
+      try {
+        res = await schedule(unscheduled, r.uuid);
+        route = r;
+        break;
+      } catch (e) {
+        if (!locked(e)) throw e;
+      }
     }
+
+    // Every route of the day is locked: make a new one and move ALL of the day's unfinished
+    // stops onto it (not just the new ones), so the driver still has one route for the day.
+    let moved: RouteRow[] = [];
+    if (!route) {
+      route = await newDayRoute(date, notes, tried > 0);
+      const dayRows = (must(
+        await db()
+          .from("res_routific_orders")
+          .select("id, order_uuid, routific_order_number, routific_status")
+          .eq("delivery_date", date)
+          .is("deleted_at", null),
+      ) as RouteRow[]).filter((r) => r.order_uuid && !DONE.includes(r.routific_status ?? ""));
+      const others: RouteRow[] = [];
+      for (const r of dayRows) {
+        if (unscheduled.some((u) => u.id === r.id)) continue;
+        const o = await getOrder(r.order_uuid!).catch(() => null);
+        if (o?.isScheduled && !DONE.includes(o.status)) others.push(r);
+      }
+      try {
+        res = await schedule([...unscheduled, ...others], route.uuid);
+        moved = others;
+      } catch (e) {
+        if (!locked(e)) throw e;
+        // Routific won't take stops off the locked route: at least put the new ones here.
+        res = await schedule(unscheduled, route.uuid);
+        if (others.length) {
+          await problem(
+            `The ${formatLong(date)} route is locked in Routific, so ${others.map((r) => r.routific_order_number).join(", ")} stayed on it and ${nums} went on "${route.name}". The driver has two routes today.`,
+            [],
+          );
+        }
+      }
+      if (tried) notes.push(`The ${formatLong(date)} route was locked, so the day's stops are now on "${route.name}".`);
+    }
+    if (!res) throw new Error("no schedule result");
     if (res.status !== "finished") {
       await problem(`Routific couldn't put ${nums} on the route (${res.status}${res.error ? `: ${res.error}` : ""}).`, unscheduled);
       return notes;
@@ -391,8 +436,23 @@ async function routeAndPublish(date: string, pick: StopPick | null, { alert = fa
     const onRoute = new Set((res.actionSummary?.scheduledOrders ?? []).map((o) => o.uuid));
     for (const r of unscheduled) {
       if (onRoute.has(r.order_uuid!)) {
-        await db().from("res_routific_orders").update({ routific_status: "scheduled", updated_at: new Date().toISOString() }).eq("id", r.id);
+        await db()
+          .from("res_routific_orders")
+          .update({ routific_status: "scheduled", route_uuid: route.uuid, updated_at: new Date().toISOString() })
+          .eq("id", r.id);
       }
+    }
+    for (const r of moved) {
+      if (onRoute.has(r.order_uuid!)) {
+        await db().from("res_routific_orders").update({ route_uuid: route.uuid, updated_at: new Date().toISOString() }).eq("id", r.id);
+      }
+    }
+    const lostMoved = moved.filter((r) => !onRoute.has(r.order_uuid!));
+    if (lostMoved.length) {
+      await problem(
+        `Routific couldn't move ${lostMoved.map((r) => r.routific_order_number).join(", ")} onto "${route.name}". Check ${lostMoved.length > 1 ? "them" : "it"} in the Routific app.`,
+        lostMoved,
+      );
     }
     const left = unscheduled.filter((r) => !onRoute.has(r.order_uuid!));
     if (onRoute.size) notes.push(`Put ${onRoute.size} on "${route.name}".`);
@@ -419,14 +479,17 @@ async function routeAndPublish(date: string, pick: StopPick | null, { alert = fa
   return notes;
 }
 
-// The day's one route: the open route already there (the busiest, if someone made several),
-// or a new one with Adil as driver, starting and ending at the depot.
-export async function dayRoute(date: string, notes: string[]) {
-  const open = (await listRoutes(date)).filter((r) => r.status !== "completed");
-  if (open.length) return open.sort((a, b) => (b.ordersCount ?? 0) - (a.ordersCount ?? 0))[0];
+// The day's routes that aren't finished, busiest first.
+async function openRoutes(date: string) {
+  return (await listRoutes(date)).filter((r) => r.status !== "completed").sort((a, b) => (b.ordersCount ?? 0) - (a.ordersCount ?? 0));
+}
+
+// A new route for the day with Adil as driver, starting and ending at the depot. `replacing`:
+// the day's route was locked, so this one takes its place.
+async function newDayRoute(date: string, notes: string[], replacing = false) {
   const cfg = residential.routific.route;
   const route = await createRoute({
-    name: `Valet ${formatLong(date)}`,
+    name: `Valet ${formatLong(date)}${replacing ? " (updated)" : ""}`,
     date,
     startTime: cfg.startTime,
     endTime: cfg.endTime,
