@@ -22,9 +22,11 @@ function doorstepMarkdown() {
 
   return `# Doorstep Disposal
 
-> Doorstep Disposal is a trash-to-curb (trash can valet) service for homes and short-term rentals in San Diego and North County, California. Every week we take trash, recycling and green waste cans to the curb the evening before pickup and bring them back after. It is run by Valet Waste Disposal, a locally owned San Diego company that also provides nightly valet trash for apartment communities.
+> Doorstep Disposal is a trash-to-curb (trash can valet) service for homes and short-term rentals in San Diego and North County, California. Every week we take trash, recycling and green waste cans to the curb the evening before pickup and bring them back after. It is run by Valet Waste Disposal LLC (Doorstep Disposal is its DBA), a locally owned company based in Solana Beach that also provides nightly valet trash for apartment communities. Operating since June 2026.
 
 Contact: call or text ${contact.phone}, email ${contact.email}.
+
+Sign up and book service online: ${SITE}/residential/signup
 
 ## Residential trash-to-curb service
 
@@ -35,10 +37,20 @@ Contact: call or text ${contact.phone}, email ${contact.email}.
 - Not included: trash can cleaning, bulky items, junk removal.
 - Steep driveways, stairs or a long walk to the curb may get a custom quote.
 
+Why people use it: the City of San Diego does not offer a trash can valet or can-to-curb service. Its trash service is curbside only: residents must put their own bins at the curb on pickup day and bring them back. The City offers help moving bins only to residents who qualify for its assisted collection for physical disabilities. Doorstep Disposal does this for anyone, every week.
+
 Pricing:
 ${plans}
 
-Service area: ${residential.serviceCities.join(", ")}.
+Book online: ${SITE}/residential/signup
+
+## Service area
+
+Cities and neighborhoods: ${residential.serviceCities.join(", ")}.
+
+ZIP codes served: ${[...residential.serviceZips].sort().join(", ")}.
+
+Outside these ZIPs, customers can join the waitlist. Check an address: ${SITE}/residential/service-area
 
 ## Airbnb, Vrbo and short-term rental hosts
 
@@ -51,6 +63,7 @@ Valet Waste Disposal provides nightly doorstep valet trash for apartment communi
 ## Pages
 
 - [Trash-to-curb service for homes](${SITE}/)
+- [Sign up / book service](${SITE}/residential/signup)
 - [Pricing](${SITE}/residential/pricing)
 - [Service area and ZIP check](${SITE}/residential/service-area)
 - [Airbnb and Vrbo hosts](${SITE}/hosts)
