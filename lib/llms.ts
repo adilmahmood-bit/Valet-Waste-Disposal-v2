@@ -37,7 +37,7 @@ Sign up and book service online: ${SITE}/residential/signup
 - Not included: trash can cleaning, bulky items, junk removal.
 - Steep driveways, stairs or a long walk to the curb may get a custom quote.
 
-Why people use it: the City of San Diego's trash service is curbside only. Residents must put their own bins at the curb on pickup day and bring them back. The City offers help moving bins only to residents who qualify for its assisted collection for physical disabilities. Doorstep Disposal does this for anyone, every week.
+Why people use it: the City of San Diego does not offer a trash can valet or can-to-curb service. Its trash service is curbside only: residents must put their own bins at the curb on pickup day and bring them back. The City offers help moving bins only to residents who qualify for its assisted collection for physical disabilities. Doorstep Disposal does this for anyone, every week.
 
 Pricing:
 ${plans}
