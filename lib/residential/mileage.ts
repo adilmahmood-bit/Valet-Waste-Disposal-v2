@@ -46,10 +46,16 @@ type RouteOrder = { kind: string; address: { city: string } | null };
 // Adil typed. Returns false while the route isn't finished yet.
 export async function recordRouteMileage(routeUuid: string) {
   const route = await getRoute(routeUuid);
-  if (route.status !== "completed" || route.distanceInKilometers == null) return false;
+  if (route.distanceInKilometers == null) return false;
   const orders = must(
-    await db().from("res_routific_orders").select("kind, address:res_addresses(city)").eq("route_uuid", routeUuid).is("deleted_at", null),
-  ) as unknown as RouteOrder[];
+    await db().from("res_routific_orders").select("kind, routific_status, address:res_addresses(city)").eq("route_uuid", routeUuid).is("deleted_at", null),
+  ) as unknown as (RouteOrder & { routific_status: string | null })[];
+  // Routific only marks a route "completed" when the driver ends it in the app, and an unpublished
+  // edit ("pending changes") keeps it open. Count the route as driven once every stop on it is
+  // delivered, missed or failed and its day has come.
+  const settled = ["delivered", "missed", "failed"];
+  const allStopsDone = orders.length > 0 && orders.every((o) => settled.includes(o.routific_status ?? "")) && route.date <= todaySD();
+  if (route.status !== "completed" && !allStopsDone) return false;
   const count = (k: string) => orders.filter((o) => o.kind === k).length;
   const parts = [
     count("rollout") && `${count("rollout")} roll-out${count("rollout") === 1 ? "" : "s"}`,

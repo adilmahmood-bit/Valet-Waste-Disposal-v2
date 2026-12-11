@@ -50,7 +50,7 @@ export type RoutificOrderInput = {
   locations: { address: string }[];
   duration: number;
   instructions: string;
-  timeWindows: { startTime: string; endTime: string }[];
+  timeWindows?: { startTime: string; endTime: string }[];
   customerOrderNumber: string;
   deliveryDate: string;
 };

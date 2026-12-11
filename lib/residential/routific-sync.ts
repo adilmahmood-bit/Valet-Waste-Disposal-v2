@@ -80,7 +80,6 @@ function stopBasics(stop: Stop) {
 
 export function orderFor(stop: Stop): RoutificOrderInput {
   const b = stopBasics(stop);
-  const { rollOutWindow } = residential.routific;
   const lines = [
     `ROLL OUT ${b.cans} for trash pickup ${formatLong(stop.pickupDate)}.`,
     stop.sub?.plan === "push_out" ? "Roll-out only plan: we do NOT bring these back." : "Roll-in after pickup is a separate stop tomorrow.",
@@ -91,7 +90,7 @@ export function orderFor(stop: Stop): RoutificOrderInput {
     locations: [b.location],
     duration: b.duration,
     instructions: lines.filter(Boolean).join("\n"),
-    timeWindows: [{ startTime: rollOutWindow.start, endTime: rollOutWindow.end }],
+    // No time window: Routific orders roll-outs purely by shortest drive.
     customerOrderNumber: `${stop.address.id}:${stop.pickupDate}`,
     deliveryDate: stop.visitDate,
   };
@@ -101,7 +100,6 @@ export function orderFor(stop: Stop): RoutificOrderInput {
 // so the two can't both exist (the unique index on address, pickup date and kind).
 export function rollInOrderFor(stop: Stop): RoutificOrderInput {
   const b = stopBasics(stop);
-  const { rollInWindow } = residential.routific;
   const lines = [
     `ROLL IN ${b.cans}: bring them back from the curb to their spot after today's trash pickup.`,
     "If the cans haven't been emptied yet, mark this stop missed and note it.",
@@ -112,7 +110,7 @@ export function rollInOrderFor(stop: Stop): RoutificOrderInput {
     locations: [b.location],
     duration: b.duration,
     instructions: lines.filter(Boolean).join("\n"),
-    timeWindows: [{ startTime: rollInWindow.start, endTime: rollInWindow.end }],
+    // No time window: Routific orders roll-ins purely by shortest drive.
     customerOrderNumber: `${stop.address.id}:${stop.pickupDate}:rollin`,
     deliveryDate: stop.visitDate,
   };
