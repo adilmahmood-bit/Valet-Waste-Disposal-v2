@@ -142,6 +142,12 @@ export const residential = {
     limit: 50,
   },
 
+  // Set by Adil 2026-12-11: shown with an asterisk on the pricing and Airbnb host pages.
+  multiPropertyDiscount: {
+    minProperties: 5,
+    note: "5 or more properties? You may qualify for an additional discount.",
+  },
+
   bins: { min: 1, max: 8 },
 
   // Launch ZIPs, set by Adil 2026-10-26 (San Diego and North County). Others go to the waitlist.

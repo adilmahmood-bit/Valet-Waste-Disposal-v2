@@ -38,7 +38,11 @@ export default function PricingPage() {
       <div className="mt-12">
         {/* The plan names are h3s; this keeps headings in order (h1, h2, h3) for screen readers and search. */}
         <h2 className="sr-only">Plans</h2>
-        <PlanCards />
+        <PlanCards asterisk />
+        <p className="mt-5 text-center text-sm text-slate-600">
+          * {residential.multiPropertyDiscount.note} Call or text us at{" "}
+          <a href={`tel:${contact.phoneHref}`} className="font-semibold text-res-teal-dark whitespace-nowrap">{contact.phone}</a>.
+        </p>
       </div>
 
       <section className="mt-10 max-w-2xl mx-auto rounded-2xl bg-res-mist p-6 text-center">

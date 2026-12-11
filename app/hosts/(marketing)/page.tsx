@@ -52,8 +52,8 @@ function hostFaqs(weekly: Plan, annual: Plan): { q: string; a: string; node?: Re
       node: (
         <>
           The same as a homeowner: from {was(weekly)} {money(advertisedPrice(weekly))} a month per property for up to {weekly.includedBins} cans on a month-to-month plan and{" "}
-          {was(annual)} {money(advertisedPrice(annual))} on an annual agreement with promo code {residential.promo.label}.
-          <span className="mt-3 block">{multi}</span>
+          {was(annual)} {money(advertisedPrice(annual))} on an annual agreement with promo code {residential.promo.label}.*
+          <span className="mt-3 block">* {residential.multiPropertyDiscount.note} {multi}</span>
         </>
       ),
     },
@@ -109,7 +109,11 @@ export default function HostsPage() {
           <p className="text-res-teal font-semibold text-xs md:text-sm uppercase tracking-[0.15em]">For Airbnb, Vrbo and short-term rental hosts</p>
           <h1 className="mt-2 md:mt-3 text-[2rem] md:text-5xl font-bold leading-[1.15]">Trash day, handled between guests.</h1>
           <p className="mt-3 md:mt-4 md:text-lg text-white/85 max-w-2xl">
-            Weekly trash can valet for your short-term rental, whether it&apos;s listed on Airbnb, Vrbo or booked direct. Same price as a homeowner: from <s className="opacity-60">{money(weekly.basePrice)}</s> {money(advertisedPrice(weekly))} a month per property for up to {weekly.includedBins} cans with code {residential.promo.label}.
+            Weekly trash can valet for your short-term rental, whether it&apos;s listed on Airbnb, Vrbo or booked direct. Same price as a homeowner: from <s className="opacity-60">{money(weekly.basePrice)}</s> {money(advertisedPrice(weekly))}* a month per property for up to {weekly.includedBins} cans with code {residential.promo.label}.
+          </p>
+          <p className="mt-2 text-sm text-white/75">
+            * {residential.multiPropertyDiscount.note} Call or text{" "}
+            <a href={`tel:${residential.contact.phoneHref}`} className="font-semibold text-white underline underline-offset-4 whitespace-nowrap">{residential.contact.phone}</a>.
           </p>
           <div className="mt-6 md:mt-8 max-w-md text-shadow-none">
             <ZipCheck dark />
@@ -183,7 +187,7 @@ export default function HostsPage() {
           </ul>
           <h2 className="text-2xl font-bold">Managing several properties?</h2>
           <p className="mt-3 text-slate-700">
-            Call or text us at{" "}
+            {residential.multiPropertyDiscount.note} Call or text us at{" "}
             <a href={`tel:${residential.contact.phoneHref}`} className="font-semibold text-res-teal-dark whitespace-nowrap">{residential.contact.phone}</a>{" "}
             to talk about your portfolio.
           </p>
