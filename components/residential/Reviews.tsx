@@ -4,13 +4,18 @@ import { IconStarFilled } from "@tabler/icons-react";
 const reviews = [
   {
     name: "Bailee",
-    role: "Short-term rental manager",
+    role: "STR manager",
     text: "Adil and his team are fantastic! Their trash service and communication platform make coordinating when our bins are taken out and brought back in incredibly seamless and easy. The entire process is efficient, reliable, and user-friendly. I would highly recommend their team to any short-term rental operators in the San Diego area. Thank you for providing such a great service!",
   },
   {
     name: "Nathaniel",
     role: "Property manager",
     text: "Door step disposal is the most professional trash valet I’ve worked with in along time, he’s always on time to taking out my bins and bringing them back. I would recommend him at any time!",
+  },
+  {
+    name: "Justin",
+    role: "STR manager",
+    text: "Adil has been a pleasure to work with. Very responsive plus I have a photo dashboard for me to check in on all my properties. Would recommend if you're looking for somebody reliable.",
   },
 ];
 
@@ -19,9 +24,9 @@ const GOOGLE_REVIEWS = "https://www.google.com/maps/place/Doorstep+Disposal/@32.
 export default function Reviews({ className = "py-10 md:py-16" }: { className?: string }) {
   return (
     <section className={className} aria-labelledby="reviews-heading">
-      <div className="max-w-5xl mx-auto px-4">
+      <div className="max-w-6xl mx-auto px-4">
         <h2 id="reviews-heading" className="text-2xl md:text-3xl font-bold text-center">What our clients say</h2>
-        <div className="mt-6 md:mt-10 grid gap-4 md:grid-cols-2 md:gap-6">
+        <div className="mt-6 md:mt-10 grid gap-4 md:grid-cols-3 md:gap-6">
           {reviews.map((r) => (
             <figure key={r.name} className="flex flex-col rounded-2xl bg-res-mist p-5 md:p-7">
               <div className="flex gap-0.5 text-amber-400" role="img" aria-label="5 out of 5 stars">
@@ -29,7 +34,7 @@ export default function Reviews({ className = "py-10 md:py-16" }: { className?: 
                   <IconStarFilled key={i} size={18} aria-hidden="true" />
                 ))}
               </div>
-              <blockquote className="mt-3 flex-1 text-slate-700 leading-relaxed md:text-lg">“{r.text}”</blockquote>
+              <blockquote className="mt-3 flex-1 text-slate-700 leading-relaxed">“{r.text}”</blockquote>
               <figcaption className="mt-4">
                 <span className="font-semibold text-res-navy">{r.name}</span>
                 <span className="text-sm text-slate-500"> · {r.role}</span>
