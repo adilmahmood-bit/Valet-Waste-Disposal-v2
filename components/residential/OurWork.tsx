@@ -3,7 +3,6 @@ import Image from "next/image";
 // "Our work" strip on the homes page: real service photos, scrolled sideways. Files live in
 // public/our-work. House numbers, plates and signs are blurred; captions name the area, never the street.
 const photos = [
-  { src: "/our-work/escondido.jpg", w: 720, h: 1280, caption: "Escondido: trash, recycling and green waste lined up at the curb at sunset, the evening before pickup." },
   { src: "/our-work/imperial-beach.jpg", w: 720, h: 1280, caption: "Imperial Beach: cans rolled out from the garage and set at the curb, then put back after the truck comes." },
   { src: "/our-work/north-park.jpg", w: 720, h: 1280, caption: "North Park, San Diego: all three City of San Diego cans out and ready for collection day." },
   { src: "/our-work/san-carlos.jpg", w: 640, h: 480, caption: "San Carlos, San Diego: recycling, trash and green waste lined up neatly at the curb." },
