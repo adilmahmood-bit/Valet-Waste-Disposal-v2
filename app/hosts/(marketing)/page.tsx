@@ -4,6 +4,7 @@ import Image from "next/image";
 import { IconCalendarOff, IconUsers, IconHomePlus, IconMapPinCheck, IconDeviceMobile } from "@tabler/icons-react";
 import { residential, planById, advertisedPrice, money } from "@/config/residential";
 import ZipCheck from "@/components/residential/ZipCheck";
+import Reviews from "@/components/residential/Reviews";
 import { cityPages } from "@/components/residential/cities";
 import JsonLd from "@/components/JsonLd";
 import { SITE, businessRef, residentialBusiness, offers, faqPage, breadcrumbs } from "@/components/residential/schema";
@@ -153,6 +154,8 @@ export default function HostsPage() {
           </ol>
         </div>
       </section>
+
+      <Reviews className="pb-10 md:pb-16" />
 
       <section className="pb-10 md:pb-16">
         <div className="max-w-3xl mx-auto px-4">
