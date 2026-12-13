@@ -10,7 +10,7 @@ export default function SignInForm() {
       <div className="mt-6 rounded-2xl bg-res-mist p-5" role="status">
         <p className="font-semibold">Check your email.</p>
         <p className="mt-1 text-slate-700">
-          If that email is on a Doorstep Disposal account, a sign-in link is on its way. It expires in 30 minutes.
+          If that email is on a Doorstep Disposal account, a sign-in link is on its way. It expires in 24 hours.
           Not seeing it? Check your spam folder, or call or text us.
         </p>
       </div>
