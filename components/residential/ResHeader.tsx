@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { IconPhone } from "@tabler/icons-react";
 import { residential } from "@/config/residential";
@@ -25,8 +26,8 @@ export default function ResHeader() {
     <header className="relative bg-[#1B4F72] text-white">
       <div className="max-w-6xl mx-auto px-4 h-[72px] md:h-20 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5 md:gap-3 min-w-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo/vwd-icon-white.png" alt="Doorstep Disposal logo" aria-hidden="true" width={48} height={48} className="h-10 md:h-12 w-auto shrink-0" />
+          {/* Through the image optimizer, so phones get a small copy. */}
+          <Image src="/logo/vwd-icon-white.png" alt="Doorstep Disposal logo" aria-hidden="true" width={162} height={256} sizes="32px" loading="eager" className="h-10 md:h-12 w-auto shrink-0" />
           <span className="leading-tight min-w-0">
             <span className="block font-bold text-lg md:text-2xl tracking-tight whitespace-nowrap">Doorstep Disposal</span>
             <span className="block text-[11px] md:text-xs font-medium uppercase tracking-[0.18em] text-res-teal">For Homes</span>

@@ -6,7 +6,8 @@ const GOOGLE_PROFILE = "https://share.google/65kLqEDc9SqsZ2sBX"; // "Valet Waste
 
 export default function Footer() {
   const links = [
-    { label: "Contact", href: "/#contact" },
+    { label: "About", href: "/about" },
+    { label: "Contact", href: "/contact" },
     { label: "Blog", href: "/blog" },
     { label: "Privacy", href: "/privacy" },
     { label: "Homes and rentals", href: DOORSTEP },

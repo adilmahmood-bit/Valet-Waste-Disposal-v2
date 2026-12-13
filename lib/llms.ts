@@ -70,6 +70,8 @@ Valet Waste Disposal provides nightly doorstep valet trash for apartment communi
 - [Service for seniors](${SITE}/residential/seniors)
 - [FAQ](${SITE}/residential/faq)
 - [When is trash day? Pickup day finder for San Diego County](${SITE}/residential/trash-day)
+- [About us](${SITE}/about)
+- [Contact us](${SITE}/contact)
 - [Apartment valet trash](${VALET}/)
 
 ## Articles for homeowners and hosts
@@ -111,6 +113,8 @@ Service area: San Diego County, including San Diego, Chula Vista, National City,
 - [Valet trash for San Diego apartments](${VALET}/)
 - [App demo: attendant, resident and property manager views](${VALET}/app)
 - [Blog](${VALET}/blog)
+- [About us](${VALET}/about)
+- [Contact us](${VALET}/contact)
 - [Privacy notice](${VALET}/privacy)
 - [Trash-to-curb service for homes and short-term rentals (Doorstep Disposal)](${DOORSTEP}/)
 
