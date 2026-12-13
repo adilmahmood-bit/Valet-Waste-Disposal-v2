@@ -28,6 +28,8 @@ Contact: call or text ${contact.phone}, email ${contact.email}.
 
 Sign up and book service online: ${SITE}/residential/signup
 
+AI apps: a public, read-only MCP server is at ${SITE}/mcp (service details and service area check).
+
 ## Residential trash-to-curb service
 
 - What it is: also called trash can valet, bin valet, can-to-curb or curbside trash can service.
@@ -94,6 +96,8 @@ function valetMarkdown() {
 > Valet Waste Disposal provides nightly doorstep valet trash for apartment communities across San Diego County, California. Residents set a lidded bin outside their door in the evening, and a uniformed, background-checked attendant carries the bag to the community's dumpster or compactor, tidies and levels the dumpster pad, and sends the property a photo-verified report. Locally owned in San Diego.
 
 Contact: call or text 619-324-8875, email contact@valetwastedisposal.com. To get a quote, book a free 15-minute walk of the property's dumpster pads: ${VALET}/#contact
+
+AI apps: a public, read-only MCP server is at ${VALET}/mcp (service details).
 
 ## Service
 

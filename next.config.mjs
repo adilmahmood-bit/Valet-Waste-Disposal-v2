@@ -1,12 +1,22 @@
 // Plain JavaScript on purpose: Hostinger's build servers can't run Next's native
 // compiler (older glibc), and the WASM fallback can't load a TypeScript config.
 
+import { fileURLToPath } from "node:url";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Inline each page's CSS in the HTML instead of separate stylesheet requests: they were blocking the
   // first render (~0.5s on mobile, PageSpeed 2026-12-03). Tailwind keeps the CSS small, and most
   // visitors are first-time visitors from search. Experimental in Next 16; drop it if a build misbehaves.
   experimental: { inlineCss: true },
+  // Leave out Next's polyfills for browsers it no longer supports (PageSpeed "Legacy JavaScript").
+  // Builds use webpack; `next dev` uses Turbopack, which needs the empty entry and keeps the originals.
+  turbopack: {},
+  webpack(config, { webpack }) {
+    const ours = fileURLToPath(new URL("./lib/client/polyfill.js", import.meta.url));
+    config.plugins.push(new webpack.NormalModuleReplacementPlugin(/polyfills[\\/]polyfill-module$/, ours));
+    return config;
+  },
   // AVIF first (about 20-30% smaller than WebP), WebP for older browsers. Resized copies are cached for
   // 31 days: to replace a photo, give the new file a new name, or visitors keep seeing the old one.
   // Allowed image qualities (required since Next 16). 50 is for photos under a heavy overlay, like the
