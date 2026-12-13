@@ -24,6 +24,7 @@ type Row = {
         billing_group: string | null;
         first_month_charge: number | null;
         autopay_from: string | null;
+        prepay_month: string | null;
         billing_interval: string | null;
         quarter_anchor: string | null;
       }[]
@@ -35,7 +36,7 @@ async function propertiesOf(customerId: string) {
     await db()
       .from("res_addresses")
       .select(
-        "id, street, city, zip, trash_day, status, sub:res_subscriptions(id, price, plan, status, start_date, stripe_subscription_id, billing_group, first_month_charge, autopay_from, billing_interval, quarter_anchor)",
+        "id, street, city, zip, trash_day, status, sub:res_subscriptions(id, price, plan, status, start_date, stripe_subscription_id, billing_group, first_month_charge, autopay_from, prepay_month, billing_interval, quarter_anchor)",
       )
       .eq("customer_id", customerId)
       .order("created_at"),
@@ -57,6 +58,7 @@ const lineOf = (r: Row): ClientLine => {
     startDate: s.start_date,
     firstMonthCharge: s.first_month_charge == null ? null : Number(s.first_month_charge),
     autopayFrom: s.autopay_from,
+    prepayMonth: s.prepay_month,
     quarterFrom: s.billing_interval === "quarter" ? (s.quarter_anchor ?? s.start_date) : null,
   };
 };

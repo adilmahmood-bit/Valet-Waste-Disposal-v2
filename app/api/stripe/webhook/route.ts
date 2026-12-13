@@ -133,7 +133,7 @@ async function clientCheckoutPaid(session: Stripe.Checkout.Session) {
   await sendEmail(
     residential.notifyEmail,
     `Autopay set up: ${c.name}`,
-    `${c.name} set up autopay for ${addressIds.length} ${addressIds.length === 1 ? "property" : "properties"} and ${clearing ? "made a bank payment of" : "paid"} ${money((session.amount_total ?? 0) / 100)} for this month (from each first service day)${clearing ? ", which clears in a few business days" : ""}. Stripe charges them on the 1st from now on.\n\nStripe: ${dashboard(stripeSubscriptionId ? `subscriptions/${stripeSubscriptionId}` : `customers/${stripeCustomerId}`)}`,
+    `${c.name} set up autopay for ${addressIds.length} ${addressIds.length === 1 ? "property" : "properties"} and ${clearing ? "made a bank payment of" : "paid"} ${money((session.amount_total ?? 0) / 100)} for ${session.metadata?.res_prepaid_month ? `${session.metadata.res_prepaid_month}, paid early` : "this month (from each first service day)"}${clearing ? ", which clears in a few business days" : ""}. Stripe charges them on the 1st ${session.metadata?.res_prepaid_month ? `of each month after ${session.metadata.res_prepaid_month}` : "from now on"}.\n\nStripe: ${dashboard(stripeSubscriptionId ? `subscriptions/${stripeSubscriptionId}` : `customers/${stripeCustomerId}`)}`,
     c.email,
   );
 }

@@ -150,6 +150,38 @@ export function deferredLines(lines: ClientLine[], now = new Date()) {
   return lines.filter((l) => l.autopayFrom && midnightPacific(l.autopayFrom) >= next);
 }
 
+// Lines paying a month early (res_subscriptions.prepay_month): that full month is charged at
+// checkout and autopay starts the 1st after it. Once the month is over, the property is billed
+// the standard way, so an old link never charges for a month that has passed.
+export function prepaidLines(lines: ClientLine[], now = new Date()) {
+  const cutoff = Math.floor(now.getTime() / 1000) + 60;
+  return lines.filter((l) => l.prepayMonth && midnightPacific(addMonthsISO(l.prepayMonth, 1)) > cutoff);
+}
+
+// What an agreement client's monthly checkout charges now, and when autopay takes over.
+export function clientCheckoutPlan(lines: ClientLine[], now = new Date()) {
+  const prepaid = prepaidLines(lines, now);
+  if (prepaid.length) {
+    const month = prepaid[0].prepayMonth!;
+    if (prepaid.length < lines.length || prepaid.some((l) => l.prepayMonth !== month)) {
+      throw new Error("This link mixes properties that pay different months up front; put them in separate billing groups.");
+    }
+    const name = monthNameOf(month);
+    return {
+      anchor: midnightPacific(addMonthsISO(month, 1)),
+      charges: prepaid.map((l) => ({ line: l, cents: Math.round(l.monthly * 100), label: serviceLabel(name, l) })),
+      prepaidMonth: name as string | null,
+    };
+  }
+  // Properties billed in arrears push autopay's first charge to their date and pay nothing now.
+  const deferred = deferredLines(lines, now);
+  return {
+    anchor: Math.max(nextFirstOfMonth(now), ...deferred.map((l) => midnightPacific(l.autopayFrom!))),
+    charges: firstMonthCharges(lines.filter((l) => !deferred.includes(l)), now),
+    prepaidMonth: null as string | null,
+  };
+}
+
 // The Stripe payment-method settings that offer bank debit (ACH), so client checkouts can
 // pay by bank. Stripe keeps several settings groups; the default one may have ACH off.
 async function bankDebitConfig() {
@@ -170,6 +202,8 @@ export type ClientLine = {
   firstMonthCharge?: number | null;
   // First autopay charge for a property billed in arrears (YYYY-MM-DD, the 1st); null = standard.
   autopayFrom?: string | null;
+  // A month paid in full at checkout, ahead of time (YYYY-MM-DD, the 1st); null = standard.
+  prepayMonth?: string | null;
   // Billed quarterly in advance: the day the first billed quarter starts (YYYY-MM-DD); null = monthly.
   quarterFrom?: string | null;
 };
@@ -194,6 +228,9 @@ export function quarterPlan(quarterFrom: string, now = new Date()) {
   return { start, next, anchor: midnightPacific(next) };
 }
 
+const monthNameOf = (iso: string) =>
+  new Date(`${iso.slice(0, 7)}-15T00:00:00Z`).toLocaleString("en-US", { month: "long", timeZone: "UTC" });
+
 const shortDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
@@ -204,7 +241,7 @@ const shortDate = (iso: string) =>
 export function firstMonthCharges(lines: ClientLine[], now = new Date()) {
   const today = todaySD(now);
   const month = today.slice(0, 7);
-  const monthName = new Date(`${month}-15T00:00:00Z`).toLocaleString("en-US", { month: "long", timeZone: "UTC" });
+  const monthName = monthNameOf(month);
   return lines.flatMap((l) => {
     const from = l.startDate ?? today;
     if (from.slice(0, 7) > month) return [];
@@ -246,20 +283,18 @@ export async function createClientCheckout(o: {
   if (!o.lines.length) throw new Error("No active properties with a monthly rate to bill.");
   const quarterly = o.lines.filter((l) => l.quarterFrom);
   if (quarterly.length) return createQuarterlyCheckout(o);
-  // Properties billed in arrears push autopay's first charge to their date and pay nothing now.
-  const deferred = deferredLines(o.lines);
-  const anchor = Math.max(nextFirstOfMonth(), ...deferred.map((l) => midnightPacific(l.autopayFrom!)));
+  const { anchor, charges, prepaidMonth } = clientCheckoutPlan(o.lines);
   const metadata = {
     res_kind: "client",
     res_customer_id: o.customerId,
     res_address_ids: o.lines.map((l) => l.addressId).join(","),
     res_anchor: String(anchor),
+    ...(prepaidMonth ? { res_prepaid_month: prepaidMonth } : {}),
   };
   const monthly = o.lines.reduce((n, l) => n + Math.round(l.monthly * 100), 0);
   const first = new Date(anchor * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/Los_Angeles" });
   const what = `${o.lines.length} ${o.lines.length === 1 ? "property" : "properties"}`;
   const description = `Valet Trash service, ${what}`;
-  const charges = firstMonthCharges(o.lines.filter((l) => !deferred.includes(l)));
   const pmConfig = await bankDebitConfig();
   const common = {
     ...(pmConfig ? { payment_method_configuration: pmConfig } : {}),

@@ -56,6 +56,7 @@ export type SubscriptionRow = {
   billing_group?: string | null;
   first_month_charge?: number | null;
   autopay_from?: string | null;
+  prepay_month?: string | null;
   stripe_subscription_id?: string | null;
 };
 
