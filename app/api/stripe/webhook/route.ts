@@ -72,8 +72,8 @@ async function checkoutPaid(session: Stripe.Checkout.Session) {
 
   await sendEmail(
     a.customer.email,
-    "You're signed up - Valet Waste Disposal",
-    `Hi ${first},\n\nYou're signed up for ${plan?.name ?? row.plan} at ${full}, and your payment of ${paid} went through. Stripe emails your receipt separately.\n\n${when}Cans: ${a.bins}\n${portal}\nQuestions? Call or text ${residential.contact.phone}.\n\nValet Waste Disposal`,
+    "You're signed up - Doorstep Disposal",
+    `Hi ${first},\n\nYou're signed up for ${plan?.name ?? row.plan} at ${full}, and your payment of ${paid} went through. Stripe emails your receipt separately.\n\n${when}Cans: ${a.bins}\n${portal}\nQuestions? Call or text ${residential.contact.phone}.\n\nDoorstep Disposal`,
   );
   await sendEmail(
     residential.notifyEmail,
