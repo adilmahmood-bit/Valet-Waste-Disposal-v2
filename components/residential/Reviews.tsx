@@ -5,7 +5,7 @@ const reviews = [
   {
     name: "Bailee Davis",
     role: "Short-term rental manager",
-    text: "Adil and his team are fantastic! Their trash service and communication platform make coordinating when our bins are taken out and brought back in incredibly seamless and easy. The entire process is efficient, reliable, and user-friendly.",
+    text: "Adil and his team are fantastic! Their trash service and communication platform make coordinating when our bins are taken out and brought back in incredibly seamless and easy. The entire process is efficient, reliable, and user-friendly. I would highly recommend their team to any short-term rental operators in the San Diego area. Thank you for providing such a great service!",
   },
   {
     name: "Nathaniel Gozlan",
