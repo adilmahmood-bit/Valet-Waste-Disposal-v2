@@ -33,14 +33,8 @@ export default function DoorstepTools() {
         annotations: { readOnlyHint: true },
         execute: async ({ place }) => {
           // Loaded only when asked, so the city list doesn't slow the page down.
-          const { checkPlace } = await import("@/components/residential/servedPlaces");
-          const result = checkPlace(String(place ?? ""));
-          if (result.kind === "invalid") return "Give a 5-digit ZIP code or a city name.";
-          if (result.kind === "unknown") return `"${result.text}" is not a place we serve, or it wasn't recognized. Try the 5-digit ZIP code.`;
-          if (result.kind === "city") return `Yes, Doorstep Disposal serves ${result.match.name}.`;
-          return result.served
-            ? `Yes, Doorstep Disposal serves ${result.zip}.`
-            : `No, Doorstep Disposal doesn't serve ${result.zip} yet. The visitor can join the waitlist from the ZIP check on this site.`;
+          const { describePlace } = await import("@/components/residential/servedPlaces");
+          return describePlace(String(place ?? ""));
         },
       },
       {

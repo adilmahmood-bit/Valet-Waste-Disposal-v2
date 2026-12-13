@@ -44,3 +44,14 @@ export function checkPlace(input: string): PlaceCheck {
   const match = findServedPlace(text);
   return match ? { kind: "city", match } : { kind: "unknown", text };
 }
+
+// The same answer in one sentence, for AI assistants (components/webmcp and lib/mcp).
+export function describePlace(input: string): string {
+  const result = checkPlace(input);
+  if (result.kind === "invalid") return "Give a 5-digit ZIP code or a city name.";
+  if (result.kind === "unknown") return `"${result.text}" is not a place we serve, or it wasn't recognized. Try the 5-digit ZIP code.`;
+  if (result.kind === "city") return `Yes, Doorstep Disposal serves ${result.match.name}.`;
+  return result.served
+    ? `Yes, Doorstep Disposal serves ${result.zip}.`
+    : `No, Doorstep Disposal doesn't serve ${result.zip} yet. Visitors can join the waitlist from the ZIP check on yourdoorstepdisposal.com.`;
+}
