@@ -107,8 +107,11 @@ export default function HostsPage() {
         <div className="absolute inset-0 bg-res-navy/60" aria-hidden="true" />
         {/* Dark text shadow keeps the copy readable over the photo. */}
         <div className="relative max-w-4xl mx-auto px-4 pt-8 pb-10 md:py-24 text-shadow-md text-shadow-black/80">
-          <p className="text-res-teal font-semibold text-xs md:text-sm uppercase tracking-[0.15em]">For Airbnb, Vrbo and short-term rental hosts</p>
-          <h1 className="mt-2 md:mt-3 text-[2rem] md:text-5xl font-bold leading-[1.15]">Trash day, handled between guests.</h1>
+          {/* The small line is part of the h1 so the heading names the service and the city. */}
+          <h1>
+            <span className="block text-res-teal font-semibold text-xs md:text-sm uppercase tracking-[0.15em]">Trash can valet for Airbnb &amp; Vrbo hosts in San Diego</span>
+            <span className="block mt-2 md:mt-3 text-[2rem] md:text-5xl font-bold leading-[1.15]">Trash day, handled between guests.</span>
+          </h1>
           <p className="mt-3 md:mt-4 md:text-lg text-white/85 max-w-2xl">
             Weekly trash can valet for your short-term rental, whether it&apos;s listed on Airbnb, Vrbo or booked direct. Same price as a homeowner: from <s className="opacity-60">{money(weekly.basePrice)}</s> {money(advertisedPrice(weekly))}* a month per property for up to {weekly.includedBins} cans with code {residential.promo.label}.
           </p>

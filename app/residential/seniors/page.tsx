@@ -64,8 +64,11 @@ export default function SeniorsPage() {
       />
       <section className="bg-res-navy text-white">
         <div className="max-w-4xl mx-auto px-4 pt-8 pb-10 md:py-16">
-          <p className="text-res-teal font-semibold text-xs md:text-sm uppercase tracking-[0.15em]">For seniors and their families</p>
-          <h1 className="mt-2 md:mt-3 text-[2rem] md:text-5xl font-bold leading-[1.15]">Help with trash cans, every week.</h1>
+          {/* The small line is part of the h1 so the heading names the service and the city. */}
+          <h1>
+            <span className="block text-res-teal font-semibold text-xs md:text-sm uppercase tracking-[0.15em]">Trash can valet for seniors in San Diego</span>
+            <span className="block mt-2 md:mt-3 text-[2rem] md:text-5xl font-bold leading-[1.15]">Help with trash cans, every week.</span>
+          </h1>
           <p className="mt-3 md:mt-4 md:text-lg text-white/85 max-w-2xl">
             Full trash cans are heavy, and driveways can be steep. We take the cans to the curb the evening before trash day and bring
             them back after, so nobody has to.
