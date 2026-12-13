@@ -13,7 +13,7 @@ import { sendEmail } from "./email";
 // otherwise use up the token. Only SHA-256 hashes of tokens are stored.
 
 const COOKIE = "vwd_customer";
-const LINK_MINUTES = 30;
+const LINK_HOURS = 24; // also stated in app/account/(public)/login/SignInForm.tsx
 const SESSION_DAYS = 60;
 const MAX_LINKS_PER_HOUR = 5;
 
@@ -44,7 +44,7 @@ export async function requestSignInLink(rawEmail: string) {
   must(
     await db()
       .from("res_portal_tokens")
-      .insert({ token_hash: hash(token), customer_id: customer.id, expires_at: minutesFromNow(LINK_MINUTES) }),
+      .insert({ token_hash: hash(token), customer_id: customer.id, expires_at: minutesFromNow(LINK_HOURS * 60) }),
   );
 
   const first = customer.name.split(" ")[0] || "there";
@@ -57,7 +57,7 @@ export async function requestSignInLink(rawEmail: string) {
       "Here's your link to sign in to your Doorstep Disposal account:",
       url,
       "",
-      `It works once and expires in ${LINK_MINUTES} minutes.`,
+      `It works once and expires in ${LINK_HOURS} hours.`,
       "If you didn't ask for it, you can ignore this email.",
       "",
       `Questions? Call or text us at ${residential.contact.phone}.`,
