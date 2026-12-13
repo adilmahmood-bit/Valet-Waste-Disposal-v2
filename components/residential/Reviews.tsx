@@ -3,12 +3,12 @@ import { IconStarFilled } from "@tabler/icons-react";
 // Real 5-star Google reviews from Doorstep Disposal clients. Quote them as written; trim only at a sentence end.
 const reviews = [
   {
-    name: "Bailee Davis",
+    name: "Bailee",
     role: "Short-term rental manager",
     text: "Adil and his team are fantastic! Their trash service and communication platform make coordinating when our bins are taken out and brought back in incredibly seamless and easy. The entire process is efficient, reliable, and user-friendly. I would highly recommend their team to any short-term rental operators in the San Diego area. Thank you for providing such a great service!",
   },
   {
-    name: "Nathaniel Gozlan",
+    name: "Nathaniel",
     role: "Property manager",
     text: "Door step disposal is the most professional trash valet I’ve worked with in along time, he’s always on time to taking out my bins and bringing them back. I would recommend him at any time!",
   },
