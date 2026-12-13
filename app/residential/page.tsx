@@ -9,6 +9,8 @@ import StickyCta from "@/components/residential/StickyCta";
 import { cityPages } from "@/components/residential/cities";
 import ZipCheck from "@/components/residential/ZipCheck";
 import PlanCards from "@/components/residential/PlanCards";
+import Reviews from "@/components/residential/Reviews";
+import OurWork from "@/components/residential/OurWork";
 import { faqs } from "@/components/residential/faq";
 
 // Step colors match the "Nightly Routine" steps on the multifamily home page.
@@ -220,6 +222,9 @@ export default function ResidentialHome() {
           </p>
         </div>
       </section>
+
+      <Reviews className="pb-10 md:pb-16" />
+      <OurWork />
 
       <section className={`${section} bg-slate-50`}>
         <div className="max-w-3xl mx-auto px-4">

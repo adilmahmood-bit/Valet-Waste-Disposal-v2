@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
 
 import { cityPages } from "@/components/residential/cities";
+import { workPhotos } from "@/components/residential/ourWorkPhotos";
 import { livePostsFor } from "@/lib/blog";
 import { trashDayUpdated } from "@/components/residential/holidayDates";
 import { siteForHost, siteUrl, type Site } from "@/lib/sites";
@@ -9,7 +10,7 @@ import { siteForHost, siteUrl, type Site } from "@/lib/sites";
 // lastModified is the date each page's content last changed, not the build time (search engines
 // ignore dates that change on every deploy). Bump a date here when you change that page's content.
 const updated = {
-  home: "2026-12-01",
+  home: "2026-12-12",
   pricing: "2026-12-01",
   serviceArea: "2026-12-01",
   seniors: "2026-12-01",
@@ -37,7 +38,8 @@ function pages(site: Site): MetadataRoute.Sitemap {
     ];
   }
   return [
-    { url: SITE, lastModified: day(updated.home), changeFrequency: "monthly", priority: 1 },
+    // The home page lists its "Our work" photos so they show up in image search.
+    { url: SITE, lastModified: day(updated.home), changeFrequency: "monthly", priority: 1, images: workPhotos.map((p) => `${SITE}${p.src}`) },
     ...(
       [
         ["/pricing", updated.pricing],

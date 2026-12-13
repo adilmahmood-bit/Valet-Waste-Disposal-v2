@@ -18,6 +18,7 @@ const tabs = [
   { label: "Quotes", href: "/admin/residential/quotes" },
   { label: "Waitlist", href: "/admin/residential/waitlist" },
   { label: "Holiday shifts", href: "/admin/residential/shifts" },
+  { label: "Photos", href: "/admin/residential/photos" },
   { label: "Sync", href: "/admin/residential/sync" },
 ];
 

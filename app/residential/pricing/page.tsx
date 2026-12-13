@@ -32,7 +32,7 @@ export default function PricingPage() {
           ],
         }}
       />
-      <h1 className="text-4xl font-bold text-center">Simple trash can valet pricing</h1>
+      <h1 className="text-4xl font-bold text-center">Trash can valet pricing in San Diego</h1>
       <p className="mt-3 text-center text-slate-600 max-w-xl mx-auto">Weekly service month-to-month or with an annual agreement, or a single visit.</p>
 
       <div className="mt-12">
