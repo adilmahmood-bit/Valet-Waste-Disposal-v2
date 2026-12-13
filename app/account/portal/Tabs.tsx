@@ -206,12 +206,19 @@ export function BillingTab({ customer, properties, autopay, preview }: { custome
         .map((a) => {
           // Billed in arrears (agreement terms): nothing charged now, autopay starts on a later 1st.
           const later = a.unbilled.map((p) => p.sub?.autopay_from).filter((d): d is string => !!d && d >= nextFirst).sort().pop();
+          // Paying a coming month early: that full month now, autopay from the 1st after it.
+          const prepay = a.unbilled.map((p) => p.sub?.prepay_month).find((d): d is string => !!d && d.slice(0, 7) >= todaySD().slice(0, 7));
           return (
           <Card key={a.group ?? ""}>
             <h2 className="font-semibold">Set up autopay{a.name ? `: ${a.name}` : ""}</h2>
             <p className="mt-1 text-sm">
               Add a card or bank account once for {a.unbilled.length === 1 ? a.unbilled[0].address.street : a.unbilled.map((p) => p.address.street).join(", ")} ({money(a.unbilledTotal)}/month).{" "}
-              {later ? (
+              {prepay ? (
+                <>
+                  You&apos;ll pay for {new Date(`${prepay}T00:00:00Z`).toLocaleString("en-US", { month: "long", timeZone: "UTC" })} now, then it&apos;s charged
+                  automatically on the 1st of each month after that. Payments are handled securely by Stripe.
+                </>
+              ) : later ? (
                 <>
                   Nothing is charged today. Autopay starts {longDate(later)}, then runs on the 1st of each month. Service before then is invoiced separately, as in
                   your agreement. Payments are handled securely by Stripe.
