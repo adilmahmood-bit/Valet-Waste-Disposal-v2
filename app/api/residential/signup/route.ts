@@ -240,10 +240,10 @@ async function handle(req: NextRequest) {
     // Paid sign-ups get their confirmation from the Stripe webhook after payment.
     if (!payNow) await sendEmail(
       email,
-      needsQuote.length ? "We got your request - Valet Waste Disposal" : "You're signed up - Valet Waste Disposal",
+      needsQuote.length ? "We got your request - Doorstep Disposal" : "You're signed up - Doorstep Disposal",
       needsQuote.length
-        ? `Hi ${first},\n\nThanks for your request for ${full}. We'll look at your access notes and text you a custom price. Your service starts once you approve it.\n\nQuestions? Call or text ${residential.contact.phone}.\n\nValet Waste Disposal`
-        : `Hi ${first},\n\nYou're signed up for ${plan.name} at ${full}.\n\nFirst service: cans out the evening of ${formatLong(addDays(startDate!, -1))}, back after pickup on ${formatLong(startDate!)}.\nPrice: ${priceText} for ${bins} cans.\n${residential.payments.enabled ? "" : `We'll text you to set up billing before your first visit.\n`}\nQuestions? Call or text ${residential.contact.phone}.\n\nValet Waste Disposal`,
+        ? `Hi ${first},\n\nThanks for your request for ${full}. We'll look at your access notes and text you a custom price. Your service starts once you approve it.\n\nQuestions? Call or text ${residential.contact.phone}.\n\nDoorstep Disposal`
+        : `Hi ${first},\n\nYou're signed up for ${plan.name} at ${full}.\n\nFirst service: cans out the evening of ${formatLong(addDays(startDate!, -1))}, back after pickup on ${formatLong(startDate!)}.\nPrice: ${priceText} for ${bins} cans.\n${residential.payments.enabled ? "" : `We'll text you to set up billing before your first visit.\n`}\nQuestions? Call or text ${residential.contact.phone}.\n\nDoorstep Disposal`,
     );
     await sendEmail(
       residential.notifyEmail,
