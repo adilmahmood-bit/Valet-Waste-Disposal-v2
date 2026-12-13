@@ -1,0 +1,46 @@
+import { isServiceZip, residential } from "@/config/residential";
+import { cityPages } from "./cities";
+
+// "Do we serve this place?" for the ZIP check box and the WebMCP tool (components/webmcp).
+
+// "City of Del Mar" / "del mar, ca" / "Del-Mar" -> "del mar"
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/,?\s*(ca|california)\s*$/, "")
+    .replace(/^city of\s+/, "")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+export type CityMatch = { name: string; slug?: string };
+
+// Places we serve: every city page (by name, slug or neighborhood) and every name in serviceCities.
+function findServedPlace(raw: string): CityMatch | null {
+  const q = norm(raw);
+  if (!q) return null;
+  const page =
+    cityPages.find((c) => norm(c.name) === q || norm(c.slug) === q) ??
+    cityPages.find((c) => c.name.split("&").some((part) => norm(part) === q)) ??
+    cityPages.find((c) => c.neighborhoods.some((n) => norm(n.replace(/\barea\b/i, "")) === q));
+  if (page) return { name: page.name, slug: page.slug };
+  const city = residential.serviceCities.find((c) => norm(c) === q);
+  return city ? { name: city } : null;
+}
+
+export type PlaceCheck =
+  | { kind: "zip"; zip: string; served: boolean }
+  | { kind: "city"; match: CityMatch }
+  | { kind: "unknown"; text: string }
+  | { kind: "invalid" };
+
+export function checkPlace(input: string): PlaceCheck {
+  const text = input.trim();
+  const zip = text.replace(/\s/g, "");
+  if (/^\d{5}$/.test(zip)) return { kind: "zip", zip, served: isServiceZip(zip) };
+  if (/^\d+$/.test(zip) || text.length < 2) return { kind: "invalid" };
+  const match = findServedPlace(text);
+  return match ? { kind: "city", match } : { kind: "unknown", text };
+}

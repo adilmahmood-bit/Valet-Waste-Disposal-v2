@@ -19,6 +19,7 @@ const updated = {
   blogIndex: "2026-12-01",
   valetHome: "2026-11-20",
   privacy: "2026-12-03",
+  about: "2026-12-13", // the /about and /contact pages on both sites
 };
 const day = (iso: string) => new Date(iso);
 
@@ -30,10 +31,12 @@ function pages(site: Site): MetadataRoute.Sitemap {
     { url: `${SITE}/blog`, lastModified: day(updated.blogIndex), changeFrequency: "weekly" as const, priority: 0.6 },
     ...livePostsFor(site).map((p) => ({ url: `${SITE}/blog/${p.slug}`, lastModified: new Date(p.updated), changeFrequency: "monthly" as const, priority: 0.6 })),
   ];
+  const about = ["/about", "/contact"].map((path) => ({ url: `${SITE}${path}`, lastModified: day(updated.about), changeFrequency: "yearly" as const, priority: 0.4 }));
   if (site === "valet") {
     return [
       { url: SITE, lastModified: day(updated.valetHome), changeFrequency: "monthly", priority: 1 },
       ...blog,
+      ...about,
       { url: `${SITE}/privacy`, lastModified: day(updated.privacy), changeFrequency: "yearly", priority: 0.2 },
     ];
   }
@@ -55,6 +58,7 @@ function pages(site: Site): MetadataRoute.Sitemap {
     })),
     { url: `${SITE}/hosts`, lastModified: day(updated.hosts), changeFrequency: "monthly", priority: 0.6 },
     ...blog,
+    ...about,
     // Trash day content: the same "Updated" date the pages show.
     ...["/trash-day", ...cityPages.map((c) => `/${c.slug}`)].map((path) => ({
       url: `${SITE}/residential${path}`,

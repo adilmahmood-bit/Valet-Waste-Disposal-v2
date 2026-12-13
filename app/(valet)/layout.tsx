@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Nav from "@/components/Nav";
+import ValetTools from "@/components/webmcp/ValetTools";
 import { VALET } from "@/lib/sites";
 
 // Valet Waste Disposal pages (valetwastedisposal.com): home, apartment blog, privacy notice.
@@ -10,6 +11,7 @@ export default function ValetLayout({ children }: { children: React.ReactNode })
     <>
       <Nav />
       {children}
+      <ValetTools />
     </>
   );
 }

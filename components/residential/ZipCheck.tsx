@@ -1,38 +1,13 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { isServiceZip, residential } from "@/config/residential";
+import { residential } from "@/config/residential";
+import { trackEvent } from "@/lib/client/gtag";
 import { cityPages } from "./cities";
+import { checkPlace, type PlaceCheck } from "./servedPlaces";
 import WaitlistForm from "./WaitlistForm";
 
 // "Do we serve you?" box: takes a 5-digit ZIP code or a city / neighborhood name.
-
-// "City of Del Mar" / "del mar, ca" / "Del-Mar" -> "del mar"
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/,?\s*(ca|california)\s*$/, "")
-    .replace(/^city of\s+/, "")
-    .replace(/[^a-z0-9 ]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-type CityMatch = { name: string; slug?: string };
-
-// Places we serve: every city page (by name, slug or neighborhood) and every name in serviceCities.
-function findServedPlace(raw: string): CityMatch | null {
-  const q = norm(raw);
-  if (!q) return null;
-  const page =
-    cityPages.find((c) => norm(c.name) === q || norm(c.slug) === q) ??
-    cityPages.find((c) => c.name.split("&").some((part) => norm(part) === q)) ??
-    cityPages.find((c) => c.neighborhoods.some((n) => norm(n.replace(/\barea\b/i, "")) === q));
-  if (page) return { name: page.name, slug: page.slug };
-  const city = residential.serviceCities.find((c) => norm(c) === q);
-  return city ? { name: city } : null;
-}
 
 // Suggestions shown as you type.
 const suggestions = Array.from(new Set([...cityPages.map((c) => c.name), ...residential.serviceCities])).sort();
@@ -40,9 +15,7 @@ const suggestions = Array.from(new Set([...cityPages.map((c) => c.name), ...resi
 export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?: boolean }) {
   const [value, setValue] = useState("");
   // What was checked: a ZIP code, a place we serve, or a place we couldn't match.
-  const [checked, setChecked] = useState<
-    { kind: "zip"; zip: string } | { kind: "city"; match: CityMatch } | { kind: "unknown"; text: string } | null
-  >(null);
+  const [checked, setChecked] = useState<PlaceCheck | null>(null);
   const [hint, setHint] = useState(false);
 
   const planParam = plan ? `plan=${plan}` : "";
@@ -55,27 +28,12 @@ export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?:
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag?.("event", "check_address");
-          const text = value.trim();
-          const zip = text.replace(/\s/g, "");
-          if (/^\d{5}$/.test(zip)) {
-            setHint(false);
-            setChecked({ kind: "zip", zip });
-          } else if (/^\d+$/.test(zip) || text.length < 2) {
-            setHint(true);
-            setChecked(null);
-          } else {
-            setHint(false);
-            const match = findServedPlace(text);
-            setChecked(match ? { kind: "city", match } : { kind: "unknown", text });
-          }
+          trackEvent("check_address");
+          const result = checkPlace(value);
+          setHint(result.kind === "invalid");
+          setChecked(result.kind === "invalid" ? null : result);
         }}
         className="flex gap-2"
-        // WebMCP: lets in-browser AI agents check an address against the service area.
-        {...{
-          toolname: "check_service_area",
-          tooldescription: "Check whether Doorstep Disposal's trash can valet service covers a ZIP code or city in San Diego County.",
-        }}
       >
         <label htmlFor="zip-check" className="sr-only">Your ZIP code or city</label>
         <input
@@ -111,7 +69,7 @@ export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?:
         </p>
       )}
 
-      {checked?.kind === "zip" && isServiceZip(checked.zip) && (
+      {checked?.kind === "zip" && checked.served && (
         <div className={box} role="status">
           <p className="font-semibold">Good news: we serve {checked.zip}.</p>
           <Link href={`/residential/signup?zip=${checked.zip}${planParam ? `&${planParam}` : ""}`} className={startButton}>
@@ -120,7 +78,7 @@ export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?:
         </div>
       )}
 
-      {checked?.kind === "zip" && !isServiceZip(checked.zip) && (
+      {checked?.kind === "zip" && !checked.served && (
         <div className={box} role="status">
           <p className="font-semibold">We don&apos;t serve {checked.zip} yet.</p>
           <p className="text-sm mt-1 opacity-90">Join the waitlist. We&apos;ll reach out when we start in your area.</p>

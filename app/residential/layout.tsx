@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { poppins } from "@/app/fonts/poppins";
 import ResHeader from "@/components/residential/ResHeader";
 import ResFooter from "@/components/residential/ResFooter";
+import DoorstepTools from "@/components/webmcp/DoorstepTools";
 import PlaceholderBanner from "@/components/residential/PlaceholderBanner";
 
 // Picture shown when a residential page is shared (iMessage, Facebook, Slack, etc.).
@@ -27,6 +28,7 @@ export default function ResidentialLayout({ children }: { children: React.ReactN
       <ResHeader />
       {children}
       <ResFooter />
+      <DoorstepTools />
     </div>
   );
 }

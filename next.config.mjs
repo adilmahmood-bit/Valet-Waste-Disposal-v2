@@ -7,9 +7,11 @@ const nextConfig = {
   // first render (~0.5s on mobile, PageSpeed 2026-12-03). Tailwind keeps the CSS small, and most
   // visitors are first-time visitors from search. Experimental in Next 16; drop it if a build misbehaves.
   experimental: { inlineCss: true },
+  // AVIF first (about 20-30% smaller than WebP), WebP for older browsers. Resized copies are cached for
+  // 31 days: to replace a photo, give the new file a new name, or visitors keep seeing the old one.
   // Allowed image qualities (required since Next 16). 50 is for photos under a heavy overlay, like the
-  // Valet hero, where lower quality isn't visible.
-  images: { qualities: [50, 75] },
+  // Valet and Doorstep heroes, where lower quality isn't visible.
+  images: { formats: ["image/avif", "image/webp"], minimumCacheTTL: 2678400, qualities: [50, 75] },
   // The app demo moved from /demo to /app; keep old shared links working.
   // The nightly report is a plain HTML file with a fixed name, so browsers would
   // otherwise keep showing an old copy after an update. Make them re-check it.

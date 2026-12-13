@@ -4,13 +4,13 @@ import { VALET, DOORSTEP, siteForHost } from "@/lib/sites";
 
 // One app, two websites. The domain a visitor came in on decides what they see.
 //
-// valetwastedisposal.com (apartments): /, /blog (apartment posts), /app demo, /privacy.
+// valetwastedisposal.com (apartments): /, /blog (apartment posts), /app demo, /about, /contact, /privacy.
 //   Anything for homes or hosts is sent to yourdoorstepdisposal.com.
 // yourdoorstepdisposal.com (homes and short-term rentals): the residential home page at /,
 //   /app and /portal (short links to the /hosts/portal STR demo),
 //   /residential/*, /hosts, /blog (home and STR posts), /account, /r, /admin.
 //   /residential itself redirects to /. Apartment pages are sent to valetwastedisposal.com.
-// Both: /api (forms, webhooks), /privacy (a different notice on each site), /llms.txt, sitemap and robots, static files.
+// Both: /api (forms, webhooks), /about, /contact and /privacy (a different page on each site), /llms.txt, sitemap and robots, static files.
 
 const homesSlugs = new Set(posts.filter((p) => p.audience === "homes").map((p) => p.slug));
 const apartmentSlugs = new Set(posts.filter((p) => p.audience === "apartments").map((p) => p.slug));
@@ -54,6 +54,8 @@ export function proxy(req: NextRequest) {
   if (path === "/blog" || path === "/blog/") return NextResponse.rewrite(new URL("/residential/blog", req.url));
   // Each site has its own privacy notice at /privacy; Doorstep's lives under app/residential.
   if (path === "/privacy" || path === "/privacy/") return NextResponse.rewrite(new URL("/residential/privacy", req.url));
+  // Same for /about and /contact.
+  if (path === "/about" || path === "/contact") return NextResponse.rewrite(new URL(`/residential${path}`, req.url));
   if (blogSlug && homesSlugs.has(blogSlug)) return NextResponse.rewrite(new URL(`/residential/blog/${blogSlug}`, req.url));
   if (blogSlug && apartmentSlugs.has(blogSlug)) return moved(req, VALET, path);
   // Short links to the STR host portal demo. Temporary redirects so they can be repointed later.
