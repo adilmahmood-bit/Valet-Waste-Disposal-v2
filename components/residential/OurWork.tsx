@@ -30,6 +30,8 @@ export default function OurWork({ className = "pb-10 md:pb-20" }: { className?: 
             copyrightHolder: { "@type": "Organization", name: BRAND, url: SITE },
             copyrightNotice: `© ${BRAND}`,
             creditText: BRAND,
+            license: `${SITE}/residential/photo-use`,
+            acquireLicensePage: `${SITE}/residential/photo-use`,
           })),
         }}
       />
