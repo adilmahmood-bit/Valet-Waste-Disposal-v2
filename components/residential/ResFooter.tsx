@@ -48,7 +48,7 @@ export default function ResFooter() {
           <Link href="/residential/terms" className="hover:text-white">Service terms</Link>
           <Link href="/privacy" className="hover:text-white">Privacy notice</Link>
           <Link href="/blog" className="hover:text-white">Blog</Link>
-          <a href={VALET} className="hover:text-white">Apartment communities</a>
+          <a href={VALET} className="hover:text-white">For apartments</a>
         </div>
       </div>
     </footer>

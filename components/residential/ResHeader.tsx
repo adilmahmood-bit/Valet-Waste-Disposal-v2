@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { IconPhone } from "@tabler/icons-react";
 import { residential } from "@/config/residential";
+import { VALET } from "@/lib/sites";
 import MobileMenu from "./MobileMenu";
 import HeaderMenu from "./HeaderMenu";
 import { cityPages } from "./cities";
@@ -20,6 +21,7 @@ const areaLinks = cityPages.map((c) => ({ label: c.name, href: `/residential/${c
 const resourceLinks = [
   { label: "Trash Day SD Guide", href: "/residential/trash-day" },
   { label: "Blog", href: "/blog" },
+  { label: "For apartments", href: VALET },
 ];
 
 export default function ResHeader() {
