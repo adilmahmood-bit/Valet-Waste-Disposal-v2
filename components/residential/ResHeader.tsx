@@ -2,23 +2,27 @@ import Image from "next/image";
 import Link from "next/link";
 import { IconPhone } from "@tabler/icons-react";
 import { residential } from "@/config/residential";
+import { VALET } from "@/lib/sites";
 import MobileMenu from "./MobileMenu";
-import ResourcesMenu from "./ResourcesMenu";
+import HeaderMenu from "./HeaderMenu";
+import { cityPages } from "./cities";
 
 // Shown in the header bar on desktop.
 const mainLinks = [
   { label: "How it works", href: "/#how-it-works" },
   { label: "Pricing", href: "/residential/pricing" },
   { label: "Airbnb hosts", href: "/hosts" },
-  { label: "FAQ & Service Area", href: "/residential/faq" },
+  { label: "FAQ", href: "/residential/faq" },
 ];
+// The "Service Area" dropdown: the ZIP check page, then every city page.
+const checkZip = { label: "Check your ZIP code", href: "/residential/service-area" };
+const areaLinks = cityPages.map((c) => ({ label: c.name, href: `/residential/${c.slug}` }));
 // Tucked under the "Resources" dropdown on desktop.
 const resourceLinks = [
   { label: "Trash Day SD Guide", href: "/residential/trash-day" },
   { label: "Blog", href: "/blog" },
+  { label: "For apartments", href: VALET },
 ];
-// The phone menu is already a dropdown, so it lists everything.
-const links = [...mainLinks, ...resourceLinks];
 
 export default function ResHeader() {
   return (
@@ -34,13 +38,14 @@ export default function ResHeader() {
           </span>
         </Link>
         {/* Full link bar from laptop width; below that the ☰ menu (MobileMenu) has every link. */}
-        <nav className="hidden lg:flex items-center gap-6 text-sm font-medium whitespace-nowrap">
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-6 text-sm font-medium whitespace-nowrap">
           {mainLinks.map((l) => (
             <Link key={l.href} href={l.href} className="hover:text-res-teal transition-colors">
               {l.label}
             </Link>
           ))}
-          <ResourcesMenu links={resourceLinks} />
+          <HeaderMenu label="Service Area" id="res-area-menu" lead={checkZip} links={areaLinks} wide />
+          <HeaderMenu label="Resources" id="res-resources-menu" links={resourceLinks} />
         </nav>
         <div className="flex items-center gap-1.5 shrink-0">
         <a
@@ -51,7 +56,7 @@ export default function ResHeader() {
           <span className="hidden sm:inline">{residential.contact.phone}</span>
           <span className="sm:hidden">Call</span>
         </a>
-        <MobileMenu links={links} />
+        <MobileMenu links={mainLinks} areas={[checkZip, ...areaLinks]} moreLinks={resourceLinks} />
         </div>
       </div>
     </header>

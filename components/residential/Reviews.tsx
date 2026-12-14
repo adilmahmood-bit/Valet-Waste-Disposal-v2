@@ -1,9 +1,7 @@
 import { IconQuoteFilled, IconStarFilled } from "@tabler/icons-react";
-import JsonLd from "@/components/JsonLd";
-import { BRAND, BUSINESS_ID } from "@/components/residential/schema";
 
 // Real 5-star Google reviews from Doorstep Disposal clients, quoted as written. `date` is when
-// each was posted on Google. They are also marked up as schema.org Reviews of the business.
+// each was posted on Google (for our records, not shown).
 const reviews = [
   {
     name: "Bailee",
@@ -53,24 +51,9 @@ export default function Reviews({ className = "py-10 md:py-16" }: { className?: 
   const [featured, ...rest] = reviews;
   return (
     <section className={className} aria-labelledby="reviews-heading">
-      {/* Reviews attached to the business entity (same @id as the rest of the site's structured data).
-          No aggregateRating: the full rating lives on the Google Business Profile. */}
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "LocalBusiness",
-          "@id": BUSINESS_ID,
-          name: BRAND,
-          review: reviews.map((r) => ({
-            "@type": "Review",
-            author: { "@type": "Person", name: r.name },
-            datePublished: r.date,
-            reviewBody: r.text,
-            reviewRating: { "@type": "Rating", ratingValue: 5, bestRating: 5, worstRating: 1 },
-            publisher: { "@type": "Organization", name: "Google" },
-          })),
-        }}
-      />
+      {/* No Review structured data on purpose: Google doesn't show stars for a business's reviews on its
+          own site, and flagged ours in Search Console (2026-12-13). Don't add an aggregateRating either:
+          its rules say not to reuse ratings from other websites. */}
       <div className="max-w-6xl mx-auto px-4">
         <h2 id="reviews-heading" className="text-2xl md:text-3xl font-bold text-center">What our clients say</h2>
         <div className="mt-6 md:mt-10 grid gap-4 lg:grid-cols-5 lg:gap-6">
