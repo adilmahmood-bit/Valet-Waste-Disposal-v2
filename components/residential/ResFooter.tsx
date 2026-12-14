@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { VALET } from "@/lib/sites";
 import { residential } from "@/config/residential";
-import { cityPages } from "./cities";
 import { FACEBOOK_PAGE, GOOGLE_REVIEW, GOOGLE_SHARE, INSTAGRAM_PAGE, NEXTDOOR_PAGE, TIKTOK_PAGE } from "./schema";
 
 export default function ResFooter() {
   const { contact } = residential;
   return (
     <footer className="bg-res-navy text-white/80 text-sm pb-24 md:pb-0">
-      <div className="max-w-6xl mx-auto px-4 py-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="max-w-6xl mx-auto px-4 py-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <p className="font-semibold text-white">Doorstep Disposal</p>
           <p className="mt-1">Trash-to-curb service by Valet Waste Disposal. Locally owned in San Diego.</p>
@@ -50,12 +49,6 @@ export default function ResFooter() {
           <Link href="/privacy" className="hover:text-white">Privacy notice</Link>
           <Link href="/blog" className="hover:text-white">Blog</Link>
           <a href={VALET} className="hover:text-white">Apartment communities</a>
-        </div>
-        <div className="flex flex-col gap-1">
-          <p className="font-semibold text-white">Areas</p>
-          {cityPages.map((c) => (
-            <Link key={c.slug} href={`/residential/${c.slug}`} className="hover:text-white">{c.name}</Link>
-          ))}
         </div>
       </div>
     </footer>

@@ -4,10 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { IconChevronDown } from "@tabler/icons-react";
 
-// Desktop "Resources" dropdown in the residential header. Opens on hover, click or tap (iPads and
+// Desktop dropdowns ("Service Area", "Resources") in the residential header. Opens on hover, click or tap (iPads and
 // Safari don't focus buttons on click, so hover/focus alone isn't enough). Closes on Escape, on a
-// click outside, or when a link is picked.
-export default function ResourcesMenu({ links }: { links: { label: string; href: string }[] }) {
+// click outside, or when a link is picked. The links are always in the page (hidden while closed) so
+// search engines can follow them.
+type MenuLink = { label: string; href: string };
+
+// `lead` is an optional highlighted link above the list. `wide` lays a long list out in two columns.
+export default function HeaderMenu({ label, id, links, lead, wide = false }: { label: string; id: string; links: MenuLink[]; lead?: MenuLink; wide?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   // True while the mouse is over the menu. The hover already opened it, so a click there must not
@@ -44,17 +48,22 @@ export default function ResourcesMenu({ links }: { links: { label: string; href:
       <button
         type="button"
         aria-expanded={open}
-        aria-controls="res-resources-menu"
+        aria-controls={id}
         onClick={() => (hovered.current ? setOpen(true) : setOpen((o) => !o))}
         className={`inline-flex items-center gap-1 transition-colors hover:text-res-teal ${open ? "text-res-teal" : ""}`}
       >
-        Resources
+        {label}
         <IconChevronDown size={14} stroke={2.5} aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
-      {open && (
-        // pt-3 bridges the gap under the button so the menu stays open while the mouse moves down.
-        <div id="res-resources-menu" className="absolute right-0 top-full z-50 pt-3">
-          <ul className="min-w-52 rounded-xl bg-white text-res-navy shadow-lg ring-1 ring-black/5 py-2">
+      {/* pt-3 bridges the gap under the button so the menu stays open while the mouse moves down. */}
+      <div id={id} className={`absolute right-0 top-full z-50 pt-3 ${open ? "" : "hidden"}`}>
+        <div className="rounded-xl bg-white text-res-navy shadow-lg ring-1 ring-black/5 py-2">
+          {lead && (
+            <Link href={lead.href} onClick={() => setOpen(false)} className="mb-1 block border-b border-slate-200 px-4 pb-3 pt-2 font-semibold text-res-teal-dark hover:text-res-navy">
+              {lead.label}
+            </Link>
+          )}
+          <ul className={wide ? "grid w-96 grid-cols-2" : "min-w-52"}>
             {links.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} onClick={() => setOpen(false)} className="block px-4 py-2.5 hover:bg-res-mist hover:text-res-teal-dark">
@@ -64,7 +73,7 @@ export default function ResourcesMenu({ links }: { links: { label: string; href:
             ))}
           </ul>
         </div>
-      )}
+      </div>
     </div>
   );
 }

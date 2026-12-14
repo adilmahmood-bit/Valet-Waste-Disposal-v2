@@ -1,6 +1,6 @@
 import Image from "next/image";
 import JsonLd from "@/components/JsonLd";
-import { SITE, businessRef } from "@/components/residential/schema";
+import { BRAND, SITE, businessRef } from "@/components/residential/schema";
 import { workPhotos } from "@/components/residential/ourWorkPhotos";
 
 // "Our work" strip on the homes page: real service photos, scrolled sideways, plus an
@@ -25,9 +25,11 @@ export default function OurWork({ className = "pb-10 md:pb-20" }: { className?: 
             caption: p.caption,
             description: p.alt,
             contentLocation: { "@type": "Place", name: p.area, address: { "@type": "PostalAddress", addressLocality: p.area.split(", ").pop(), addressRegion: "CA", addressCountry: "US" } },
-            creator: businessRef(),
-            copyrightHolder: businessRef(),
-            creditText: "Doorstep Disposal",
+            // Spelled out rather than businessRef(): Google needs the type here (Organization or Person).
+            creator: { "@type": "Organization", name: BRAND, url: SITE },
+            copyrightHolder: { "@type": "Organization", name: BRAND, url: SITE },
+            copyrightNotice: `© ${BRAND}`,
+            creditText: BRAND,
           })),
         }}
       />
