@@ -21,6 +21,8 @@ export type CityMatch = { name: string; slug?: string };
 function findServedPlace(raw: string): CityMatch | null {
   const q = norm(raw);
   if (!q) return null;
+  // The region as a whole has its own page.
+  if (/^north county( san diego)?$/.test(q)) return { name: "North County San Diego", slug: "north-county" };
   const page =
     cityPages.find((c) => norm(c.name) === q || norm(c.slug) === q) ??
     cityPages.find((c) => c.name.split("&").some((part) => norm(part) === q)) ??

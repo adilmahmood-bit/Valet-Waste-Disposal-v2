@@ -2,17 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { IconCalendarOff, IconUsers, IconHomePlus, IconMapPinCheck, IconDeviceMobile } from "@tabler/icons-react";
-import { residential, planById, advertisedPrice, money } from "@/config/residential";
+import { residential, planById, advertisedPrice, money, promoOn } from "@/config/residential";
 import ZipCheck from "@/components/residential/ZipCheck";
 import Reviews from "@/components/residential/Reviews";
 import { cityPages } from "@/components/residential/cities";
 import JsonLd from "@/components/JsonLd";
 import { SITE, businessRef, residentialBusiness, offers, faqPage, breadcrumbs } from "@/components/residential/schema";
 
+// Title, heading and description use what hosts search for: "Airbnb trash service San Diego".
+// The price in the description comes from config, so it changes when the plans do.
+const weeklyPlan = planById("weekly")!;
 export const metadata: Metadata = {
   // Written out in full: the layout's title template only applies to pages below it.
-  title: { absolute: "Trash-to-Curb for Airbnb & Vrbo Hosts in San Diego | Doorstep Disposal" },
-  description: "Trash-to-curb service for San Diego Airbnb and Vrbo rentals. Cans out the evening before trash day and back after, even between guests.",
+  title: { absolute: "Airbnb & Vrbo Trash Service in San Diego | Doorstep Disposal" },
+  description:
+    "Airbnb and Vrbo trash service in San Diego. Bins to the curb before trash day and back after, with a photo each visit. " +
+    `From ${money(advertisedPrice(weeklyPlan))}/month${promoOn(weeklyPlan) ? ` with code ${residential.promo.label}` : ""}.`,
   alternates: { canonical: "/hosts" },
   openGraph: {
     siteName: "Doorstep Disposal",
@@ -44,7 +49,12 @@ function hostFaqs(weekly: Plan, annual: Plan): { q: string; a: string; node?: Re
   const was = (p: Plan) => <s className="text-slate-400">{money(p.basePrice)}</s>;
   return [
     {
-      q: "How does trash-to-curb service work for an Airbnb or Vrbo?",
+      // Worded the way hosts ask Google and AI assistants.
+      q: "Is there a trash service for Airbnb hosts in San Diego?",
+      a: "Yes. Doorstep Disposal takes your rental's trash cans to the curb the evening before pickup and brings them back after, every week, whoever is staying. It works for Airbnb, Vrbo and direct bookings across San Diego and North County, with a photo when the cans go out and when they're back.",
+    },
+    {
+      q: "How does trash service work for an Airbnb or Vrbo?",
       a: "Every week we take your trash cans to the curb the evening before pickup and bring them back after the truck comes. Your guests don't need to know your trash day or do anything.",
     },
     {
@@ -89,7 +99,7 @@ export default function HostsPage() {
             residentialBusiness(),
             {
               "@type": "Service",
-              name: "Trash-to-curb service for Airbnb and Vrbo hosts",
+              name: "Airbnb and Vrbo trash service in San Diego",
               serviceType: "Curbside trash can service for short-term rentals",
               url: `${SITE}/hosts`,
               description: "Weekly trash can valet for short-term rentals in San Diego and North County: cans to the curb the evening before pickup and back after, with GPS and photo logs.",
@@ -109,11 +119,11 @@ export default function HostsPage() {
         <div className="relative max-w-4xl mx-auto px-4 pt-8 pb-10 md:py-24 text-shadow-md text-shadow-black/80">
           {/* The small line is part of the h1 so the heading names the service and the city. */}
           <h1>
-            <span className="block text-res-teal font-semibold text-xs md:text-sm uppercase tracking-[0.15em]">Trash can valet for Airbnb &amp; Vrbo hosts in San Diego</span>
+            <span className="block text-res-teal font-semibold text-xs md:text-sm uppercase tracking-[0.15em]">Airbnb &amp; Vrbo trash service in San Diego</span>
             <span className="block mt-2 md:mt-3 text-[2rem] md:text-5xl font-bold leading-[1.15]">Trash day, handled between guests.</span>
           </h1>
           <p className="mt-3 md:mt-4 md:text-lg text-white/85 max-w-2xl">
-            Weekly trash can valet for your short-term rental, whether it&apos;s listed on Airbnb, Vrbo or booked direct. Same price as a homeowner: from <s className="opacity-60">{money(weekly.basePrice)}</s> {money(advertisedPrice(weekly))}* a month per property for up to {weekly.includedBins} cans with code {residential.promo.label}.
+            Weekly trash bin valet for your short-term rental, whether it&apos;s listed on Airbnb, Vrbo or booked direct. Same price as a homeowner: from <s className="opacity-60">{money(weekly.basePrice)}</s> {money(advertisedPrice(weekly))}* a month per property for up to {weekly.includedBins} cans with code {residential.promo.label}.
           </p>
           <p className="mt-2 text-sm text-white/75">
             * {residential.multiPropertyDiscount.note} Call or text{" "}

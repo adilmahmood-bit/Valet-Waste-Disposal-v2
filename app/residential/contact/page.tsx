@@ -31,6 +31,21 @@ export default function ContactPage() {
           <dd className="mt-1"><a href={`mailto:${contact.email}`} className={`${a} break-all`}>{contact.email}</a></dd>
         </div>
       </dl>
+      <h2 className="mt-10 text-xl md:text-2xl font-bold">Where we work</h2>
+      <p className="mt-3 leading-relaxed text-slate-700">
+        We take trash cans to the curb and back for homes and short-term rentals across San Diego and North County:{" "}
+        {residential.serviceCities.join(", ")}. See the <Link href="/residential/north-county" className={a}>North County cities</Link> we serve, or{" "}
+        <Link href="/residential/service-area" className={a}>check your ZIP code</Link>.
+      </p>
+      <h2 className="mt-10 text-xl md:text-2xl font-bold">Helpful to have when you call</h2>
+      <ul className="mt-3 space-y-1.5 list-disc list-inside text-slate-700">
+        <li>Your address and ZIP code</li>
+        <li>
+          Your trash day, if you know it. Our <Link href="/residential/trash-day" className={a}>trash day finder</Link> can help.
+        </li>
+        <li>How many cans you have, where they&apos;re kept, and any gate code</li>
+        <li>Anything that makes the trip longer: stairs, a steep driveway or a long walk to the curb</li>
+      </ul>
       <h2 className="mt-10 text-xl md:text-2xl font-bold">Quick links</h2>
       <ul className="mt-3 space-y-2">
         <li><Link href="/residential/signup" className={a}>Start service</Link></li>

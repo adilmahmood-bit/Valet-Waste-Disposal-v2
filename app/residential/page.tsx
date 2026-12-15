@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { IconCamera, IconHome, IconPlaneDeparture, IconHeartHandshake, IconBuildingCottage, IconPhone, IconMessage, IconCheck, IconUser } from "@tabler/icons-react";
-import { residential, planById, advertisedPrice, money, promoLine } from "@/config/residential";
+import { residential, planById, advertisedPrice, money, promoLine, promoOn } from "@/config/residential";
 import { SITE, residentialBusiness, businessRef, areaServed, offers, faqPage } from "@/components/residential/schema";
 import JsonLd from "@/components/JsonLd";
 import StickyCta from "@/components/residential/StickyCta";
@@ -34,7 +34,16 @@ const section = "py-10 md:py-20";
 const heading = "text-2xl md:text-3xl font-bold text-center";
 
 // Served at yourdoorstepdisposal.com/ (proxy.ts); /residential redirects there.
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+// Title and description use what San Diego searchers type: "trash valet", "trash can valet", "bin valet", "bins".
+// The price in the description comes from config, so it changes when the plans do.
+const weeklyPlan = planById("weekly")!;
+export const metadata: Metadata = {
+  title: { absolute: "Trash Valet San Diego: Trash Can & Bin Valet | Doorstep Disposal" },
+  description:
+    "Weekly trash valet in San Diego and North County. We roll your trash, recycling and green waste bins to the curb and back. " +
+    `From ${money(advertisedPrice(weeklyPlan))}/month${promoOn(weeklyPlan) ? ` with code ${residential.promo.label}` : ""}.`,
+  alternates: { canonical: "/" },
+};
 
 // What Google and AI tools read about this page: the business, the service, where, and for how much.
 function serviceJsonLd() {
@@ -80,13 +89,13 @@ export default function ResidentialHome() {
         <div className="relative max-w-6xl mx-auto px-4 pt-8 pb-10 md:py-20 grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
           {/* Dark text shadow keeps the copy readable over the photo. */}
           <div className="text-shadow-md text-shadow-black/80">
-            {/* The small line is part of the h1 so the heading says "trash can valet in San Diego". */}
+            {/* The small line is part of the h1 so the heading says "trash valet in San Diego". */}
             <h1>
-              <span className="block text-[#7FDDE6] font-semibold text-xs md:text-sm uppercase tracking-[0.15em]">Trash can valet in San Diego</span>
-              <span className="block mt-2 md:mt-3 text-[2rem] md:text-5xl font-bold leading-[1.15]">Your trash cans to the curb and back. Every week.</span>
+              <span className="block text-[#7FDDE6] font-semibold text-xs md:text-sm uppercase tracking-[0.15em]">Trash valet in San Diego</span>
+              <span className="block mt-2 md:mt-3 text-[2rem] md:text-5xl font-bold leading-[1.15]">Your trash bins to the curb and back. Every week.</span>
             </h1>
             <p className="mt-3 md:mt-4 md:text-lg text-white/85">
-              We roll your trash, recycling and green waste cans out the evening before pickup, then bring them back after.
+              We roll your trash, recycling and green waste bins out the evening before pickup, then bring them back after.
             </p>
             <div className="mt-6 max-w-md">
               <p className="font-semibold text-sm md:text-base mb-2">Check if we serve your street</p>
@@ -230,7 +239,7 @@ export default function ResidentialHome() {
         <div className="max-w-3xl mx-auto px-4">
           <h2 className={heading}>Curbside trash can service in San Diego and North County</h2>
           <p className="mt-4 text-slate-700 leading-relaxed">
-            Valet Waste Disposal is a trash-to-curb service for homes. The evening before your trash day, we take your trash,
+            Doorstep Disposal is a trash valet service for homes. The evening before your trash day, we take your trash,
             recycling and green waste cans curbside. After the truck comes, we bring them back to your side yard or garage.
             No more hauling heavy trash cans down the driveway or leaving them at the street all day.
           </p>
@@ -243,6 +252,11 @@ export default function ResidentialHome() {
             <Link href="/residential/service-area" className="font-semibold text-res-teal-dark underline underline-offset-4 whitespace-nowrap">Check your ZIP</Link>
           </p>
           <ul className="mt-4 flex flex-wrap gap-2">
+            <li>
+              <Link href="/residential/north-county" className="inline-block rounded-full bg-white border border-slate-200 px-3 py-1.5 text-sm font-medium hover:border-res-teal">
+                Trash can valet in North County
+              </Link>
+            </li>
             {cityPages.map((c) => (
               <li key={c.slug}>
                 <Link href={`/residential/${c.slug}`} className="inline-block rounded-full bg-white border border-slate-200 px-3 py-1.5 text-sm font-medium hover:border-res-teal">
