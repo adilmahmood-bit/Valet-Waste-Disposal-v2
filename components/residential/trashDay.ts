@@ -63,13 +63,14 @@ export type BulkySummary = {
 export const sixHolidays: Holiday[] = ["newYears", "memorial", "independence", "labor", "thanksgiving", "christmas"];
 
 // Source: sandiego.gov/environmental-services/collection/general and /collection/schedule (checked 2026-11-15;
-// cart, hours and 2026 holiday text confirmed by Adil 2026-11-15).
+// cart, hours and 2026 holiday text confirmed by Adil 2026-11-15). Independence Day added 2026-12-14 (Adil):
+// /collection/general lists it, and the 2026 schedule left it out only because July 4, 2026 is a Saturday.
 const sanDiego: TrashCollector = {
   name: "The City of San Diego",
   who: "Most single-family homes here are served by the City of San Diego's Environmental Services Department.",
   lookupUrl: "https://getitdone.sandiego.gov/CollectionMapLookup",
   lookupLabel: "City of San Diego collection schedule lookup",
-  holidaysObserved: ["newYears", "memorial", "labor", "thanksgiving", "christmas"],
+  holidaysObserved: sixHolidays,
   note: "If your address isn't in the city's lookup (common for condos and private streets), your home is served by a private hauler. Check with your HOA or property manager.",
   rules: {
     carts:
@@ -80,7 +81,7 @@ const sanDiego: TrashCollector = {
       "Carts must be at the curb or alley by 6 a.m. on collection day and brought back in by 6 p.m. the same day, then stored out of view from the street.",
     placement: "Wheels against the curb and handles facing your home, about 3 feet from other carts, parked cars, poles, trees and mailboxes.",
     holidays:
-      "No pickup on New Year's Day, Memorial Day, Labor Day, Thanksgiving or Christmas. Starting on the holiday, pickup is one day later for the rest of that week, so a Friday pickup moves to Saturday.",
+      "No pickup on New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving or Christmas. Starting on the holiday, pickup is one day later for the rest of that week, so a Friday pickup moves to Saturday.",
     // Source: sandiego.gov/environmental-services/recycling/residential/mattresses and
     // /recycling/residential/curbside, /collection/general (checked 2026-11-23).
     bulky:
@@ -92,6 +93,19 @@ const sanDiego: TrashCollector = {
   },
   bulkySummary: { curbside: false, cost: "No pickup", mattresses: "Free drop-off at Miramar Landfill" },
 };
+
+// The City of San Diego schedule at a glance, at the top of /residential/trash-day, since most
+// "San Diego trash pickup schedule" searches are about City collection. The page adds a holidays row
+// from sanDiego.holidaysObserved. Source: sandiego.gov/environmental-services/collection/schedule and
+// /collection/general (checked 2026-12-14). Keep in step with sanDiego.rules.
+export const sanDiegoAtAGlance: [string, string][] = [
+  ["Trash (gray bin)", "Every week"],
+  ["Organic waste (green bin)", "Every week"],
+  ["Recycling (light blue bin)", "Every other week, on your trash day"],
+  ["Pickup hours", "Monday to Friday, 6 a.m. to 5:30 p.m."],
+  ["Carts out by", "6 a.m. on collection day, at the curb or alley"],
+  ["Carts back in by", "6 p.m. the same day"],
+];
 
 // Sources: EDCO service-schedules page for each city, and EDCO's "Proper Cart Placement"
 // set-out graphic (edcostage.wpengine.com/wp-content/uploads/2022/06/Set-out-Instructions.jpg),

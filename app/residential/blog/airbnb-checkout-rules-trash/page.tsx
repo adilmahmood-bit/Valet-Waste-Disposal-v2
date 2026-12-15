@@ -187,7 +187,7 @@ export default function Page() {
             secondary={{ href: "/residential/signup", label: "Sign up a property", filled: true }}
           />
           <p className="mt-4 text-center text-sm text-muted">
-            More for hosts: <Link href="/hosts" className="font-semibold text-teal hover:underline">trash-to-curb for short-term rentals</Link>
+            More for hosts: <Link href="/hosts" className="font-semibold text-teal hover:underline">Airbnb and Vrbo trash service in San Diego</Link>
           </p>
         </div>
       </article>

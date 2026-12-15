@@ -37,11 +37,19 @@ export default async function ServiceAreaPage({ searchParams }: { searchParams: 
             <li key={z} className="rounded-full bg-res-mist px-3 py-1 text-sm font-medium">{z}</li>
           ))}
         </ul>
-        <p className="mt-3 text-sm text-slate-600">Across San Diego and North County.</p>
+        <p className="mt-3 text-sm text-slate-600">
+          Across San Diego and{" "}
+          <Link href="/residential/north-county" className="font-semibold text-res-teal-dark underline underline-offset-4">North County</Link>.
+        </p>
       </section>
       <section className="mt-10">
         <h2 className="text-lg font-semibold">Popular areas</h2>
         <ul className="mt-3 grid grid-cols-2 gap-2">
+          <li className="col-span-2">
+            <Link href="/residential/north-county" className="block rounded-xl border border-slate-200 px-4 py-3 font-medium hover:border-res-teal">
+              North County San Diego: all cities <span className="text-res-teal-dark">→</span>
+            </Link>
+          </li>
           {cityPages.map((c) => (
             <li key={c.slug}>
               <Link href={`/residential/${c.slug}`} className="block rounded-xl border border-slate-200 px-4 py-3 font-medium hover:border-res-teal">

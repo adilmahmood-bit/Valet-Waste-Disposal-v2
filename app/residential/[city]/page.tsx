@@ -288,6 +288,11 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
               </li>
             ))}
             <li>
+              <Link href="/residential/north-county" className="inline-block rounded-full border border-slate-300 px-3 py-1.5 text-sm font-medium hover:border-res-teal">
+                All of North County
+              </Link>
+            </li>
+            <li>
               <Link href="/residential/service-area" className="inline-block rounded-full border border-slate-300 px-3 py-1.5 text-sm font-medium hover:border-res-teal">
                 All ZIP codes
               </Link>

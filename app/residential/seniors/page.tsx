@@ -5,7 +5,8 @@ import { residential, planById, advertisedPrice, money } from "@/config/resident
 import ZipCheck from "@/components/residential/ZipCheck";
 import StickyCta from "@/components/residential/StickyCta";
 import JsonLd from "@/components/JsonLd";
-import { SITE, residentialBusiness, businessRef, areaServed, offers, breadcrumbs } from "@/components/residential/schema";
+import { SITE, residentialBusiness, businessRef, areaServed, offers, breadcrumbs, faqPage } from "@/components/residential/schema";
+import { faqs, type Faq } from "@/components/residential/faq";
 
 export const metadata: Metadata = {
   title: "Trash Can Valet for Seniors in San Diego",
@@ -37,6 +38,17 @@ const points = [
   },
 ];
 
+// The first question is what families ask Google and AI assistants. The rest reuse the shared
+// answers in faq.ts, so they stay the same everywhere.
+const shared = ["Can I sign up for my parent?", "Do I need to be home?", "Can you handle a steep driveway or stairs?", "How much does a trash can valet service cost?"];
+const seniorFaqs: Faq[] = [
+  {
+    q: "Who can take out trash cans for seniors in San Diego?",
+    a: "Family, a neighbor or a weekly trash can valet. Doorstep Disposal takes the trash, recycling and green waste cans to the curb the evening before trash day and brings them back after pickup, every week, in San Diego and North County. Nobody needs to be home, and a family member can set it up and get the texts about billing.",
+  },
+  ...shared.map((q) => faqs.find((f) => f.q === q)).filter((f): f is Faq => Boolean(f)),
+];
+
 export default function SeniorsPage() {
   const { contact } = residential;
   const weekly = planById("weekly")!;
@@ -58,6 +70,7 @@ export default function SeniorsPage() {
               areaServed: areaServed(),
               offers: offers(),
             },
+            faqPage(seniorFaqs),
             breadcrumbs([{ name: "For Homes", path: "/" }, { name: "For seniors", path: "/residential/seniors" }]),
           ],
         }}
@@ -108,9 +121,24 @@ export default function SeniorsPage() {
             Rather talk it through? Call or text us at{" "}
             <a href={`tel:${contact.phoneHref}`} className="font-semibold text-res-teal-dark whitespace-nowrap">{contact.phone}</a>.
           </p>
+        </div>
+      </section>
+
+      <section className="pb-10 md:pb-16">
+        <div className="max-w-3xl mx-auto px-4">
+          <h2 className="text-2xl md:text-3xl font-bold">Questions families ask</h2>
+          <dl className="mt-4 divide-y divide-slate-200">
+            {seniorFaqs.map((f) => (
+              <div key={f.q} className="py-4">
+                <dt className="font-semibold">{f.q}</dt>
+                <dd className="mt-1.5 text-slate-700">{f.a}</dd>
+              </div>
+            ))}
+          </dl>
           <p className="mt-6 text-sm text-slate-600">
-            See <Link href="/residential/pricing" className="font-semibold text-res-teal-dark underline underline-offset-4">pricing</Link> or{" "}
-            <Link href="/residential/faq" className="font-semibold text-res-teal-dark underline underline-offset-4">common questions</Link>.
+            See <Link href="/residential/pricing" className="font-semibold text-res-teal-dark underline underline-offset-4">pricing</Link>,{" "}
+            <Link href="/residential/north-county" className="font-semibold text-res-teal-dark underline underline-offset-4">North County cities</Link> or{" "}
+            <Link href="/residential/faq" className="font-semibold text-res-teal-dark underline underline-offset-4">all questions</Link>.
           </p>
         </div>
       </section>

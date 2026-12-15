@@ -1,10 +1,14 @@
-import { residential, planById, advertisedPrice, money } from "@/config/residential";
+import { residential, planById, advertisedPrice, money, promoOn } from "@/config/residential";
+import { northCountyNames } from "./northCounty";
 
 const { contact, policies } = residential;
 const weekly = planById("weekly")!;
 const annual = planById("annual")!;
 const oneTime = planById("one_time")!;
 const askUs = `We're finalizing this. Call or text us at ${contact.phone} for details.`;
+const fromPrice = promoOn(weekly)
+  ? `From ${money(advertisedPrice(weekly))} a month for up to ${weekly.includedBins} cans with code ${residential.promo.label} (regularly ${money(weekly.basePrice)}).`
+  : `From ${money(weekly.basePrice)} a month for up to ${weekly.includedBins} cans.`;
 
 // Answers follow the claims rules: no guarantee, credit or notice period until it's set in config.
 export type Faq = {
@@ -14,7 +18,18 @@ export type Faq = {
   link?: { href: string; label: string };
 };
 
+// The first four also show on the home page. The first two answer, word for word, questions people
+// ask Google and AI assistants ("...takes my trash cans to the curb?", "...North County San Diego").
 export const faqs: Faq[] = [
+  {
+    q: "Is there a service in San Diego that takes my trash cans to the curb?",
+    a: `Yes. Doorstep Disposal is a weekly trash can valet for homes in San Diego and North County. The evening before trash day we take your trash, recycling and green waste cans to the curb, and after pickup we bring them back. ${fromPrice}`,
+  },
+  {
+    q: "Do you serve North County San Diego?",
+    a: `Yes. In North County we serve ${northCountyNames()}. Check your ZIP code to see if we serve your street.`,
+    link: { href: "/residential/north-county", label: "See North County cities and ZIP codes" },
+  },
   {
     q: "How much does a trash can valet service cost?",
     a: `Weekly service is ${money(weekly.basePrice)} a month month-to-month, or ${money(annual.basePrice)} a month with a 12-month agreement, for up to ${weekly.includedBins} cans. Our first ${residential.promo.limit} customers get ${money(residential.promo.monthlyOff)} a month off with code ${residential.promo.label}: ${money(advertisedPrice(weekly))} and ${money(advertisedPrice(annual))}. Extra cans are ${money(weekly.extraBinPrice)} each per month. A one-time round trip is ${money(oneTime.basePrice)}.`,

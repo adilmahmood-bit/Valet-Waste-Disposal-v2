@@ -7,7 +7,7 @@ export const currentYear = () =>
 
 // The day someone last checked the trash day data (trashDay.ts, trashDayLookup.ts) against the
 // cities' and haulers' own pages. Change it whenever you re-check or edit that data.
-export const TRASH_DAY_CHECKED = "2026-11-23";
+export const TRASH_DAY_CHECKED = "2026-12-14";
 
 // "Last updated" date for trash day content (ISO): the last check, or January 1 once the year
 // rolls over, since the holiday dates on the pages are recalculated for the new year then.
@@ -47,3 +47,31 @@ export const isWeekend = (d: Date) => d.getUTCDay() === 0 || d.getUTCDay() === 6
 // "A, B and C"
 export const joinNames = (names: string[]) =>
   names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+const DAY_MS = 86_400_000;
+export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY_MS);
+
+// Today in San Diego, as midnight UTC like holidayDate() returns, so the two compare directly.
+export function sanDiegoToday(): Date {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "numeric", day: "numeric" })
+      .formatToParts(new Date())
+      .map((p) => [p.type, p.value]),
+  );
+  return new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
+}
+
+// The holiday delay that matters now where pickup skips the given holidays: a weekday holiday this
+// week (its one-day delay runs through Saturday), otherwise the next one. Weekend holidays are left
+// out because they don't move pickup. Null only if there's none in the next year.
+export function nextHolidayDelay(observed: Holiday[], today = sanDiegoToday()) {
+  const saturdayOf = (d: Date) => addDays(d, 6 - d.getUTCDay());
+  const year = today.getUTCFullYear();
+  const next = [year, year + 1]
+    .flatMap((y) => observed.map((holiday) => ({ holiday, date: holidayDate(holiday, y) })))
+    .filter(({ date }) => !isWeekend(date) && saturdayOf(date).getTime() >= today.getTime())
+    .sort((a, b) => a.date.getTime() - b.date.getTime())[0];
+  if (!next) return null;
+  const saturday = saturdayOf(next.date);
+  return { ...next, saturday, thisWeek: saturday.getTime() === saturdayOf(today).getTime() };
+}

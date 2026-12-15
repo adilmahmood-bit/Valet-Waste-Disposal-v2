@@ -4,10 +4,20 @@ import Image from "next/image";
 import { IconCheck, IconChevronDown, IconExternalLink } from "@tabler/icons-react";
 import { residential } from "@/config/residential";
 import { cityPages } from "@/components/residential/cities";
-import { trashCollectors, holidayNames, type Holiday } from "@/components/residential/trashDay";
+import { trashCollectors, holidayNames, sanDiegoAtAGlance, type Holiday } from "@/components/residential/trashDay";
 import { otherAreas, type OtherArea } from "@/components/residential/trashDayLookup";
 import TrashDayFinder from "@/components/residential/TrashDayFinder";
-import { currentYear, holidayDate, formatHolidayDate, isWeekend, joinNames, trashDayUpdated } from "@/components/residential/holidayDates";
+import {
+  addDays,
+  currentYear,
+  formatHolidayDate,
+  holidayDate,
+  isWeekend,
+  joinNames,
+  nextHolidayDelay,
+  sanDiegoToday,
+  trashDayUpdated,
+} from "@/components/residential/holidayDates";
 import JsonLd from "@/components/JsonLd";
 import { BulkyTable, perCityBulky } from "@/components/residential/BulkyTable";
 import { SITE, faqPage, breadcrumbs } from "@/components/residential/schema";
@@ -17,17 +27,18 @@ export const revalidate = 86400;
 
 const shareImage = { url: "/residential/og/trash-day.jpg", width: 1200, height: 630, alt: "San Diego skyline at night" };
 
-// The year in the title and headings matches searches like "trash day San Diego 2026" and rolls
+// The title and heading lead with "San Diego trash pickup schedule", the most-searched wording (about 9,900
+// a month), and keep "trash day". The year matches searches like "trash day San Diego 2026" and rolls
 // over on its own (the page rebuilds daily).
 export function generateMetadata(): Metadata {
   const year = currentYear();
   return {
     // Title under 60 and description under 160 characters, so Google doesn't cut them.
-    title: { absolute: `When Is Trash Day in San Diego? ${year} Pickup & Holiday Guide` },
-    description: `What day is trash day in San Diego in ${year}? Enter your city or ZIP to find your pickup day, collection rules and holiday schedule anywhere in San Diego County.`,
+    title: { absolute: `San Diego Trash Pickup Schedule ${year}: Trash Day & Holidays` },
+    description: `San Diego trash pickup schedule for ${year}: trash and recycling days, holiday delays and collection rules. Enter your city or ZIP to find your trash day.`,
     alternates: { canonical: "/residential/trash-day" },
     openGraph: {
-      title: `When is trash day in San Diego? Updated ${year}`,
+      title: `San Diego trash pickup schedule: when is trash day? Updated ${year}`,
       description: `Find your trash pickup day, collection rules and ${year} holiday schedule anywhere in San Diego County.`,
       url: "/residential/trash-day",
       siteName: "Doorstep Disposal",
@@ -50,7 +61,18 @@ const faqs = [
   // the City of San Diego's and the haulers' own pages; sources are noted in trashDay.ts.
   {
     q: "My trash wasn't picked up in San Diego. What should I do?",
-    a: "First check whether it's a holiday week, since pickup moves one day later after most holidays. If your carts were out by 6 a.m. and still weren't emptied, report it. In the City of San Diego, check the City's missed collections map, then submit a Missed Collection Request through Get It Done. In Oceanside, report it to WM, which says collection will be finished by the next business day. In cities served by EDCO or Republic Services, use the service request form on the hauler's website.",
+    a: "First check whether it's a holiday week, since pickup moves one day later after most holidays. In the City of San Diego, also check that your trash is in a City-provided gray bin: since July 1, 2026 the City doesn't empty black or store-bought bins. If your carts were out by 6 a.m. and still weren't emptied, report it. In the City of San Diego, check the City's missed collections map, then submit a Missed Collection Request through Get It Done. In Oceanside, report it to WM, which says collection will be finished by the next business day. In cities served by EDCO or Republic Services, use the service request form on the hauler's website.",
+  },
+  // From the City of San Diego's trash service FAQ (sandiego.gov/environmental-services/trash-service-updates/faq,
+  // checked 2026-12-14). "What is the new trash pickup schedule" is in Google's "People also ask".
+  {
+    q: "What is the new trash pickup schedule for San Diego?",
+    a: "Pickup days didn't change. The City of San Diego says regular trash, recycling and organics pickup continues as normal: trash and organics every week, recycling every other week. What changed is the bins and the billing. Since July 1, 2026 the City only empties City-provided gray trash bins, so old black bins and store-bought bins aren't collected. New light blue recycling bins were scheduled for delivery through early fall 2026, and old dark blue bins aren't emptied once your new one arrives. The City's plans for weekly recycling and bulky item pickup are on hold until further notice, and trash service is now paid through a Solid Waste Management Fee on the property tax bill.",
+  },
+  // From the City's collection schedule lookup page (getitdone.sandiego.gov/CollectionMapLookup, checked 2026-12-14).
+  {
+    q: "How do I know if it's my recycling week in San Diego?",
+    a: "In the City of San Diego, recycling is picked up every other week on your trash day. Enter your address in the City's collection schedule lookup: it shows your next collection date and links to a calendar you can download and a page for your address you can bookmark. If you miss a recycling week, the next pickup is two weeks later.",
   },
   {
     q: "What if I forget to take the trash out on trash day?",
@@ -129,6 +151,37 @@ function holidayFaqs(year: number) {
   });
 }
 
+// "Is trash pickup delayed this week?" for homes the City of San Diego collects, worked out from the
+// City's holidays and today's date. The page rebuilds daily, and the answer names the dates it covers.
+const weekdayName = (d: Date) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long" }).format(d);
+const monthDay = (d: Date) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric" }).format(d);
+
+function delayFaq(today: Date) {
+  const q = "Is trash pickup delayed this week in San Diego?";
+  const next = nextHolidayDelay(trashCollectors["san-diego"].holidaysObserved, today);
+  const sunday = addDays(today, -today.getUTCDay());
+  const noHoliday = `There's no City holiday this week (${monthDay(sunday)} to ${monthDay(addDays(sunday, 6))}), so pickup is on your usual day.`;
+  if (!next) return { q, a: `No, not for homes the City of San Diego collects. ${noHoliday}` };
+  const name = holidayNames[next.holiday];
+  const day = weekdayName(next.date);
+  const shift =
+    day === "Friday"
+      ? `Friday pickup moves to Saturday, ${monthDay(next.saturday)}`
+      : `${day} pickup moves to ${weekdayName(addDays(next.date, 1))}, and so on through Friday pickup, which moves to Saturday, ${monthDay(next.saturday)}`;
+  if (next.thisWeek) {
+    const earlier = day === "Monday" ? "" : " Pickups earlier in the week aren't affected.";
+    return {
+      q,
+      a: `Yes, for homes the City of San Diego collects. There's no pickup on ${name}, ${formatHolidayDate(next.date)}. Starting that day, pickup is one day later for the rest of the week: ${shift}.${earlier}`,
+    };
+  }
+  const nextYear = next.date.getUTCFullYear() !== today.getUTCFullYear() ? `, ${next.date.getUTCFullYear()}` : "";
+  return {
+    q,
+    a: `No, not for homes the City of San Diego collects. ${noHoliday} The next holiday that moves pickup is ${name}, ${formatHolidayDate(next.date)}${nextYear}: ${shift}.`,
+  };
+}
+
 function HolidayCells({ observed }: { observed: Holiday[] }) {
   return holidays.map((h) => (
     <td key={h} className="px-1 py-2 text-center">
@@ -186,6 +239,8 @@ export default function TrashDayPage() {
   const year = currentYear();
   const perHoliday = holidayFaqs(year);
   const updated = trashDayUpdated();
+  const delay = delayFaq(sanDiegoToday());
+  const sd = trashCollectors["san-diego"];
   // The holiday chart comes right after the first question (Adil, 2026-11-23); the rest follow it.
   const topFaqs = faqs.slice(0, 1);
   const bottomFaqs = faqs.slice(1);
@@ -197,11 +252,11 @@ export default function TrashDayPage() {
           "@graph": [
             {
               "@type": "WebPage",
-              name: `When is trash day in San Diego? Updated ${year}`,
+              name: `San Diego trash pickup schedule: when is trash day? Updated ${year}`,
               url: `${SITE}/residential/trash-day`,
               dateModified: updated,
             },
-            faqPage([...topFaqs, ...bottomFaqs, ...perHoliday, ...perCityBulky]),
+            faqPage([delay, ...topFaqs, ...bottomFaqs, ...perHoliday, ...perCityBulky]),
             breadcrumbs([
               { name: "For Homes", path: "/" },
               { name: "Trash day", path: "/residential/trash-day" },
@@ -225,7 +280,7 @@ export default function TrashDayPage() {
             <Link href="/" className="hover:text-white">For Homes</Link> › <span className="text-white/80">Trash day</span>
           </nav>
           <h1 className="mt-3 text-[2rem] md:text-5xl font-bold leading-[1.15]">
-            When is trash day in San Diego? Updated <time dateTime={updated}>{year}</time>
+            San Diego trash pickup schedule: when is trash day? Updated <time dateTime={updated}>{year}</time>
           </h1>
           <p className="mt-3 md:mt-4 md:text-lg text-white/85">
             Trash day in San Diego changes street by street. Enter your city, neighborhood or ZIP code to find your day, plus the set-out
@@ -243,9 +298,54 @@ export default function TrashDayPage() {
         </div>
       </section>
 
+      {/* City of San Diego schedule first: most "San Diego trash pickup schedule" searches are about City
+          collection, and the official pages that rank lead with these facts. */}
+      <section id="city-of-san-diego" className="scroll-mt-4 pt-10 md:pt-16">
+        <div className="max-w-3xl mx-auto px-4">
+          <h2 className="text-2xl md:text-3xl font-bold">City of San Diego trash collection schedule</h2>
+          <p className="mt-3 text-slate-700">
+            {sd.who} Your day depends on your street. Find it with the{" "}
+            <a href={sd.lookupUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-res-teal-dark hover:underline">
+              {sd.lookupLabel}
+            </a>
+            . Live somewhere else in the county?{" "}
+            <a href="#by-area" className="font-semibold text-res-teal-dark hover:underline">Find your area below</a>.
+          </p>
+          <dl className="mt-5 divide-y divide-slate-200 rounded-xl ring-1 ring-slate-200">
+            {[
+              ...sanDiegoAtAGlance,
+              [
+                "Holidays",
+                `No pickup on ${joinNames(sd.holidaysObserved.map((h) => holidayNames[h]))}. Pickup is one day later for the rest of that week.`,
+              ] as [string, string],
+            ].map(([label, value]) => (
+              <div key={label} className="grid gap-x-4 gap-y-0.5 px-4 py-2.5 sm:grid-cols-[200px_1fr]">
+                <dt className="font-semibold">{label}</dt>
+                <dd className="text-slate-700">{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="mt-6 rounded-2xl bg-res-mist p-5">
+            <h3 className="font-semibold">{delay.q}</h3>
+            <p className="mt-1.5 text-slate-700">{delay.a}</p>
+            <a href="#holidays" className="mt-2 inline-block text-sm font-semibold text-res-teal-dark hover:underline">
+              Holiday schedule for every city
+            </a>
+          </div>
+
+          <h3 className="mt-8 text-xl font-bold">San Diego recycling schedule</h3>
+          <p className="mt-2 text-slate-700">
+            In the City of San Diego, recycling goes in the light blue bin and is picked up every other week, on the same day as your trash.
+            Put it in dry and loose, not in a plastic bag. Trash and green organics are picked up every week. Not sure which week is yours?
+            See <a href="#recycling-week" className="font-semibold text-res-teal-dark hover:underline">how to find your recycling week</a>.
+          </p>
+        </div>
+      </section>
+
       <section className="py-10 md:py-16">
         <div className="max-w-3xl mx-auto px-4">
-          <h2 className="text-2xl md:text-3xl font-bold">Trash day by area</h2>
+          <h2 id="by-area" className="scroll-mt-4 text-2xl md:text-3xl font-bold">Trash day by area</h2>
           <p className="mt-3 text-slate-700">Each page has a link to look up your exact day, a pickup map where one is published, and local collection rules.</p>
           <div className="mt-6 space-y-6">
             {Object.entries(byHauler).map(([hauler, cities]) => (
@@ -413,7 +513,7 @@ export default function TrashDayPage() {
 
           <dl className="divide-y divide-slate-200 border-t border-slate-200">
             {bottomFaqs.map((f) => (
-              <div key={f.q} className="py-4">
+              <div key={f.q} id={f.q.startsWith("How do I know if it's my recycling week") ? "recycling-week" : undefined} className="scroll-mt-4 py-4">
                 <dt className="font-semibold">{f.q}</dt>
                 <dd className="mt-1.5 text-slate-700">{f.a}</dd>
               </div>

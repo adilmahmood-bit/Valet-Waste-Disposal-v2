@@ -68,6 +68,7 @@ Valet Waste Disposal provides nightly doorstep valet trash for apartment communi
 - [Sign up / book service](${SITE}/residential/signup)
 - [Pricing](${SITE}/residential/pricing)
 - [Service area and ZIP check](${SITE}/residential/service-area)
+- [Trash can valet in North County San Diego](${SITE}/residential/north-county)
 - [Airbnb and Vrbo hosts](${SITE}/hosts)
 - [Service for seniors](${SITE}/residential/seniors)
 - [FAQ](${SITE}/residential/faq)
