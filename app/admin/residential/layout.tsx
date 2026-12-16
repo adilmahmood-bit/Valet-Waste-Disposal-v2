@@ -14,6 +14,7 @@ const tabs = [
   { label: "Customers", href: "/admin/residential/customers" },
   { label: "Requests", href: "/admin/residential/requests" },
   { label: "Billing", href: "/admin/residential/billing" },
+  { label: "Metrics", href: "/admin/residential/metrics" },
   { label: "Mileage", href: "/admin/residential/mileage" },
   { label: "Quotes", href: "/admin/residential/quotes" },
   { label: "Waitlist", href: "/admin/residential/waitlist" },

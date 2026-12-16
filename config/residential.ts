@@ -43,6 +43,9 @@ export const residential = {
   // Internal: where new sign-up, quote and waitlist alerts go. Never shown on the site.
   notifyEmail: "adil.mahmood@valetwastedisposal.com",
 
+  // Internal: who gets the Monday numbers email (Admin > Metrics), sent at 7 AM Pacific.
+  metricsEmails: ["adil.mahmood@valetwastedisposal.com", "adnan.kazmee@valetwastedisposal.com"],
+
   // Routific: one order per property per trash day, for the evening roll-out (set by Adil
   // 2026-11-19). Roll-ins are not sent. Times are 24-hour, San Diego time.
   routific: {
