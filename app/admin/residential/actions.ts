@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { residential } from "@/config/residential";
 import { db, must, type AddressStatus } from "@/lib/residential/db";
-import { requireAdmin, passwordMatches, startAdminSession, endAdminSession } from "@/lib/residential/admin-auth";
+import { requireAdmin, checkAdminLogin, createAdminUser, setupCodeMatches, startAdminSession, endAdminSession } from "@/lib/residential/admin-auth";
 import { syncCustomer, retrySync, pullContacts, addNote } from "@/lib/residential/hubspot";
 import { firstServiceDate, todaySD as todaySDForAdmin } from "@/lib/residential/schedule";
 import { routificConfigured } from "@/lib/residential/routific";
@@ -30,13 +30,37 @@ export async function login(_: unknown, f: FormData) {
   const locked = await db().rpc("res_admin_login_locked");
   if (locked.error) throw new Error(locked.error.message);
   if (locked.data) return { error: LOCKED_MSG };
-  if (!passwordMatches(s(f, "password"))) {
+  const userId = await checkAdminLogin(s(f, "email"), String(f.get("password") ?? ""));
+  if (!userId) {
     const failed = await db().rpc("res_admin_login_failed", { p_max: ADMIN_MAX_FAILED, p_minutes: ADMIN_LOCK_MINUTES });
     if (failed.error) throw new Error(failed.error.message);
-    return { error: failed.data ? LOCKED_MSG : "Wrong password." };
+    return { error: failed.data ? LOCKED_MSG : "That email and password don't match." };
   }
   await db().rpc("res_admin_login_ok");
-  await startAdminSession();
+  await startAdminSession(userId);
+  redirect("/admin/residential");
+}
+
+// New admin account. The setup code is the old shared admin password (ADMIN_PASSWORD); wrong
+// codes count toward the same lockout as wrong passwords.
+export async function createAdminAccount(_: unknown, f: FormData) {
+  const locked = await db().rpc("res_admin_login_locked");
+  if (locked.error) throw new Error(locked.error.message);
+  if (locked.data) return { error: LOCKED_MSG };
+  if (!setupCodeMatches(String(f.get("code") ?? ""))) {
+    const failed = await db().rpc("res_admin_login_failed", { p_max: ADMIN_MAX_FAILED, p_minutes: ADMIN_LOCK_MINUTES });
+    if (failed.error) throw new Error(failed.error.message);
+    return { error: failed.data ? LOCKED_MSG : "Wrong setup code." };
+  }
+  const made = await createAdminUser({
+    name: s(f, "name"),
+    email: s(f, "email"),
+    password: String(f.get("password") ?? ""),
+    confirm: String(f.get("confirm") ?? ""),
+  });
+  if ("error" in made) return { error: made.error };
+  await db().rpc("res_admin_login_ok");
+  await startAdminSession(made.id!);
   redirect("/admin/residential");
 }
 

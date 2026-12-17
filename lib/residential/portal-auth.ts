@@ -149,6 +149,9 @@ export function passwordProblem(password: string, confirm: string, email: string
 // The stored form of a password chosen at sign-up (a brand-new account only).
 export const hashNewPassword = (password: string) => hashPassword(password);
 
+// Also used by the admin site's per-person logins (lib/residential/admin-auth.ts).
+export const verifyPassword = (password: string, stored: string) => passwordMatchesHash(password, stored);
+
 // A fixed hash to check against when the email has no account or no password, so the
 // answer takes the same time either way.
 let dummyHash: Promise<string> | null = null;
