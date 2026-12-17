@@ -101,8 +101,15 @@ async function clientCheckoutPaid(session: Stripe.Checkout.Session) {
     if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") return;
   } else {
     const billed = must(
-      await db().from("res_subscriptions").select("id").in("address_id", addressIds).not("stripe_subscription_id", "is", null),
-    ) as { id: string }[];
+      await db()
+        .from("res_subscriptions")
+        .select("id, stripe_checkout_session_id")
+        .in("address_id", addressIds)
+        .not("stripe_subscription_id", "is", null),
+    ) as { id: string; stripe_checkout_session_id: string | null }[];
+    // This same checkout already started their autopay: a bank payment clearing days after
+    // checkout.session.completed. Nothing to do, and it is not a double payment.
+    if (billed.length && billed.every((r) => r.stripe_checkout_session_id === session.id)) return;
     if (billed.length) {
       // Already on autopay from another checkout (e.g. an emailed link and the portal button).
       // This one may still have charged a first month, so Adil checks and refunds it if needed.

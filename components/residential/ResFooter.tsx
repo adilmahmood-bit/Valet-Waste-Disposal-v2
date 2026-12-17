@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { VALET } from "@/lib/sites";
 import { residential } from "@/config/residential";
-import { FACEBOOK_PAGE, GOOGLE_REVIEW, GOOGLE_SHARE, INSTAGRAM_PAGE, NEXTDOOR_PAGE, TIKTOK_PAGE } from "./schema";
+import { FACEBOOK_PAGE, GOOGLE_REVIEW, GOOGLE_SHARE, INSTAGRAM_PAGE, LINKEDIN_PAGE, NEXTDOOR_PAGE, TIKTOK_PAGE } from "./schema";
 
 export default function ResFooter() {
   const { contact } = residential;
@@ -30,6 +30,8 @@ export default function ResFooter() {
             <a href={INSTAGRAM_PAGE} target="_blank" rel="noopener noreferrer" className="hover:text-white">Instagram</a>
             {" · "}
             <a href={TIKTOK_PAGE} target="_blank" rel="noopener noreferrer" className="hover:text-white">TikTok</a>
+            {" · "}
+            <a href={LINKEDIN_PAGE} target="_blank" rel="noopener noreferrer" className="hover:text-white">LinkedIn</a>
           </p>
           <p className="mt-3">
             <a href={GOOGLE_REVIEW} target="_blank" rel="noopener noreferrer" className="font-semibold text-white hover:text-res-teal">Review us on Google</a>
