@@ -21,6 +21,9 @@ export type CityPage = {
   strHeavy: boolean;
   // Banner photo at public/residential/cities/<slug>.jpg; `position` is the CSS object-position.
   photo?: { position?: string };
+  // Photos under the local section. The note must say whether they're real
+  // route photos or example images. Swap in route photos when we have them.
+  workPhotos?: { heading: string; note: string; shots: { src: string; alt: string; caption: string }[] };
   // Archived pages are left out of every list, the sitemap and the trash day guide, and their URL
   // returns 404. The content stays here so the page can come back by removing this flag.
   archived?: boolean;
@@ -222,6 +225,13 @@ export const allCityPages: CityPage[] = [
     ],
     strHeavy: false,
     photo: { position: "50% 50%" },
+    workPhotos: {
+      heading: "Our work in Solana Beach",
+      note: "Real photo from our Solana Beach route.",
+      shots: [
+        { src: "/our-work/trash-can-valet-solana-beach.jpg", alt: "Two green waste cans, a blue recycling can and a black EDCO trash can lined up at the curb in front of a home in Solana Beach, CA", caption: "Heavy bins taken to the curb and back every week, so our customer never has to wrestle with them." },
+      ],
+    },
   },
   {
     slug: "del-mar",
@@ -284,6 +294,14 @@ export const allCityPages: CityPage[] = [
     ],
     strHeavy: false,
     photo: { position: "50% 45%" },
+    workPhotos: {
+      heading: "Our work in Carlsbad",
+      note: "Real photos from our Carlsbad routes.",
+      shots: [
+        { src: "/our-work/trash-can-valet-carlsbad.jpg", alt: "City of Carlsbad blue recycling can and gray trash can at the curb in front of a single-family home in Carlsbad, CA", caption: "Recycling and trash set out for a Carlsbad home." },
+        { src: "/our-work/trash-can-valet-carlsbad-hillside.jpg", alt: "City of Carlsbad green waste can and gray trash can at a sloped curb in front of a two-story home in Carlsbad, CA", caption: "Bins on a steep curb in Carlsbad. Trash day is now a thing of the past." },
+      ],
+    },
   },
   {
     slug: "encinitas",

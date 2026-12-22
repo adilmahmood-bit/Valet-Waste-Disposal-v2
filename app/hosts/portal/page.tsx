@@ -245,6 +245,8 @@ export default function HostPortal() {
 
             {!s ? (
               <Card className="text-center text-sm py-10" style={{ color: C.muted }}>
+                {/* The demo loads from the browser, so the server HTML is this card: give crawlers an H1. */}
+                <h1 className="sr-only">Doorstep Disposal host portal</h1>
                 Loading…
               </Card>
             ) : property ? (
@@ -988,7 +990,7 @@ function PropertyForm({ initial, submitLabel, onSubmit }: { initial?: Property; 
                   {pl === "annual" ? "Annual" : "Monthly"} · {usd(planPrice(pl))}/mo
                 </span>
                 <span className="block text-xs" style={{ color: C.muted }}>
-                  {pl === "annual" ? PRICING.foundingBadge : "Month-to-month"}
+                  {pl === "annual" ? PRICING.annualBadge : "Month-to-month"}
                 </span>
               </span>
             </label>
@@ -1355,7 +1357,7 @@ function Billing({ s }: { s: HostState }) {
     <>
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold" style={{ backgroundColor: "#fdf1ea", color: C.accent }}>
-          {PRICING.foundingBadge} 🔒
+          {PRICING.annualBadge}
         </span>
       </div>
 

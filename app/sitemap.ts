@@ -10,16 +10,17 @@ import { siteForHost, siteUrl, type Site } from "@/lib/sites";
 // lastModified is the date each page's content last changed, not the build time (search engines
 // ignore dates that change on every deploy). Bump a date here when you change that page's content.
 const updated = {
-  home: "2026-12-14",
-  pricing: "2026-12-01",
+  home: "2026-12-22",
+  pricing: "2026-12-22",
   serviceArea: "2026-12-14",
-  northCounty: "2026-12-14",
-  seniors: "2026-12-14",
-  faq: "2026-12-14",
-  hosts: "2026-12-14",
+  northCounty: "2026-12-22",
+  seniors: "2026-12-22",
+  faq: "2026-12-22",
+  partners: "2026-12-22",
+  hosts: "2026-12-22",
   blogIndex: "2026-12-01",
   valetHome: "2026-11-20",
-  privacy: "2026-12-03",
+  privacy: "2026-12-22",
   about: "2026-12-14", // the /about and /contact pages on both sites
 };
 const day = (iso: string) => new Date(iso);
@@ -51,6 +52,7 @@ function pages(site: Site): MetadataRoute.Sitemap {
         ["/north-county", updated.northCounty],
         ["/seniors", updated.seniors],
         ["/faq", updated.faq],
+        ["/partners", updated.partners],
       ] as const
     ).map(([path, date]) => ({
       url: `${SITE}/residential${path}`,

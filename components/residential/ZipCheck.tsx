@@ -28,8 +28,12 @@ export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?:
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          trackEvent("check_address");
           const result = checkPlace(value);
+          // Every check, plus one event for where it was: in our area, outside it, or not recognized.
+          // Separate names show up in Google Analytics without setting up a custom dimension.
+          const area = result.kind === "city" || (result.kind === "zip" && result.served) ? "in_area" : result.kind === "zip" ? "out_of_area" : "unknown";
+          trackEvent("check_address", { service_area: area });
+          trackEvent(`check_address_${area}`);
           setHint(result.kind === "invalid");
           setChecked(result.kind === "invalid" ? null : result);
         }}

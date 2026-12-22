@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { IconUserCheck, IconUsers, IconKey, IconCalendarRepeat } from "@tabler/icons-react";
-import { residential, planById, advertisedPrice, money } from "@/config/residential";
+import { IconUserCheck, IconUsers, IconKey, IconCalendarRepeat, IconShieldCheck } from "@tabler/icons-react";
+import { residential, planById, money } from "@/config/residential";
 import ZipCheck from "@/components/residential/ZipCheck";
 import StickyCta from "@/components/residential/StickyCta";
 import JsonLd from "@/components/JsonLd";
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/residential/seniors" },
 };
 
-const points = [
+const points: { icon: typeof IconUsers; title: string; text: string; wide?: boolean }[] = [
   {
     icon: IconCalendarRepeat,
     title: "Every week, on trash day",
@@ -27,12 +27,18 @@ const points = [
     text: "The person who comes to the home has passed a background check.",
   },
   {
+    icon: IconShieldCheck,
+    title: "Insured",
+    text: "We carry general liability insurance for our waste services. Families, caregivers and advisors can ask us for the certificate.",
+  },
+  {
     icon: IconKey,
     title: "No one needs to be home",
     text: "Tell us where the cans are kept and add a gate code if there is one. Gate codes are stored encrypted.",
   },
   {
     icon: IconUsers,
+    wide: true,
     title: "Family can set it up",
     text: "Sign up with your parent's address and your own phone number and email. We'll text you, not them, about billing and schedule changes.",
   },
@@ -90,7 +96,7 @@ export default function SeniorsPage() {
             <p className="font-semibold text-sm md:text-base mb-2">Check the ZIP code</p>
             <ZipCheck dark />
             <p className="mt-3 text-sm text-white/75">
-              <span className="font-semibold text-white">{money(advertisedPrice(weekly))}/month</span> for up to {weekly.includedBins} cans with code {residential.promo.label}. Month-to-month.
+              <span className="font-semibold text-white">{money(weekly.basePrice)}/month</span> for up to {weekly.includedBins} cans. Month-to-month.
             </p>
           </div>
         </div>
@@ -99,7 +105,7 @@ export default function SeniorsPage() {
       <section className="py-10 md:py-16">
         <div className="max-w-5xl mx-auto px-4 grid sm:grid-cols-2 gap-4 md:gap-6">
           {points.map((p) => (
-            <div key={p.title} className="rounded-2xl bg-res-mist p-5 md:p-6">
+            <div key={p.title} className={`rounded-2xl bg-res-mist p-5 md:p-6 ${p.wide ? "sm:col-span-2" : ""}`}>
               <p.icon size={28} className="text-res-teal-dark" aria-hidden="true" />
               <h2 className="mt-3 font-semibold text-lg">{p.title}</h2>
               <p className="mt-1 text-slate-700 leading-relaxed">{p.text}</p>

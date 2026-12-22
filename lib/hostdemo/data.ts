@@ -1,6 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import { residential, planById, advertisedPrice } from "@/config/residential";
+import { residential, planById } from "@/config/residential";
 
 // Host portal preview (/hosts/portal). Sample data only, held in memory: a page refresh
 // puts everything back. Nothing here talks to a server or charges a card.
@@ -8,8 +8,8 @@ import { residential, planById, advertisedPrice } from "@/config/residential";
 // Prices for the demo, in one place. Monthly and annual follow the live residential plans
 // (config/residential.ts) so the demo can't drift from the site.
 export const PRICING = {
-  monthlyPerProperty: advertisedPrice(planById("weekly")!),
-  annualPerPropertyPerMonth: advertisedPrice(planById("annual")!), // founding 50
+  monthlyPerProperty: planById("weekly")!.basePrice,
+  annualPerPropertyPerMonth: planById("annual")!.basePrice,
   // On-demand pickup, set by Adil 2026-11-19: $75 for the first 95-gallon can (7 bags of
   // 13 gallons), then $9 per bag, so a second full can is $63.
   overflowFirstCan: 75,
@@ -17,7 +17,7 @@ export const PRICING = {
   overflowExtraBag: 9,
   extraCartPull: 15, // per extra cart, per month, where EDCO is the only hauler
   overflowWeeklyPlan: 90, // per week, up to 2 properties
-  foundingBadge: "Founding 50 pricing locked in",
+  annualBadge: "12-month agreement",
 };
 
 // bags: 13-gallon bags. The first can's worth (7 bags) is the $75 minimum.
@@ -118,7 +118,7 @@ export const REFERRAL = {
   rewardReferrer: "1 month free",
   rewardFriend: "1 month free",
   code: "COASTLINE",
-  creditPerMonth: advertisedPrice(planById("annual")!), // one free month, at the annual rate
+  creditPerMonth: planById("annual")!.basePrice, // one free month, at the annual rate
 };
 // The real referral short link: /r records the code and lands on /residential.
 export const referralLink = () => `yourdoorstepdisposal.com/r?ref=${REFERRAL.code}`;

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { IconCheck, IconBuildingCottage } from "@tabler/icons-react";
-import { residential, planById, advertisedPrice, money, promoOn } from "@/config/residential";
+import { residential, planById, money } from "@/config/residential";
 import { SITE, residentialBusiness, faqPage, breadcrumbs } from "@/components/residential/schema";
 import { faqs, type Faq } from "@/components/residential/faq";
 import { northCountyPlaces, northCountyNames } from "@/components/residential/northCounty";
@@ -41,9 +41,7 @@ const shared = (q: string) => faqs.find((f) => f.q === q);
 function northCountyFaqs(): Faq[] {
   const weekly = planById("weekly")!;
   const oneTime = planById("one_time")!;
-  const price = promoOn(weekly)
-    ? `${money(advertisedPrice(weekly))} a month for up to ${weekly.includedBins} cans with code ${residential.promo.label} (regularly ${money(weekly.basePrice)})`
-    : `${money(weekly.basePrice)} a month for up to ${weekly.includedBins} cans`;
+  const price = `${money(weekly.basePrice)} a month for up to ${weekly.includedBins} cans`;
   return [
     {
       q: "Is there a trash can curb service in North County San Diego?",
@@ -125,8 +123,8 @@ export default function NorthCountyPage() {
               <ZipCheck dark />
             </div>
             <p className="mt-3 text-sm text-white/75">
-              <span className="font-semibold text-white">{money(promoOn(weekly) ? advertisedPrice(weekly) : weekly.basePrice)}/month</span> for up to{" "}
-              {weekly.includedBins} cans{promoOn(weekly) && <> with code {residential.promo.label}</>}. Month-to-month.
+              <span className="font-semibold text-white">{money(weekly.basePrice)}/month</span> for up to{" "}
+              {weekly.includedBins} cans. Month-to-month.
             </p>
             <Link
               href="/residential/pricing"

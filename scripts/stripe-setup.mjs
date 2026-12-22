@@ -1,10 +1,10 @@
 // Stripe setup for the residential service, safe to re-run. Finds things by lookup key
 // or metadata, creates what's missing, and never edits a price (Stripe prices can't change).
-// To change a price, change config/residential.ts and re-run: it makes a new price and
-// moves the lookup key over to it, so new sign-ups use the new price.
-//   - one product per plan, each with one price (lookup key res_<plan id>)
+// To change a price, change config/residential.ts and PLANS below and re-run BEFORE deploying. The
+// amount is in the lookup key, so the new price sits beside the old one: the live site keeps using
+// the old price until the new code is deployed. Existing subscriptions keep the price they have.
+//   - one product per plan, each with a price per amount (lookup key res_<plan id>_<cents>)
 //   - an "Extra can" product, charged per can above the plan's included cans
-//   - the launch promo: a coupon and the customer-facing promotion code
 //   - a customer portal with a login page, so customers can update their card or cancel
 // Usage: node scripts/stripe-setup.mjs   (reads STRIPE_SECRET_KEY from .env.local)
 // The plan numbers below must match config/residential.ts.
@@ -25,17 +25,16 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://yourdoorstepdisposal.c
 
 // Mirrors config/residential.ts. Amounts in dollars.
 const PLANS = [
-  { id: "weekly", name: "Month-to-Month Term", amount: 69.99, recurring: true, desc: "Weekly trash can valet: cans to the curb and back. Month-to-month." },
-  { id: "annual", name: "Annual Agreement", amount: 64.99, recurring: true, desc: "Weekly trash can valet: cans to the curb and back. 12-month agreement, billed monthly." },
+  { id: "weekly", name: "Month-to-Month Term", amount: 49.99, recurring: true, desc: "Weekly trash can valet: cans to the curb and back. Month-to-month." },
+  { id: "annual", name: "Annual Agreement", amount: 44.99, recurring: true, desc: "Weekly trash can valet: cans to the curb and back. 12-month agreement, billed monthly." },
   { id: "push_out", name: "Push-Out Only", amount: 35, recurring: true, desc: "Weekly: cans to the curb the evening before pickup." },
   { id: "one_time", name: "One-Time Round Trip", amount: 25, recurring: false, desc: "One visit: cans to the curb and back." },
 ];
 const EXTRA_BIN = { id: "extra_bin", name: "Extra can", amount: 5, recurring: true, desc: "Each can above the plan's included cans, per month." };
 // The one-time visit charges extra cans once, so it needs its own one-time price.
 const EXTRA_BIN_ONCE = { id: "extra_bin_once", name: "Extra can (one visit)", amount: 5, recurring: false, desc: "Each can above the visit's included cans." };
-const PROMO = { code: "FIRST50", amountOff: 10, maxRedemptions: 50, plans: ["weekly", "annual", "push_out"] };
 
-const lookupKey = (id) => `res_${id}`;
+const lookupKey = (p) => `res_${p.id}_${Math.round(p.amount * 100)}`;
 
 async function product(p) {
   const found = await stripe.products.search({ query: `metadata['res_id']:'${p.id}'` });
@@ -45,11 +44,11 @@ async function product(p) {
 }
 
 async function price(prod, p) {
-  const key = lookupKey(p.id);
+  const key = lookupKey(p);
   const cents = Math.round(p.amount * 100);
   const existing = (await stripe.prices.list({ lookup_keys: [key], limit: 1 })).data[0];
   if (existing && existing.unit_amount === cents && existing.product === prod.id) return existing;
-  console.log(`+ price ${key} $${p.amount}${p.recurring ? "/month" : ""}${existing ? " (replaces the old one)" : ""}`);
+  console.log(`+ price ${key} $${p.amount}${p.recurring ? "/month" : ""}`);
   const created = await stripe.prices.create({
     product: prod.id,
     currency: "usd",
@@ -58,7 +57,6 @@ async function price(prod, p) {
     transfer_lookup_key: true,
     ...(p.recurring ? { recurring: { interval: "month" } } : {}),
   });
-  if (existing) await stripe.prices.update(existing.id, { active: false });
   return created;
 }
 
@@ -67,25 +65,6 @@ for (const p of [...PLANS, EXTRA_BIN, EXTRA_BIN_ONCE]) {
   const prod = await product(p);
   products[p.id] = prod;
   await price(prod, p);
-}
-
-// Launch promo. The coupon only discounts the monthly plans, not extra cans or one-time visits.
-let promo = (await stripe.promotionCodes.list({ code: PROMO.code, limit: 1 })).data[0];
-if (!promo) {
-  console.log(`+ coupon and promotion code ${PROMO.code}`);
-  const coupon = await stripe.coupons.create({
-    name: `${PROMO.code}: $${PROMO.amountOff} off per month`,
-    amount_off: PROMO.amountOff * 100,
-    currency: "usd",
-    duration: "forever",
-    applies_to: { products: PROMO.plans.map((id) => products[id].id) },
-    metadata: { res_id: "launch_promo" },
-  });
-  promo = await stripe.promotionCodes.create({
-    promotion: { type: "coupon", coupon: coupon.id },
-    code: PROMO.code,
-    max_redemptions: PROMO.maxRedemptions,
-  });
 }
 
 // Customer portal with Stripe's login page (customers sign in with a code sent to their email).
@@ -111,6 +90,5 @@ if (!portal) {
 }
 
 console.log("\nDone.");
-console.log(`Promotion code ${promo.code}: ${promo.times_redeemed}/${promo.max_redemptions ?? "∞"} used`);
 console.log(`Customer portal login: ${portal.login_page.url}`);
 console.log("Put that portal link in .env.local as NEXT_PUBLIC_STRIPE_PORTAL_URL.");

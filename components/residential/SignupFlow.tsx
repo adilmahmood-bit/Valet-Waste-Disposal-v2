@@ -2,10 +2,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { residential, enabledPlans, planPrice, isServiceZip, quoteRequiredFlags, money, promoOn, isPromoCode } from "@/config/residential";
+import { residential, enabledPlans, planPrice, isServiceZip, quoteRequiredFlags, money, type Plan } from "@/config/residential";
 import WaitlistForm from "./WaitlistForm";
 
-type Form = {
+type Property = {
   street: string;
   city: string;
   zip: string;
@@ -14,6 +14,9 @@ type Form = {
   accessFlags: string[];
   gateCode: string;
   accessNotes: string;
+};
+
+type Form = Property & {
   propertyType: string;
   plan: string;
   name: string;
@@ -25,6 +28,16 @@ type Form = {
   referralCode: string;
   termsAccepted: boolean;
 };
+
+const blankProperty: Property = { street: "", city: "", zip: "", trashDay: "", bins: 3, accessFlags: [], gateCode: "", accessNotes: "" };
+const MAX = residential.maxPropertiesPerSignup;
+
+const propertyOf = (f: Form): Property => ({
+  street: f.street, city: f.city, zip: f.zip, trashDay: f.trashDay, bins: f.bins, accessFlags: f.accessFlags, gateCode: f.accessFlags.includes("gate_code") ? f.gateCode : "", accessNotes: f.accessNotes,
+});
+const quoteOf = (p: Property) => quoteRequiredFlags(p.accessFlags).length > 0;
+// What the plan costs across these properties.
+const totalOf = (plan: Plan, props: Property[]) => Math.round(props.reduce((n, p) => n + planPrice(plan, p.bins), 0) * 100) / 100;
 
 const STEPS = ["Address", "Service", "Plan", "Contact", "Terms"];
 // Kept in this tab so a host can add another property without retyping their details.
@@ -45,7 +58,7 @@ const PASSWORD_MIN = 10;
 const input = "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base focus:border-res-teal focus:outline-none";
 const label = "block text-sm font-semibold mb-1.5";
 
-export default function SignupFlow(props: { zip?: string; plan?: string; source?: string; referralCode?: string; addAnother?: boolean }) {
+export default function SignupFlow(props: { zip?: string; plan?: string; source?: string; referralCode?: string; addAnother?: boolean; multi?: boolean }) {
   const router = useRouter();
   const plans = enabledPlans();
   const [step, setStep] = useState(0);
@@ -54,14 +67,8 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
   // Contact details restored for "add another property" only render on the Contact step,
   // so the server and first client render still match.
   const [f, setF] = useState<Form>(() => ({
-    street: "",
-    city: "",
+    ...blankProperty,
     zip: props.zip ?? "",
-    trashDay: "",
-    bins: 3,
-    accessFlags: [],
-    gateCode: "",
-    accessNotes: "",
     propertyType: "",
     plan: plans.some((p) => p.id === props.plan) ? props.plan! : plans[0].id,
     name: "",
@@ -74,14 +81,19 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
     termsAccepted: false,
     ...savedContact(props.addAnother),
   }));
+  // Properties already filled in; the one being edited is in `f`. All go through one checkout.
+  const [saved, setSaved] = useState<Property[]>([]);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
 
   const zipOk = /^\d{5}$/.test(f.zip);
   const outOfArea = zipOk && !isServiceZip(f.zip);
   const quoteFlags = quoteRequiredFlags(f.accessFlags);
-  const needsQuote = quoteFlags.length > 0;
+  const all = [...saved, propertyOf(f)];
+  const many = all.length > 1;
+  const ready = all.filter((p) => !quoteOf(p));
+  // Every property needs a custom price, so there's nothing to pay yet.
+  const needsQuote = ready.length === 0;
   const selectedPlan = plans.find((p) => p.id === f.plan)!;
-  const promoApplied = promoOn(selectedPlan) && isPromoCode(f.referralCode);
 
   const next = (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,6 +102,30 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
     window.scrollTo({ top: 0 });
   };
   const back = () => setStep((s) => Math.max(s - 1, 0));
+  const addProperty = () => {
+    setSaved(all);
+    setF((x) => ({ ...x, ...blankProperty }));
+    setStep(0);
+    window.scrollTo({ top: 0 });
+  };
+  // Makes property i the one being edited and goes to its address. Used by Edit.
+  const editProperty = (i: number) => {
+    setSaved(all.filter((_, n) => n !== i));
+    setF((x) => ({ ...x, ...all[i] }));
+    setStep(0);
+    window.scrollTo({ top: 0 });
+  };
+  const removeProperty = (i: number) => {
+    const rest = all.filter((_, n) => n !== i);
+    setSaved(rest.slice(0, -1));
+    setF((x) => ({ ...x, ...rest[rest.length - 1] }));
+  };
+  // Leaves a half-filled extra property and goes back to the list.
+  const dropCurrent = () => {
+    setF((x) => ({ ...x, ...saved[saved.length - 1] }));
+    setSaved(saved.slice(0, -1));
+    setStep(2);
+  };
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -98,7 +134,7 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
     const res = await fetch("/api/residential/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...f, termsVersion: residential.terms.version, pageUri: location.href }),
+      body: JSON.stringify({ ...f, properties: all, termsVersion: residential.terms.version, pageUri: location.href }),
     }).catch(() => null);
     const data = await res?.json().catch(() => null);
     if (!res?.ok) {
@@ -117,14 +153,28 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
       window.location.assign(data.checkoutUrl);
       return;
     }
-    const q = new URLSearchParams({ status: data.status, day: f.trashDay, name: f.name.split(" ")[0] });
+    const q = new URLSearchParams({ status: data.status, name: f.name.split(" ")[0] });
     if (data.startDate) q.set("start", data.startDate);
+    if (many) q.set("n", String(data.properties));
+    if (data.quotes && data.properties) q.set("quotes", String(data.quotes));
     router.push(`/residential/thanks?${q}`);
   }
 
   return (
     <div className="max-w-xl mx-auto px-4 py-10 md:py-14">
-      <h1 className="text-3xl font-bold">{props.addAnother ? "Add another property" : "Sign up"}</h1>
+      <h1 className="text-3xl font-bold">{props.addAnother ? "Add another property" : props.multi ? "Sign up your properties" : "Sign up"}</h1>
+      {step === 0 && !saved.length && (
+        <p className="mt-2 text-slate-600">
+          {props.multi ? "Start with your first property. You can add" : "More than one property? You can add"} up to {MAX} and pay with one checkout. For more than {MAX},{" "}
+          <a href={`sms:${residential.contact.phoneHref}`} className="font-semibold text-res-teal-dark underline underline-offset-4">text us</a>.
+        </p>
+      )}
+      {step < 2 && saved.length > 0 && (
+        <p className="mt-2 text-slate-600" role="status">
+          Property {all.length} of up to {MAX}.{" "}
+          <button type="button" onClick={dropCurrent} className="font-semibold text-res-teal-dark underline underline-offset-4">Discard this one</button>
+        </p>
+      )}
 
       <ol className="mt-6 flex gap-1.5" aria-label="Progress">
         {STEPS.map((s, i) => (
@@ -182,7 +232,7 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
             <select id="trashDay" required value={f.trashDay} onChange={(e) => set("trashDay", e.target.value)} className={input}>
               <option value="">Choose a day</option>
               {residential.serviceDays.map((d) => (
-                <option key={d} value={d}>{({ Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday" } as const)[d]}</option>
+                <option key={d} value={d}>{dayNames[d]}</option>
               ))}
             </select>
           </div>
@@ -230,7 +280,7 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
               ))}
             </select>
           </div>
-          {needsQuote && (
+          {quoteFlags.length > 0 && (
             <p className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm" role="status">
               Because of the {quoteFlags.map((q) => q.label.toLowerCase()).join(" and ")}, we&apos;ll text you a custom price before your service starts.
             </p>
@@ -241,7 +291,22 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
 
       {step === 2 && (
         <form onSubmit={next} className="mt-8 space-y-3">
-          <p className="text-slate-600">Prices for {f.bins} {f.bins === 1 ? "can" : "cans"}{needsQuote ? ". Your final price may differ after we look at access." : "."}</p>
+          <PropertyList all={all} onEdit={editProperty} onRemove={removeProperty} />
+          {all.length < MAX ? (
+            <button type="button" onClick={addProperty} className="w-full rounded-2xl border-2 border-dashed border-res-teal-dark px-4 py-3 font-semibold text-res-teal-dark hover:bg-res-mist">
+              + Add another property
+            </button>
+          ) : (
+            <p className="text-sm text-slate-600">
+              That&apos;s the most for one sign-up. For more properties, call or text us at{" "}
+              <a href={`tel:${residential.contact.phoneHref}`} className="font-semibold text-res-teal-dark whitespace-nowrap">{residential.contact.phone}</a>.
+            </p>
+          )}
+          <h2 className="pt-4 text-xl font-bold">Choose a plan{many ? " for all of them" : ""}</h2>
+          <p className="text-slate-600">
+            {many ? `Prices are the total for ${needsQuote ? all.length : ready.length} ${(needsQuote ? all : ready).length === 1 ? "property" : "properties"}` : `Prices for ${f.bins} ${f.bins === 1 ? "can" : "cans"}`}
+            {needsQuote ? ". Your final price may differ after we look at access." : ready.length < all.length ? ". We'll text you a custom price for the rest." : "."}
+          </p>
           {plans.map((p) => (
             <label key={p.id} className="flex items-start gap-3 rounded-2xl border-2 border-slate-200 p-4 cursor-pointer has-[:checked]:border-res-teal has-[:checked]:bg-res-mist">
               <input type="radio" name="plan" className="mt-1 h-5 w-5 accent-[#137F8C]" checked={f.plan === p.id} onChange={() => set("plan", p.id)} />
@@ -254,14 +319,10 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
                     )}
                   </span>
                   <span className="whitespace-nowrap text-right">
-                    {promoOn(p) && <s className="block text-sm font-medium text-slate-400">{money(planPrice(p, f.bins))}</s>}
-                    {money(planPrice(p, f.bins, promoOn(p) ? residential.promo.code : null))}{p.billing === "monthly" ? "/mo" : ""}
+                    {money(totalOf(p, needsQuote ? all : ready))}{p.billing === "monthly" ? "/mo" : ""}
                   </span>
                 </span>
                 <span className="block text-sm text-slate-600 mt-1">{p.blurb}</span>
-                {promoOn(p) && (
-                  <span className="block text-sm font-medium text-[#9A4519] mt-1">With code {residential.promo.label} for our first {residential.promo.limit} customers. Enter it on the next step.</span>
-                )}
               </span>
             </label>
           ))}
@@ -325,9 +386,8 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
             </select>
           </div>
           <div>
-            <label htmlFor="ref" className={label}>Promo code <span className="font-normal text-slate-500">(optional)</span></label>
+            <label htmlFor="ref" className={label}>Referral code <span className="font-normal text-slate-500">(optional)</span></label>
             <input id="ref" autoComplete="off" value={f.referralCode} onChange={(e) => set("referralCode", e.target.value)} className={input} />
-            {promoApplied && <p className="mt-1 text-sm font-medium text-res-teal-dark">Code applied: {money(residential.promo.monthlyOff)} off per month.</p>}
           </div>
           <StepButtons onBack={back} />
         </form>
@@ -337,13 +397,14 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
         <form onSubmit={submit} className="mt-8 space-y-5">
           <div className="rounded-2xl bg-res-mist p-5 text-sm space-y-1.5">
             <p className="font-semibold text-base">Your service</p>
-            <p>{f.street}, {f.city} {f.zip}</p>
-            <p>
-              {selectedPlan.name}, {f.bins} {f.bins === 1 ? "can" : "cans"}: {money(planPrice(selectedPlan, f.bins, f.referralCode))}{selectedPlan.billing === "monthly" ? " per month" : ""}
-              {promoApplied && ` (code ${residential.promo.label}, ${money(residential.promo.monthlyOff)} off)`}
-              {needsQuote ? " (custom quote to follow)" : ""}
+            {all.map((p, i) => (
+              <p key={i}>
+                {p.street}, {p.city} {p.zip}. {dayNames[p.trashDay]}, {p.bins} {p.bins === 1 ? "can" : "cans"}: {quoteOf(p) ? "custom price to follow" : money(planPrice(selectedPlan, p.bins))}
+              </p>
+            ))}
+            <p className="pt-1 font-semibold">
+              {selectedPlan.name}: {needsQuote ? "custom price to follow" : `${money(totalOf(selectedPlan, ready))}${selectedPlan.billing === "monthly" ? " per month" : ""}${many ? ` for ${ready.length} ${ready.length === 1 ? "property" : "properties"}` : ""}`}
             </p>
-            <p>Trash day: {f.trashDay}</p>
           </div>
           <div className="text-sm text-slate-700 space-y-1.5">
             <p className="font-semibold text-base text-res-navy">The short version of the terms</p>
@@ -380,6 +441,34 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
           </div>
         </form>
       )}
+    </div>
+  );
+}
+
+const dayNames: Record<string, string> = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday" };
+
+function PropertyList({ all, onEdit, onRemove }: { all: Property[]; onEdit: (i: number) => void; onRemove: (i: number) => void }) {
+  const link = "font-semibold text-res-teal-dark underline underline-offset-4";
+  return (
+    <div>
+      <h2 className="text-xl font-bold">{all.length === 1 ? "Your property" : `Your ${all.length} properties`}</h2>
+      <ul className="mt-2 divide-y divide-slate-200 rounded-2xl border border-slate-200">
+        {all.map((p, i) => (
+          <li key={i} className="flex items-start justify-between gap-3 px-4 py-3">
+            <div>
+              <p className="font-semibold">{p.street}</p>
+              <p className="text-sm text-slate-600">
+                {p.city} {p.zip} · {dayNames[p.trashDay]} · {p.bins} {p.bins === 1 ? "can" : "cans"}
+              </p>
+              {quoteOf(p) && <p className="text-sm font-medium text-[#9A4519]">Custom price: we&apos;ll text you</p>}
+            </div>
+            <div className="flex shrink-0 gap-3 text-sm">
+              <button type="button" onClick={() => onEdit(i)} className={link} aria-label={`Edit ${p.street}`}>Edit</button>
+              {all.length > 1 && <button type="button" onClick={() => onRemove(i)} className={link} aria-label={`Remove ${p.street}`}>Remove</button>}
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

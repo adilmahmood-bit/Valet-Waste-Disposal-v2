@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { IconCalendarOff, IconUsers, IconHomePlus, IconMapPinCheck, IconDeviceMobile } from "@tabler/icons-react";
-import { residential, planById, advertisedPrice, money, promoOn } from "@/config/residential";
+import { residential, planById, money } from "@/config/residential";
 import ZipCheck from "@/components/residential/ZipCheck";
 import Reviews from "@/components/residential/Reviews";
+import PhotoProof from "@/components/residential/PhotoProof";
+import StickyCta from "@/components/residential/StickyCta";
 import { cityPages } from "@/components/residential/cities";
 import JsonLd from "@/components/JsonLd";
 import { SITE, businessRef, residentialBusiness, offers, faqPage, breadcrumbs } from "@/components/residential/schema";
@@ -17,7 +19,7 @@ export const metadata: Metadata = {
   title: { absolute: "Airbnb & Vrbo Trash Service in San Diego | Doorstep Disposal" },
   description:
     "Airbnb and Vrbo trash service in San Diego. Bins to the curb before trash day and back after, with a photo each visit. " +
-    `From ${money(advertisedPrice(weeklyPlan))}/month${promoOn(weeklyPlan) ? ` with code ${residential.promo.label}` : ""}.`,
+    `From ${money(weeklyPlan.basePrice)}/month.`,
   alternates: { canonical: "/hosts" },
   openGraph: {
     siteName: "Doorstep Disposal",
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 const steps = [
-  { title: "Sign up each property", text: "Tell us the address, trash day, where the cans are kept and any gate code. Add more properties after the first." },
+  { title: "Sign up each property", text: "Tell us the address, trash day, where the cans are kept and any gate code. Add up to 4 properties and pay once." },
   { title: "Cans out the evening before", text: "We roll the trash, recycling and green waste cans to the curb the evening before pickup, whoever is staying." },
   { title: "Cans back after pickup", text: "After the truck comes, the cans go back to their spot. You get a GPS-logged photo of each step." },
 ];
@@ -37,7 +39,7 @@ const points = [
   { icon: IconCalendarOff, title: "Trash day covered", text: "Guests don't know your trash day. We do. Your trash cans go out the evening before pickup and come back after." },
   { icon: IconUsers, title: "Guest-ready curb", text: "No cans left at the street for days. Your property looks cared for when the next guest pulls up." },
   { icon: IconMapPinCheck, title: "GPS and photo verified", text: "Every visit is logged by GPS, with a photo when your trash cans go out and when they're back. You know it got done." },
-  { icon: IconHomePlus, title: "More than one property", text: "Sign up your first property, then add the rest from the confirmation page. Each property keeps its own trash day and notes." },
+  { icon: IconHomePlus, title: "More than one property", text: "Add up to 4 properties in one sign-up, with one checkout. Each property keeps its own trash day and notes." },
 ];
 
 type Plan = NonNullable<ReturnType<typeof planById>>;
@@ -46,7 +48,6 @@ type Plan = NonNullable<ReturnType<typeof planById>>;
 // `a` is the plain text (structured data); `node`, when set, is what the page shows instead.
 function hostFaqs(weekly: Plan, annual: Plan): { q: string; a: string; node?: React.ReactNode }[] {
   const multi = "If you have multiple properties, let us know the location and quantity and we can discuss a customized proposal.";
-  const was = (p: Plan) => <s className="text-slate-400">{money(p.basePrice)}</s>;
   return [
     {
       // Worded the way hosts ask Google and AI assistants.
@@ -59,11 +60,11 @@ function hostFaqs(weekly: Plan, annual: Plan): { q: string; a: string; node?: Re
     },
     {
       q: "How much does it cost for a short-term rental?",
-      a: `The same as a homeowner: from ${money(advertisedPrice(weekly))} a month (regularly ${money(weekly.basePrice)}) per property for up to ${weekly.includedBins} cans on a month-to-month plan, and ${money(advertisedPrice(annual))} (regularly ${money(annual.basePrice)}) on an annual agreement, with promo code ${residential.promo.label}. ${multi}`,
+      a: `The same as a homeowner: from ${money(weekly.basePrice)} a month per property for up to ${weekly.includedBins} cans on a month-to-month plan, and ${money(annual.basePrice)} on an annual agreement. ${multi}`,
       node: (
         <>
-          The same as a homeowner: from {was(weekly)} {money(advertisedPrice(weekly))} a month per property for up to {weekly.includedBins} cans on a month-to-month plan and{" "}
-          {was(annual)} {money(advertisedPrice(annual))} on an annual agreement with promo code {residential.promo.label}.*
+          The same as a homeowner: from {money(weekly.basePrice)} a month per property for up to {weekly.includedBins} cans on a month-to-month plan and{" "}
+          {money(annual.basePrice)} on an annual agreement.*
           <span className="mt-3 block">* {residential.multiPropertyDiscount.note} {multi}</span>
         </>
       ),
@@ -74,7 +75,7 @@ function hostFaqs(weekly: Plan, annual: Plan): { q: string; a: string; node?: Re
     },
     {
       q: "Can I add more than one rental property?",
-      a: "Yes. Sign up your first property, then add the rest from the confirmation page. Each property keeps its own trash day and notes. Managing a larger portfolio? Call or text us.",
+      a: "Yes. Add up to 4 properties in one sign-up and pay once. Each property keeps its own trash day and notes. Managing a larger portfolio? Call or text us.",
     },
     {
       q: "What if my rental has a gate code?",
@@ -123,7 +124,7 @@ export default function HostsPage() {
             <span className="block mt-2 md:mt-3 text-[2rem] md:text-5xl font-bold leading-[1.15]">Trash day, handled between guests.</span>
           </h1>
           <p className="mt-3 md:mt-4 md:text-lg text-white/85 max-w-2xl">
-            Weekly trash bin valet for your short-term rental, whether it&apos;s listed on Airbnb, Vrbo or booked direct. Same price as a homeowner: from <s className="opacity-60">{money(weekly.basePrice)}</s> {money(advertisedPrice(weekly))}* a month per property for up to {weekly.includedBins} cans with code {residential.promo.label}.
+            Weekly trash bin valet for your short-term rental, whether it&apos;s listed on Airbnb, Vrbo or booked direct. Same price as a homeowner: from {money(weekly.basePrice)}* a month per property for up to {weekly.includedBins} cans.
           </p>
           <p className="mt-2 text-sm text-white/75">
             * {residential.multiPropertyDiscount.note} Call or text{" "}
@@ -140,6 +141,8 @@ export default function HostsPage() {
           </Link>
         </div>
       </section>
+
+      <PhotoProof />
 
       <section className="py-10 md:py-20">
         <div className="max-w-6xl mx-auto px-4 grid md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
@@ -203,15 +206,22 @@ export default function HostsPage() {
           </ul>
           <h2 className="text-2xl font-bold">Managing several properties?</h2>
           <p className="mt-3 text-slate-700">
-            {residential.multiPropertyDiscount.note} Call or text us at{" "}
+            Sign up as many as {residential.maxPropertiesPerSignup} at once and pay with one checkout. {residential.multiPropertyDiscount.note} Call or text us at{" "}
             <a href={`tel:${residential.contact.phoneHref}`} className="font-semibold text-res-teal-dark whitespace-nowrap">{residential.contact.phone}</a>{" "}
             to talk about your portfolio.
           </p>
-          <Link href="/residential/pricing" className="mt-6 inline-block rounded-full border-2 border-res-navy px-6 py-3 font-semibold hover:bg-res-navy hover:text-white">
-            See pricing
-          </Link>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link href="/residential/signup/full?multi=1" className="rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-6 py-3 font-semibold text-white hover:border-res-navy hover:bg-res-navy">
+              Sign up my properties
+            </Link>
+            <Link href="/residential/pricing" className="rounded-full border-2 border-res-navy px-6 py-3 font-semibold hover:bg-res-navy hover:text-white">
+              See pricing
+            </Link>
+          </div>
         </div>
       </section>
+
+      <StickyCta />
     </>
   );
 }

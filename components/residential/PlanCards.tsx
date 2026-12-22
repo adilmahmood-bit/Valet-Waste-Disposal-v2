@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { IconCheck, IconTag } from "@tabler/icons-react";
-import { enabledPlans, advertisedPrice, money, promoLine, promoOn } from "@/config/residential";
+import { IconCheck, IconMessage } from "@tabler/icons-react";
+import { enabledPlans, money } from "@/config/residential";
 
 // asterisk: mark monthly prices with * for the multi-property discount footnote (pricing page).
 export default function PlanCards({ asterisk = false }: { asterisk?: boolean }) {
@@ -9,7 +9,6 @@ export default function PlanCards({ asterisk = false }: { asterisk?: boolean }) 
     <div className={`grid gap-5 ${plans.length > 2 ? "md:grid-cols-3 max-w-5xl" : "md:grid-cols-2 max-w-4xl"} mx-auto`}>
       {plans.map((p) => {
         const badge = p.mostPopular ? "Most popular" : p.badge;
-        const promo = promoOn(p);
         return (
           <div
             key={p.id}
@@ -21,16 +20,9 @@ export default function PlanCards({ asterisk = false }: { asterisk?: boolean }) 
             <h3 className="text-lg font-semibold">{p.name}</h3>
             <p className="mt-1 text-sm text-slate-600">{p.blurb}</p>
             <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
-              {promo && <s className="text-xl font-semibold text-slate-400">{money(p.basePrice)}</s>}
-              <span className={`text-5xl font-bold ${p.mostPopular ? "text-res-teal-dark" : "text-[#9A4519]"}`}>{money(advertisedPrice(p))}{asterisk && p.billing === "monthly" && <sup className="text-2xl">*</sup>}</span>
+              <span className={`text-5xl font-bold ${p.mostPopular ? "text-res-teal-dark" : "text-[#9A4519]"}`}>{money(p.basePrice)}{asterisk && p.billing === "monthly" && <sup className="text-2xl">*</sup>}</span>
               <span className="text-slate-600">{p.billing === "monthly" ? "/ month" : "one time"}</span>
             </p>
-            {promo && (
-              <p className="mt-2 flex gap-1.5 rounded-lg bg-[#FDF1EA] px-3 py-2 text-sm font-medium text-[#9A4519]">
-                <IconTag size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                {promoLine(p)}
-              </p>
-            )}
             <p className="mt-2 text-sm text-slate-600">
               Up to {p.includedBins} cans. Extra cans {money(p.extraBinPrice)} each{p.billing === "monthly" ? " per month" : ""}.
             </p>
@@ -41,6 +33,10 @@ export default function PlanCards({ asterisk = false }: { asterisk?: boolean }) 
                   {i}
                 </li>
               ))}
+              <li className="flex gap-2 text-slate-600">
+                <IconMessage size={18} className="text-[#9A4519] shrink-0" aria-hidden="true" />
+                Steep driveway, stairs or a long walk to the curb? We&apos;ll text you a custom price first.
+              </li>
             </ul>
             <Link
               href={`/residential/service-area?plan=${p.id}`}

@@ -8,7 +8,7 @@ import { residential } from "@/config/residential";
 // 22575) and in the style of the CCPA, which doesn't currently apply to us (see 1798.140(d)).
 // Update UPDATED and the text whenever what we collect, the tools we use, or who we share with
 // changes, and review it at least once a year.
-const UPDATED = "November 23, 2026";
+const UPDATED = "December 22, 2026";
 
 export const metadata: Metadata = {
   title: { absolute: "Privacy Notice | Doorstep Disposal" },
@@ -44,6 +44,7 @@ export default function PrivacyPage() {
           <li>Service details: your plan, number of carts, trash day, property type, where your carts are kept, and access notes (such as a steep driveway, stairs or pets)</li>
           <li>Gate or access codes, if you choose to give them</li>
           <li>How you heard about us, and any promo or referral code</li>
+          <li>If you ask for trash holiday alerts: your email, the city and trash day of each property, and a record of what you agreed to and when</li>
           <li>For property managers and businesses: your company, role and property details</li>
         </ul>
         <p className={p}><strong>Information created when we provide service:</strong></p>
@@ -67,6 +68,7 @@ export default function PrivacyPage() {
         <ul className={ul}>
           <li>To provide our service: scheduling, getting to your carts, and taking them to the curb and back</li>
           <li>To contact you about your service, billing, schedule changes and questions you ask us</li>
+          <li>To send you trash holiday alerts by email, if you ask for them</li>
           <li>To keep records of your service and of your agreement to our terms</li>
           <li>To understand how people find and use our website, and to improve it</li>
           <li>To protect our customers, staff and business, and to meet legal requirements</li>
@@ -129,7 +131,7 @@ export default function PrivacyPage() {
           <li>Tell you what personal information we have about you and give you a copy</li>
           <li>Correct information that&apos;s wrong</li>
           <li>Delete your information, except what we need to keep to provide service you&apos;ve asked for or to meet legal requirements</li>
-          <li>Stop sending you marketing messages (you can also use the unsubscribe link in any marketing email)</li>
+          <li>Stop sending you marketing messages (you can also use the unsubscribe link in any marketing or alert email)</li>
         </ul>
         <p className={p}>
           Email {email} or call or text us at{" "}

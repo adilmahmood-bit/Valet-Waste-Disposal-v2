@@ -8,10 +8,12 @@ import TrackEvent from "@/components/TrackEvent";
 export const metadata: Metadata = { title: "Thank you", robots: { index: false } };
 
 export default async function ThanksPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const { status, start, name, paid } = await searchParams;
+  const { status, start, name, paid, n, quotes } = await searchParams;
   const { contact, payments } = residential;
   const quote = status === "quote_needed";
   const unpaid = status === "unpaid";
+  const count = Number(n) > 1 ? Math.min(Number(n), 20) : 1;
+  const quoteCount = Number(quotes) > 0 ? Math.min(Number(quotes), 20) : 0;
   const validStart = start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? start : null;
 
   return (
@@ -34,10 +36,10 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
         </div>
       ) : (
         <div className="mt-6 space-y-4">
-          <p className="text-lg text-slate-700">You&apos;re signed up.</p>
+          <p className="text-lg text-slate-700">{count > 1 ? `Your ${count} properties are signed up.` : "You're signed up."}</p>
           {validStart && (
             <div className="rounded-2xl bg-res-mist p-5">
-              <p className="text-sm font-semibold uppercase tracking-wide text-res-teal-dark">Your first service</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-res-teal-dark">{count > 1 ? "Your earliest first service" : "Your first service"}</p>
               <p className="mt-2 text-lg">
                 Cans out: <strong>evening of {formatLong(addDays(validStart, -1))}</strong>
               </p>
@@ -45,6 +47,11 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
                 Pickup and cans back: <strong>{formatLong(validStart)}</strong>
               </p>
             </div>
+          )}
+          {quoteCount > 0 && (
+            <p className="text-slate-700">
+              {quoteCount === 1 ? "One property needs" : `${quoteCount} properties need`} a custom price because of access. We&apos;ll text you a price, and service there starts once you approve it.
+            </p>
           )}
           {!payments.enabled && (
             <p className="text-slate-700">We&apos;ll text you to set up billing before your first visit.</p>

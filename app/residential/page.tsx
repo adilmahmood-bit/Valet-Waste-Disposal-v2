@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { IconCamera, IconHome, IconPlaneDeparture, IconHeartHandshake, IconBuildingCottage, IconPhone, IconMessage, IconCheck, IconUser } from "@tabler/icons-react";
-import { residential, planById, advertisedPrice, money, promoLine, promoOn } from "@/config/residential";
+import { IconHome, IconPlaneDeparture, IconHeartHandshake, IconBuildingCottage, IconPhone, IconMessage, IconCheck, IconUser } from "@tabler/icons-react";
+import { residential, planById, money } from "@/config/residential";
 import { SITE, residentialBusiness, businessRef, areaServed, offers, faqPage } from "@/components/residential/schema";
 import JsonLd from "@/components/JsonLd";
 import StickyCta from "@/components/residential/StickyCta";
@@ -11,6 +11,7 @@ import ZipCheck from "@/components/residential/ZipCheck";
 import PlanCards from "@/components/residential/PlanCards";
 import Reviews from "@/components/residential/Reviews";
 import OurWork from "@/components/residential/OurWork";
+import PhotoProof from "@/components/residential/PhotoProof";
 import { faqs } from "@/components/residential/faq";
 
 // Step colors match the "Nightly Routine" steps on the multifamily home page.
@@ -41,7 +42,7 @@ export const metadata: Metadata = {
   title: { absolute: "Trash Valet San Diego: Trash Can & Bin Valet | Doorstep Disposal" },
   description:
     "Weekly trash valet in San Diego and North County. We roll your trash, recycling and green waste bins to the curb and back. " +
-    `From ${money(advertisedPrice(weeklyPlan))}/month${promoOn(weeklyPlan) ? ` with code ${residential.promo.label}` : ""}.`,
+    `From ${money(weeklyPlan.basePrice)}/month.`,
   alternates: { canonical: "/" },
 };
 
@@ -103,8 +104,7 @@ export default function ResidentialHome() {
                 <ZipCheck dark />
               </div>
               <p className="mt-3 text-sm text-white/75">
-                From <s className="text-white/60">{money(weekly.basePrice)}</s>{" "}
-                <span className="font-semibold text-white">{money(advertisedPrice(weekly))}/month</span> for up to {weekly.includedBins} cans with code {residential.promo.label}.
+                From <span className="font-semibold text-white">{money(weekly.basePrice)}/month</span> for up to {weekly.includedBins} cans.
               </p>
               <Link
                 href="/residential/pricing"
@@ -127,12 +127,10 @@ export default function ResidentialHome() {
           <div className="hidden md:block rounded-3xl bg-res-navy/80 border border-white/10 p-8">
             <p className="text-sm text-white/70">{weekly.name}</p>
             <p className="mt-1 flex items-baseline gap-2">
-              <s className="text-2xl font-semibold text-white/50">{money(weekly.basePrice)}</s>
-              <span className="text-5xl font-bold">{money(advertisedPrice(weekly))}</span>
+              <span className="text-5xl font-bold">{money(weekly.basePrice)}</span>
               <span className="text-xl font-medium text-white/70">/ month</span>
             </p>
             <p className="mt-2 text-white/80">Up to {weekly.includedBins} cans. Month-to-month.</p>
-            <p className="mt-3 rounded-lg bg-[#C9622B]/90 px-3 py-2 text-sm font-semibold">{promoLine(weekly)}</p>
             <ul className="mt-6 space-y-3 text-white/90">
               {trust.map((t) => (
                 <li key={t} className="flex items-center gap-2">
@@ -152,6 +150,8 @@ export default function ResidentialHome() {
           </div>
         </div>
       </section>
+
+      <PhotoProof />
 
       <section id="how-it-works" className={`scroll-mt-20 ${section}`}>
         <div className="max-w-6xl mx-auto px-4">
@@ -178,10 +178,6 @@ export default function ResidentialHome() {
               </li>
             ))}
           </ol>
-          <p className="mt-8 md:mt-12 mx-auto w-fit flex items-center gap-3 rounded-2xl md:rounded-full bg-[#A7E1E8] px-5 md:px-6 py-3 text-[16.8px] md:text-[19.2px] text-res-navy shadow-sm">
-            <IconCamera size={24} className="shrink-0 text-res-teal-dark" aria-hidden="true" />
-            <span><span className="font-semibold">Photo proof on every visit.</span> We snap a photo when your trash cans go out and when they&apos;re back.</span>
-          </p>
         </div>
       </section>
 
@@ -226,7 +222,6 @@ export default function ResidentialHome() {
             <PlanCards />
           </div>
           <p className="mt-5 text-center text-sm text-slate-600 max-w-md mx-auto">
-            Steep driveway, stairs, or a long walk to the curb? We&apos;ll text you a custom price.{" "}
             <Link href="/residential/pricing" className="font-semibold text-res-teal-dark underline underline-offset-4 whitespace-nowrap">Full pricing</Link>
           </p>
         </div>
