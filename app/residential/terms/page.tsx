@@ -50,7 +50,7 @@ export default function TermsPage() {
         <section>
           <h2>5. Billing</h2>
           <p className="mt-2">
-            Month-to-month plans renew automatically each month until cancelled. The Annual Agreement is a 12-month term, billed monthly. One-time visits are billed once.
+            Month-to-month plans renew automatically each month until cancelled. The Annual Agreement is a 12-month term, billed monthly.
             We review each property before service starts. If you save a card at sign-up, we charge it only after we approve your property.
             Prices are as shown at sign-up for your number of cans.
           </p>

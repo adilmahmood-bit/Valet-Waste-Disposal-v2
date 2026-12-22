@@ -128,7 +128,7 @@ export const residential = {
       includedBins: 3,
       extraBinPrice: 5,
       billing: "one_time",
-      enabled: true,
+      enabled: false, // Taken off the site by Adil 2026-12-22. Kept so old sign-ups still show their plan.
     },
   ] as Plan[],
 
@@ -204,7 +204,7 @@ export const residential = {
 
   terms: {
     // Draft label and notice removed by Adil 2026-12-22. Change this whenever the terms text changes.
-    version: "2026-12-22",
+    version: "2026-12-22.2",
   },
 
   // Card checkout through Stripe at sign-up. On only where NEXT_PUBLIC_RES_PAYMENTS=on (set in

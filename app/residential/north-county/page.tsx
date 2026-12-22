@@ -40,7 +40,6 @@ const shared = (q: string) => faqs.find((f) => f.q === q);
 
 function northCountyFaqs(): Faq[] {
   const weekly = planById("weekly")!;
-  const oneTime = planById("one_time")!;
   const price = `${money(weekly.basePrice)} a month for up to ${weekly.includedBins} cans`;
   return [
     {
@@ -49,7 +48,7 @@ function northCountyFaqs(): Faq[] {
     },
     {
       q: "How much does it cost in North County?",
-      a: `The same as everywhere we serve: ${price}. Extra cans are ${money(weekly.extraBinPrice)} each per month. A one-time round trip is ${money(oneTime.basePrice)}.`,
+      a: `The same as everywhere we serve: ${price}. Extra cans are ${money(weekly.extraBinPrice)} each per month.`,
     },
     {
       q: "How do I know if you serve my street?",
