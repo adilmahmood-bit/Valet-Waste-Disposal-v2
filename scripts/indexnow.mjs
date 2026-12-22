@@ -1,4 +1,5 @@
 // Tells Bing (and other IndexNow search engines) which pages to recrawl, for both websites.
+// The site already sends changed pages by itself (lib/indexnow.ts); this resends every page.
 // Run after a deploy is live:  npm run indexnow   (in PowerShell: npm.cmd run indexnow)
 // It reads each live sitemap, so it always submits the current page list. IndexNow takes one host
 // per request, so each domain is sent separately. The key file is public/<KEY>.txt, served on both

@@ -7,7 +7,7 @@ import { SITE, residentialBusiness, offers, breadcrumbs } from "@/components/res
 
 export const metadata: Metadata = {
   title: "Trash Can Valet Pricing",
-  description: `Trash-to-curb service from ${money(planById("annual")!.basePrice)}/month. Month-to-month or annual, or a one-time round trip for ${money(planById("one_time")!.basePrice)}. San Diego and North County.`,
+  description: `Trash-to-curb service from ${money(planById("annual")!.basePrice)}/month. Month-to-month or a 12-month agreement. San Diego and North County.`,
   alternates: { canonical: "/residential/pricing" },
 };
 
@@ -33,7 +33,7 @@ export default function PricingPage() {
         }}
       />
       <h1 className="text-4xl font-bold text-center">Trash can valet pricing in San Diego</h1>
-      <p className="mt-3 text-center text-slate-600 max-w-xl mx-auto">Weekly service month-to-month or with an annual agreement, or a single visit.</p>
+      <p className="mt-3 text-center text-slate-600 max-w-xl mx-auto">Weekly service month-to-month or with an annual agreement.</p>
 
       <div className="mt-12">
         {/* The plan names are h3s; this keeps headings in order (h1, h2, h3) for screen readers and search. */}

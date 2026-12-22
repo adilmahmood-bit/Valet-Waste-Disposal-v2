@@ -1,10 +1,12 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { submitChangedPages } from "@/lib/indexnow";
 import { dueAlerts, sendDueAlerts } from "@/lib/residential/holiday-alerts";
 
 // Called every morning (Supabase pg_cron + pg_net). Emails people whose own pickup moves
 // for a holiday in the next few days. Needs
 // "Authorization: Bearer <CRON_SECRET>". Safe to retry: nobody is alerted twice for a holiday.
+// It also tells Bing about changed pages (lib/indexnow.ts), as the site's once-a-day job.
 // ?dry=1 lists who is due without sending anything.
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,7 @@ export async function POST(req: Request) {
     if (new URL(req.url).searchParams.get("dry") === "1") {
       return NextResponse.json({ due: (await dueAlerts()).map((items) => items.map((d) => ({ city: d.row.city, day: d.row.trash_day, holiday: d.move.date, message: d.message }))) });
     }
+    after(submitChangedPages);
     const sent = await sendDueAlerts();
     console.log(`[cron:holiday-alerts] emails=${sent.emails}`);
     return NextResponse.json(sent);

@@ -4,7 +4,6 @@ import { northCountyNames } from "./northCounty";
 const { contact, policies } = residential;
 const weekly = planById("weekly")!;
 const annual = planById("annual")!;
-const oneTime = planById("one_time")!;
 const askUs = `We're finalizing this. Call or text us at ${contact.phone} for details.`;
 const fromPrice = `From ${money(weekly.basePrice)} a month for up to ${weekly.includedBins} cans.`;
 
@@ -30,7 +29,7 @@ export const faqs: Faq[] = [
   },
   {
     q: "How much does a trash can valet service cost?",
-    a: `Weekly service is ${money(weekly.basePrice)} a month month-to-month, or ${money(annual.basePrice)} a month with a 12-month agreement, for up to ${weekly.includedBins} cans. Extra cans are ${money(weekly.extraBinPrice)} each per month. A one-time round trip is ${money(oneTime.basePrice)}.`,
+    a: `Weekly service is ${money(weekly.basePrice)} a month month-to-month, or ${money(annual.basePrice)} a month with a 12-month agreement, for up to ${weekly.includedBins} cans. Extra cans are ${money(weekly.extraBinPrice)} each per month.`,
   },
   {
     q: "Is this the same as a bin valet or trash valet service?",
