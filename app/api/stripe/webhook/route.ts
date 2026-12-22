@@ -184,6 +184,36 @@ async function subscriptionChanged(sub: Stripe.Subscription) {
   }
 }
 
+// A customer pressed cancel (or took it back) on Stripe's billing page. The plan runs to the end of
+// the paid month, so this tells Adil now; subscriptionChanged emails again when it actually ends.
+// Stripe marks it with cancel_at_period_end or cancel_at, depending on the subscription.
+async function cancelScheduleChanged(sub: Stripe.Subscription, before: Partial<Stripe.Subscription> | undefined) {
+  if (!before || !("cancel_at_period_end" in before || "cancel_at" in before) || sub.status === "canceled") return;
+  const wasSet = !!(before.cancel_at_period_end ?? false) || !!(before.cancel_at ?? false);
+  const isSet = sub.cancel_at_period_end || !!sub.cancel_at;
+  if (wasSet === isSet) return;
+  const rows = await subRowsFor(sub.id);
+  if (!rows.length) return;
+  const props = await Promise.all(rows.map((r) => addressAndCustomer(r.address_id)));
+  const { customer } = props[0];
+  const list = props.map((a) => `${a.street}, ${a.city} ${a.zip}`).join("\n");
+  const link = dashboard(`subscriptions/${sub.id}`);
+  if (!isSet) {
+    await sendEmail(residential.notifyEmail, `Staying after all: ${customer.name}`, `${customer.name}'s plan is no longer set to cancel. It keeps renewing.\n\n${list}\n\nStripe: ${link}`, customer.email);
+    return;
+  }
+  const end = sub.cancel_at ?? sub.items.data[0]?.current_period_end;
+  const ends = end ? formatLong(new Date(end * 1000).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" })) : "the end of the paid month";
+  const annual = rows.some((r) => r.plan === "annual");
+  const { feedback, comment } = sub.cancellation_details ?? {};
+  await sendEmail(
+    residential.notifyEmail,
+    `Cancelling${annual ? " (annual plan)" : ""}: ${customer.name}`,
+    `${customer.name} set their ${planById(rows[0].plan)?.name ?? rows[0].plan} to cancel. It ends ${ends}. Until then ${rows.length === 1 ? "the property stays" : "the properties stay"} on the route.\n\n${list}\n\n${feedback ? `Reason: ${feedback.replace(/_/g, " ")}\n` : ""}${comment ? `Comment: ${comment}\n` : ""}Email: ${customer.email}\nStripe: ${link}`,
+    customer.email,
+  );
+}
+
 const invoiceSubscriptionId = (inv: Stripe.Invoice) => {
   const s = inv.parent?.subscription_details?.subscription;
   return typeof s === "string" ? s : s?.id ?? null;
@@ -214,6 +244,8 @@ async function handle(event: Stripe.Event) {
         ? moneyAlert("Client bank payment failed", "A client's bank payment for this month failed. Their autopay is set up, but this month's charge didn't go through; check the bank account with them.", `checkout/sessions/${event.data.object.id}`)
         : moneyAlert("Sign-up payment failed", "A bank payment from Checkout failed, so the sign-up is still unpaid.", `checkout/sessions/${event.data.object.id}`);
     case "customer.subscription.updated":
+      await subscriptionChanged(event.data.object);
+      return cancelScheduleChanged(event.data.object, event.data.previous_attributes);
     case "customer.subscription.deleted":
       return subscriptionChanged(event.data.object);
     case "invoice.paid": {
