@@ -29,12 +29,12 @@ export type Post = {
 export const posts: Post[] = [
   {
     slug: "airbnb-vrbo-trash-day-san-diego",
-    title: "How Airbnb and Vrbo Hosts in San Diego Handle Trash Day (2026 Guide)",
-    seoTitle: "Airbnb & Vrbo Trash Day in San Diego: Host Guide 2026",
+    title: "How Airbnb and Vrbo Hosts in San Diego Handle Trash Day (2027 Guide)",
+    seoTitle: "Airbnb & Vrbo Trash Day in San Diego: Host Guide 2027",
     description:
       "Who rolls the cans out at a San Diego vacation rental: Airbnb and Vrbo rules, city STR trash requirements, and the four ways hosts cover trash day.",
     published: "2026-12-05",
-    updated: "2026-12-05",
+    updated: "2026-12-22",
     image: {
       src: "/residential-hero-bins.jpg",
       alt: "Blue recycling, gray trash and green organics carts lined up at the curb",

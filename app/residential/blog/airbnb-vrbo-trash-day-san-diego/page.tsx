@@ -69,6 +69,7 @@ export default function Page() {
               <p className="font-bold text-ink">Key points</p>
               <ul>
                 <li>Airbnb: for bookings from November 20, 2026, hosts generally can&apos;t ask guests to take trash offsite.</li>
+                <li>Asking can be enough to cause trouble: one San Diego host told us they got a warning for asking, not requiring, guests to take out the trash.</li>
                 <li>Vrbo: asking guests to remove trash from the home is allowed, but it has to be listed before booking, and it doesn&apos;t get carts to the curb on trash day.</li>
                 <li>City of San Diego hosts must give guests a Good Neighbor notice that covers trash, and carts go back in by 6 p.m. on pickup day.</li>
                 <li>Trash day comes every week, booked or empty, so someone local has to own it.</li>
@@ -99,6 +100,12 @@ export default function Page() {
               examples. House rules also have to be on the listing when the guest books, so you can&apos;t add a trash
               rule later by message or sign.{" "}
               <Link href="/blog/airbnb-checkout-rules-trash">More on Airbnb&apos;s new checkout rules</Link>.
+            </p>
+
+            <p>
+              Even a polite request can be a problem. We spoke with a San Diego host who was given a warning just for
+              asking if guests could take out the trash. It wasn&apos;t a requirement, only a question. That&apos;s one
+              host&apos;s experience, but the safest move is to leave trash day out of your guest messages altogether.
             </p>
 
             <h2>What Vrbo allows</h2>

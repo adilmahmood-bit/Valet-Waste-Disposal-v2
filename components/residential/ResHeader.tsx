@@ -20,6 +20,8 @@ const areaLinks = cityPages.map((c) => ({ label: c.name, href: `/residential/${c
 // Tucked under the "Resources" dropdown on desktop.
 const resourceLinks = [
   { label: "Trash Day SD Guide", href: "/residential/trash-day" },
+  { label: "For seniors", href: "/residential/seniors" },
+  { label: "Partners", href: "/residential/partners" },
   { label: "Blog", href: "/blog" },
   { label: "For apartments", href: VALET },
 ];

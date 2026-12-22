@@ -45,7 +45,7 @@ export const faqs: Faq[] = [
   },
   {
     q: "Can I sign up for my parent?",
-    a: "Yes. Enter their address and your own phone and email, and choose Senior household as the property type. We'll text you about billing.",
+    a: `Yes. Enter their address and your own phone and email, and choose Senior household as the property type. ${residential.payments.enabled ? "You'll save a card, and we charge it only once we approve the property." : "We'll text you about billing."}`,
   },
   {
     q: "Do you service Airbnb, Vrbo and other short-term rentals?",
