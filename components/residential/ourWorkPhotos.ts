@@ -5,6 +5,16 @@ export type WorkPhoto = { src: string; w: number; h: number; area: string; capti
 
 export const workPhotos: WorkPhoto[] = [
   {
+    src: "/our-work/trash-can-valet-solana-beach.jpg", w: 1280, h: 960, area: "Solana Beach",
+    caption: "Solana Beach: we take this senior customer's heavy bins to the curb and back every week, so they can keep living independently.",
+    alt: "Two green waste cans, a blue recycling can and a black EDCO trash can lined up at the curb in front of a home in Solana Beach, CA",
+  },
+  {
+    src: "/our-work/trash-can-valet-carlsbad-hillside.jpg", w: 1280, h: 960, area: "Carlsbad",
+    caption: "Bins on a steep curb in Carlsbad. Trash day is now a thing of the past for this customer.",
+    alt: "City of Carlsbad green waste can and gray trash can at a sloped curb in front of a two-story home in Carlsbad, CA",
+  },
+  {
     src: "/our-work/trash-can-valet-imperial-beach.jpg", w: 720, h: 1280, area: "Imperial Beach",
     caption: "Imperial Beach: cans rolled out from the garage and set at the curb, then put back after the truck comes.",
     alt: "Blue EDCO recycling can and black trash can rolled out in front of a garage in Imperial Beach, CA by Doorstep Disposal's trash can valet",
