@@ -42,7 +42,7 @@ export default function OurWork({ className = "pb-10 md:pb-20" }: { className?: 
           {workPhotos.map((p) => (
             <li key={p.src} className="snap-start shrink-0 w-[78%] sm:w-[45%] lg:w-[31%]">
               <figure className="h-full rounded-2xl border border-slate-200 bg-white overflow-hidden">
-                <Image src={p.src} alt={p.alt} title={`Trash can valet in ${p.area}`} width={p.w} height={p.h} sizes="(min-width: 1024px) 360px, (min-width: 640px) 45vw, 78vw" className="w-full aspect-[4/3] object-cover" />
+                <Image src={p.src} alt={p.alt} title={`Trash can valet in ${p.area}`} width={p.w} height={p.h} sizes={p.w / p.h > 4 / 3 ? "(min-width: 1024px) 480px, (min-width: 640px) 60vw, 104vw" : "(min-width: 1024px) 360px, (min-width: 640px) 45vw, 78vw"} className="w-full aspect-[4/3] object-cover" />
                 <figcaption className="p-4 md:p-5 text-slate-700 leading-relaxed">{p.caption}</figcaption>
               </figure>
             </li>

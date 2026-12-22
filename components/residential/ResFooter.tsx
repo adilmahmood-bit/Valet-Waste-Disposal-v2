@@ -45,6 +45,7 @@ export default function ResFooter() {
           <Link href="/residential/trash-day" className="hover:text-white">When is trash day?</Link>
           <Link href="/residential/seniors" className="hover:text-white">For seniors</Link>
           <Link href="/hosts" className="hover:text-white">Airbnb &amp; Vrbo hosts</Link>
+          <Link href="/residential/partners" className="hover:text-white">Partners</Link>
           <Link href="/residential/faq" className="hover:text-white">FAQ</Link>
           <Link href="/about" className="hover:text-white">About us</Link>
           <Link href="/contact" className="hover:text-white">Contact us</Link>

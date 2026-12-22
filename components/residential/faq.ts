@@ -1,4 +1,4 @@
-import { residential, planById, advertisedPrice, money, promoOn } from "@/config/residential";
+import { residential, planById, money } from "@/config/residential";
 import { northCountyNames } from "./northCounty";
 
 const { contact, policies } = residential;
@@ -6,9 +6,7 @@ const weekly = planById("weekly")!;
 const annual = planById("annual")!;
 const oneTime = planById("one_time")!;
 const askUs = `We're finalizing this. Call or text us at ${contact.phone} for details.`;
-const fromPrice = promoOn(weekly)
-  ? `From ${money(advertisedPrice(weekly))} a month for up to ${weekly.includedBins} cans with code ${residential.promo.label} (regularly ${money(weekly.basePrice)}).`
-  : `From ${money(weekly.basePrice)} a month for up to ${weekly.includedBins} cans.`;
+const fromPrice = `From ${money(weekly.basePrice)} a month for up to ${weekly.includedBins} cans.`;
 
 // Answers follow the claims rules: no guarantee, credit or notice period until it's set in config.
 export type Faq = {
@@ -32,7 +30,7 @@ export const faqs: Faq[] = [
   },
   {
     q: "How much does a trash can valet service cost?",
-    a: `Weekly service is ${money(weekly.basePrice)} a month month-to-month, or ${money(annual.basePrice)} a month with a 12-month agreement, for up to ${weekly.includedBins} cans. Our first ${residential.promo.limit} customers get ${money(residential.promo.monthlyOff)} a month off with code ${residential.promo.label}: ${money(advertisedPrice(weekly))} and ${money(advertisedPrice(annual))}. Extra cans are ${money(weekly.extraBinPrice)} each per month. A one-time round trip is ${money(oneTime.basePrice)}.`,
+    a: `Weekly service is ${money(weekly.basePrice)} a month month-to-month, or ${money(annual.basePrice)} a month with a 12-month agreement, for up to ${weekly.includedBins} cans. Extra cans are ${money(weekly.extraBinPrice)} each per month. A one-time round trip is ${money(oneTime.basePrice)}.`,
   },
   {
     q: "Is this the same as a bin valet or trash valet service?",
@@ -78,10 +76,13 @@ export const faqs: Faq[] = [
     q: "Can you handle a steep driveway or stairs?",
     a: "Yes. For steep driveways, stairs or a long walk to the curb, we may quote a custom price. Check the box when you sign up and we'll text you a price.",
   },
+  ...(residential.payments.enabled
+    ? [{ q: "When is my card charged?", a: "Not when you sign up. We save your card, review your property, and charge it only once we approve the property. Monthly plans are then charged every month." }]
+    : []),
   {
     q: "How do I cancel?",
     a: policies.cancellation
-      ? `Month-to-month plans can be cancelled anytime by call, text or email. ${policies.cancellation}`
+      ? `Month-to-month plans can be cancelled anytime by call, text or email. ${policies.cancellation} The Annual Agreement is a 12-month term.`
       : `Month-to-month plans: call or text us at ${contact.phone}. Notice period: see the service terms.`,
   },
   {

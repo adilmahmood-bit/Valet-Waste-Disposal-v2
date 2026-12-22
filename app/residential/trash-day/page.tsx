@@ -4,6 +4,8 @@ import Image from "next/image";
 import { IconCheck, IconChevronDown, IconExternalLink } from "@tabler/icons-react";
 import { residential } from "@/config/residential";
 import { cityPages } from "@/components/residential/cities";
+import HolidayAlertForm from "@/components/residential/HolidayAlertForm";
+import { alertAreaGroups } from "@/components/residential/holidayAlertAreas";
 import { trashCollectors, holidayNames, sanDiegoAtAGlance, type Holiday } from "@/components/residential/trashDay";
 import { otherAreas, type OtherArea } from "@/components/residential/trashDayLookup";
 import TrashDayFinder from "@/components/residential/TrashDayFinder";
@@ -332,6 +334,9 @@ export default function TrashDayPage() {
             <a href="#holidays" className="mt-2 inline-block text-sm font-semibold text-res-teal-dark hover:underline">
               Holiday schedule for every city
             </a>
+            <a href="#holiday-alerts" className="mt-2 ml-4 inline-block text-sm font-semibold text-res-teal-dark hover:underline">
+              Get holiday alerts
+            </a>
           </div>
 
           <h3 className="mt-8 text-xl font-bold">San Diego recycling schedule</h3>
@@ -410,7 +415,7 @@ export default function TrashDayPage() {
               Covers {joinNames(holidays.map((h) => holidayNames[h]))}. A check means the holiday <strong>changes</strong> trash
               pickup that week in that area.
             </p>
-            <div className="mt-4 overflow-x-auto rounded-xl ring-1 ring-slate-200 lg:-mx-24">
+            <div className="relative mt-4 overflow-x-auto rounded-xl ring-1 ring-slate-200 lg:-mx-24">
               <table className="min-w-[900px] w-full text-sm table-fixed">
                 <caption className="sr-only">Trash pickup holidays by city in San Diego County</caption>
                 {holidayCols}
@@ -481,6 +486,7 @@ export default function TrashDayPage() {
               </dl>
             </details>
           </div>
+          <HolidayAlertForm groups={alertAreaGroups} />
           {/* Bulky items: the third question (Adil, 2026-11-23), with its table and per-city answers. */}
           <div id="bulky" className="scroll-mt-4 border-t border-slate-200 py-4">
             <h3 className="font-semibold">{bulkyFaq.q}</h3>

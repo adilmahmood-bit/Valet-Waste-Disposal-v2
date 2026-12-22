@@ -2,7 +2,7 @@ import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import { HomesCta, InlineCta, PostFaqs, PostHeader } from "@/components/blog/PostParts";
 import { getPost, postMetadata, postJsonLd } from "@/lib/blogPage";
-import { residential, planById, advertisedPrice, money } from "@/config/residential";
+import { planById, money } from "@/config/residential";
 
 // Sources (read 2026-12-05):
 // - Airbnb house rules policy: airbnb.com/help/article/4168 (bookings on or after Nov 20, 2026).
@@ -22,7 +22,7 @@ const AIRBNB = "https://www.airbnb.com/help/article/4168";
 const VRBO = "https://help.vrbo.com/articles/About-the-Cleaning-Tasks-Policy";
 const STRO = "https://www.sandiego.gov/sites/default/files/stro-good-neighbor-guidelines.pdf";
 const weekly = planById("weekly")!;
-const price = `${money(advertisedPrice(weekly))} a month per property for up to ${weekly.includedBins} cans with code ${residential.promo.label}`;
+const price = `${money(weekly.basePrice)} a month per property for up to ${weekly.includedBins} cans`;
 
 const faqs = [
   {

@@ -24,8 +24,6 @@ export type Plan = {
   mostPopular?: boolean;
   // Badge on a plan that isn't "Most popular", e.g. "Best value".
   badge?: string;
-  // Extra words after the promo line on this plan's card.
-  promoExtra?: string;
 };
 
 export const residential = {
@@ -87,7 +85,7 @@ export const residential = {
         "Cans back to their spot after pickup",
         "Month-to-month billing",
       ],
-      basePrice: 69.99, // Set by Adil 2026-12-11 (was 59.99); $59.99 with the launch promo
+      basePrice: 49.99, // Set by Adil 2026-12-22 (was 69.99, or 59.99 with the old First50 code)
       includedBins: 3, // FILL IN
       extraBinPrice: 5, // FILL IN: per extra bin, per month
       billing: "monthly",
@@ -103,13 +101,12 @@ export const residential = {
         "Cans back to their spot after pickup",
         "12-month agreement, billed monthly",
       ],
-      basePrice: 64.99, // Set by Adil 2026-12-11 (was 54.99); $54.99 with the launch promo
+      basePrice: 44.99, // Set by Adil 2026-12-22 (was 64.99, or 54.99 with the old First50 code)
       includedBins: 3,
       extraBinPrice: 5,
       billing: "monthly",
       enabled: true,
       badge: "Best value",
-      promoExtra: "($120 savings a year)", // $10 x 12 months; set by Adil 2026-11-02
     },
     {
       id: "push_out",
@@ -135,21 +132,14 @@ export const residential = {
     },
   ] as Plan[],
 
-  // Launch promo, set by Adil 2026-11-02: $10 a month off monthly plans for the first 50
-  // customers who enter the code. The 50-customer limit is tracked by hand, not enforced here.
-  promo: {
-    enabled: true,
-    code: "first50", // compared lowercase; shown to customers as `label`
-    label: "First50",
-    monthlyOff: 10,
-    limit: 50,
-  },
-
   // Set by Adil 2026-12-11: shown with an asterisk on the pricing and Airbnb host pages.
   multiPropertyDiscount: {
     minProperties: 5,
     note: "5 or more properties? You may qualify for an additional discount.",
   },
+
+  // How many properties one sign-up (and one card checkout) can hold. More than this goes to call/text.
+  maxPropertiesPerSignup: 4,
 
   bins: { min: 1, max: 8 },
 
@@ -213,9 +203,8 @@ export const residential = {
   ],
 
   terms: {
-    version: "2026-10-26-draft",
-    // The terms page carries a draft notice until an attorney has reviewed it.
-    attorneyReviewed: false,
+    // Draft label and notice removed by Adil 2026-12-22. Change this whenever the terms text changes.
+    version: "2026-12-22",
   },
 
   // Card checkout through Stripe at sign-up. On only where NEXT_PUBLIC_RES_PAYMENTS=on (set in
@@ -224,6 +213,8 @@ export const residential = {
   payments: {
     enabled: process.env.NEXT_PUBLIC_RES_PAYMENTS === "on",
     portalUrl: process.env.NEXT_PUBLIC_STRIPE_PORTAL_URL ?? "",
+    // The same page without the cancel button, for annual customers (Adil, 2026-12-22). Made by scripts/stripe-setup.mjs.
+    annualPortalUrl: "https://billing.stripe.com/p/login/28EcN4djFdee4WKbJN4ko01",
   },
 
   // Open policies. null means not decided: pages say so and point to Adil instead of
@@ -241,6 +232,10 @@ export type ResidentialConfig = typeof residential;
 
 export const enabledPlans = () => residential.plans.filter((p) => p.enabled);
 
+// The Stripe billing page for a customer on these plans: no cancel button if any of them is annual.
+export const portalUrlFor = (plans: string[]) =>
+  residential.payments.portalUrl && plans.includes("annual") ? residential.payments.annualPortalUrl : residential.payments.portalUrl;
+
 export const planById = (id: string) => residential.plans.find((p) => p.id === id);
 
 const cents = (n: number) => Math.round(n * 100) / 100;
@@ -248,22 +243,10 @@ const cents = (n: number) => Math.round(n * 100) / 100;
 // "$49" or "$49.99".
 export const money = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
-export const promoOn = (plan: Plan) => residential.promo.enabled && plan.billing === "monthly";
-
-export const isPromoCode = (code: string | null | undefined) =>
-  residential.promo.enabled && (code ?? "").trim().toLowerCase() === residential.promo.code;
-
-// The customer's price. The promo discount applies only when they entered the code.
-export function planPrice(plan: Plan, bins: number, code?: string | null) {
-  const off = promoOn(plan) && isPromoCode(code) ? residential.promo.monthlyOff : 0;
-  return cents(plan.basePrice + Math.max(0, bins - plan.includedBins) * plan.extraBinPrice - off);
+// The customer's price for one property.
+export function planPrice(plan: Plan, bins: number) {
+  return cents(plan.basePrice + Math.max(0, bins - plan.includedBins) * plan.extraBinPrice);
 }
-
-// The price we advertise: the promo price while the promo runs.
-export const advertisedPrice = (plan: Plan) => cents(plan.basePrice - (promoOn(plan) ? residential.promo.monthlyOff : 0));
-
-export const promoLine = (plan: Plan) =>
-  `First ${residential.promo.limit} customers get ${money(residential.promo.monthlyOff)} per month off with code ${residential.promo.label}${plan.promoExtra ? ` ${plan.promoExtra}` : ""}`;
 
 export const isServiceZip = (zip: string) =>
   residential.serviceZips.includes(zip.trim().slice(0, 5));
@@ -290,6 +273,5 @@ export function openDecisions() {
     `Push-out plan ${pushOut.enabled ? "on" : "off"}`,
     "Missed-visit policy",
     residential.payments.enabled ? "Card checkout on (Stripe)" : "Payments off (billing set up by text)",
-    "Terms not attorney-reviewed",
   ];
 }

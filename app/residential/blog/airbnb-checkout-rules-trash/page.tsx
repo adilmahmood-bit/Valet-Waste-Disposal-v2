@@ -3,7 +3,7 @@ import JsonLd from "@/components/JsonLd";
 import { HomesCta, InlineCta, PostFaqs, PostHeader } from "@/components/blog/PostParts";
 import { getPost, postMetadata, postJsonLd } from "@/lib/blogPage";
 import { isLive } from "@/lib/blog";
-import { residential, planById, advertisedPrice, money } from "@/config/residential";
+import { planById, money } from "@/config/residential";
 
 // Airbnb's house rules policy (airbnb.com/help/article/4168, read 2026-11-23): applies to bookings made
 // on or after November 20, 2026. Quotes below are from that page. San Diego cart rules match trashDay.ts;
@@ -13,7 +13,7 @@ export const metadata = postMetadata(post);
 
 const POLICY = "https://www.airbnb.com/help/article/4168";
 const weekly = planById("weekly")!;
-const price = `${money(advertisedPrice(weekly))} a month per property for up to ${weekly.includedBins} cans with code ${residential.promo.label}`;
+const price = `${money(weekly.basePrice)} a month per property for up to ${weekly.includedBins} cans`;
 
 const faqs = [
   {

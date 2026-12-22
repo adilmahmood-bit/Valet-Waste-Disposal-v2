@@ -11,6 +11,8 @@ const tones: Record<string, string> = {
   accepted: "bg-emerald-100 text-emerald-800",
   signed_up: "bg-sky-100 text-sky-800",
   quoted: "bg-sky-100 text-sky-800",
+  awaiting_approval: "bg-amber-100 text-amber-900",
+  approving: "bg-amber-100 text-amber-900",
   quote_needed: "bg-amber-100 text-amber-900",
   open: "bg-amber-100 text-amber-900",
   issue: "bg-amber-100 text-amber-900",

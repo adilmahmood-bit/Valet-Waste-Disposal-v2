@@ -127,6 +127,23 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
             <p key={p.slice(0, 30)} className="mt-4 text-slate-700 leading-relaxed">{p}</p>
           ))}
 
+          {city.workPhotos && (
+            <div className="mt-8">
+              <h3 className="text-xl font-bold">{city.workPhotos.heading}</h3>
+              <ul className={`mt-3 grid grid-cols-1 gap-4 ${city.workPhotos.shots.length > 1 ? "sm:grid-cols-2" : ""}`}>
+                {city.workPhotos.shots.map((s) => (
+                  <li key={s.src}>
+                    <figure className="overflow-hidden rounded-2xl border border-slate-200">
+                      <Image src={s.src} alt={s.alt} width={1280} height={720} sizes="(min-width: 640px) 720px, 100vw" className="aspect-video w-full object-cover" />
+                      <figcaption className="p-3 text-sm text-slate-700">{s.caption}</figcaption>
+                    </figure>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-sm text-slate-500">{city.workPhotos.note}</p>
+            </div>
+          )}
+
           <div className="mt-8 grid sm:grid-cols-2 gap-6">
             <div>
               <h3 className="font-semibold">Who uses it in {city.name}</h3>

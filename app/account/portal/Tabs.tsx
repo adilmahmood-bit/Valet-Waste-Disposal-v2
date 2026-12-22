@@ -1,4 +1,4 @@
-import { planById, residential } from "@/config/residential";
+import { planById, residential, portalUrlFor } from "@/config/residential";
 import type { PortalCustomer } from "@/lib/residential/portal-auth";
 import { PASSWORD_MIN } from "@/lib/residential/portal-auth";
 import type { PortalProperty } from "@/lib/residential/portal-data";
@@ -122,7 +122,7 @@ export function BillingTab({ customer, properties, autopay, preview }: { custome
   const accounts = groups.map((group) => {
     const props = properties.filter((p) => groupOf(p) === group);
     const active = props.filter((p) => p.address.status === "active" && p.sub?.price);
-    const unbilled = active.filter((p) => !stripeSubOf(p));
+    const unbilled = active.filter((p) => !stripeSubOf(p) && !["awaiting_approval", "approving", "paid"].includes(p.sub!.status));
     return {
       group,
       name: group ?? (groups.length > 1 ? "Main account" : null),
@@ -250,7 +250,7 @@ export function BillingTab({ customer, properties, autopay, preview }: { custome
             {onAutopay.length === billed.length ? "Your properties are" : `${onAutopay.length} of your properties are`} on autopay, charged on the 1st of each month. Stripe emails each receipt.
             {payments.portalUrl && customer.stripe_customer_id && (
               <>
-                {" "}Update your card or see past invoices in <a href={payments.portalUrl} className="underline font-semibold" style={{ color: P.tealDark }}>billing settings</a> (sign in with this same email).
+                {" "}Update your card or see past invoices in <a href={portalUrlFor(onAutopay.map((p) => p.sub!.plan))} className="underline font-semibold" style={{ color: P.tealDark }}>billing settings</a> (sign in with this same email).
               </>
             )}
           </p>

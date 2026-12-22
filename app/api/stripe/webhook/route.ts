@@ -1,11 +1,12 @@
 import type Stripe from "stripe";
-import { residential, money, planById } from "@/config/residential";
+import { residential, money, planById, portalUrlFor } from "@/config/residential";
 import { db, must } from "@/lib/residential/db";
 import { startClientSubscription, stripe } from "@/lib/residential/stripe";
 import { linesForAddresses } from "@/lib/residential/client-billing";
 import { sendEmail } from "@/lib/residential/email";
 import { addNote } from "@/lib/residential/hubspot";
 import { addDays, formatLong } from "@/lib/residential/schedule";
+import { cardSaved } from "@/lib/residential/approvals";
 
 // Stripe webhook for residential billing. Point a Stripe webhook endpoint at
 // /api/stripe/webhook with the events handled below, and put its signing secret in
@@ -15,16 +16,15 @@ type SubRow = { id: string; address_id: string; plan: string; price: number; sta
 
 const dashboard = (path: string) => `https://dashboard.stripe.com/${process.env.STRIPE_SECRET_KEY?.includes("_test_") ? "test/" : ""}${path}`;
 
-async function subRowFor(by: { rowId?: string | null; stripeSubscriptionId?: string | null }) {
-  if (by.rowId) {
-    return must(await db().from("res_subscriptions").select("*").eq("id", by.rowId).maybeSingle()) as SubRow | null;
-  }
-  if (by.stripeSubscriptionId) {
-    return must(
-      await db().from("res_subscriptions").select("*").eq("stripe_subscription_id", by.stripeSubscriptionId).maybeSingle(),
-    ) as SubRow | null;
-  }
-  return null;
+// The local rows a sign-up checkout paid for: every row saved with this session, or (if saving the
+// session id failed) the properties named in its metadata.
+async function subRowsForCheckout(session: Stripe.Checkout.Session) {
+  const rows = must(await db().from("res_subscriptions").select("*").eq("stripe_checkout_session_id", session.id)) as SubRow[];
+  if (rows.length) return rows;
+  const ids = (session.metadata?.res_address_ids ?? session.metadata?.res_address_id ?? "").split(",").filter(Boolean);
+  if (ids.length) return must(await db().from("res_subscriptions").select("*").in("address_id", ids)) as SubRow[];
+  if (!session.client_reference_id) return [];
+  return must(await db().from("res_subscriptions").select("*").eq("id", session.client_reference_id)) as SubRow[];
 }
 
 async function addressAndCustomer(addressId: string) {
@@ -40,13 +40,18 @@ async function addressAndCustomer(addressId: string) {
   };
 }
 
-// Checkout finished and the money is in (cards are paid at once; bank debits arrive later
+// A sign-up checkout finished. Since 2026-12-22 it only saves the card and Adil approves the charge.
+// The rest handles checkouts opened before that, which took the payment themselves (cards are paid at once; bank debits arrive later
 // through checkout.session.async_payment_succeeded).
 async function checkoutPaid(session: Stripe.Checkout.Session) {
   if (session.metadata?.res_kind === "client") return clientCheckoutPaid(session);
+  if (session.mode === "setup") {
+    const ids = (await subRowsForCheckout(session)).filter((r) => r.status === "pending_billing").map((r) => r.id);
+    return ids.length ? cardSaved(session, ids) : undefined;
+  }
   if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") return;
-  const row = await subRowFor({ rowId: session.client_reference_id });
-  if (!row || row.status !== "pending_billing") return;
+  const rows = (await subRowsForCheckout(session)).filter((r) => r.status === "pending_billing");
+  if (!rows.length) return;
 
   const stripeSubscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id ?? null;
   const stripeCustomerId = typeof session.customer === "string" ? session.customer : session.customer?.id ?? null;
@@ -55,34 +60,43 @@ async function checkoutPaid(session: Stripe.Checkout.Session) {
     await db()
       .from("res_subscriptions")
       .update({ status, stripe_subscription_id: stripeSubscriptionId, stripe_customer_id: stripeCustomerId })
-      .eq("id", row.id),
+      .in("id", rows.map((r) => r.id)),
   );
 
-  const a = await addressAndCustomer(row.address_id);
-  const plan = planById(row.plan);
-  const full = `${a.street}, ${a.city} ${a.zip}`;
+  const props = await Promise.all(rows.map(async (row) => ({ row, a: await addressAndCustomer(row.address_id) })));
+  const { customer } = props[0].a;
+  const many = props.length > 1;
+  const fullOf = (a: (typeof props)[number]["a"]) => `${a.street}, ${a.city} ${a.zip}`;
+  const plan = planById(rows[0].plan)?.name ?? rows[0].plan;
   const paid = money((session.amount_total ?? 0) / 100);
-  const first = a.customer.name.split(" ")[0];
-  const when = row.start_date
-    ? `First service: cans out the evening of ${formatLong(addDays(row.start_date, -1))}, back after pickup on ${formatLong(row.start_date)}.\n`
-    : "";
+  const first = customer.name.split(" ")[0];
+  const service = props
+    .map(({ row, a }) =>
+      [
+        ...(many ? [fullOf(a)] : []),
+        ...(row.start_date ? [`First service: cans out the evening of ${formatLong(addDays(row.start_date, -1))}, back after pickup on ${formatLong(row.start_date)}.`] : []),
+        `Cans: ${a.bins}`,
+      ].join("\n"),
+    )
+    .join("\n\n");
   const portal = residential.payments.portalUrl
-    ? `To update your card or cancel, use ${residential.payments.portalUrl} and sign in with this email address.\n`
+    ? `To update your card${rows[0].plan === "annual" ? "" : " or cancel"}, use ${portalUrlFor(rows.map((r) => r.plan))} and sign in with this email address.\n`
     : "";
+  const where = many ? `${props.length} properties` : fullOf(props[0].a);
 
   await sendEmail(
-    a.customer.email,
+    customer.email,
     "You're signed up - Doorstep Disposal",
-    `Hi ${first},\n\nYou're signed up for ${plan?.name ?? row.plan} at ${full}, and your payment of ${paid} went through. Stripe emails your receipt separately.\n\n${when}Cans: ${a.bins}\n${portal}\nQuestions? Call or text ${residential.contact.phone}.\n\nDoorstep Disposal`,
+    `Hi ${first},\n\nYou're signed up for ${plan} at ${where}, and your payment of ${paid} went through. Stripe emails your receipt separately.\n\n${service}\n${many ? "\n" : ""}${portal}\nQuestions? Call or text ${residential.contact.phone}.\n\nDoorstep Disposal`,
   );
   await sendEmail(
     residential.notifyEmail,
-    `Paid: ${full}`,
-    `${a.customer.name} paid ${paid} for ${plan?.name ?? row.plan} (${a.bins} cans).${row.start_date ? ` First service ${row.start_date}.` : ""}\n\nStripe: ${dashboard(stripeSubscriptionId ? `subscriptions/${stripeSubscriptionId}` : `customers/${stripeCustomerId}`)}`,
-    a.customer.email,
+    `Paid: ${many ? `${where} (${customer.name})` : where}`,
+    `${customer.name} paid ${paid} for ${plan}:\n${props.map(({ row, a }) => `${fullOf(a)} (${a.bins} cans)${row.start_date ? `, first service ${row.start_date}` : ""}`).join("\n")}\n\nStripe: ${dashboard(stripeSubscriptionId ? `subscriptions/${stripeSubscriptionId}` : `customers/${stripeCustomerId}`)}`,
+    customer.email,
   );
-  if (a.customer.hubspot_contact_id) {
-    await addNote(a.customer.hubspot_contact_id, `Paid ${paid} by card for ${plan?.name ?? row.plan} at ${full} (Stripe ${stripeSubscriptionId ?? session.id}).`, `address:${a.id}`).catch(() => {});
+  if (customer.hubspot_contact_id) {
+    await addNote(customer.hubspot_contact_id, `Paid ${paid} by card for ${plan} at ${props.map(({ a }) => fullOf(a)).join("; ")} (Stripe ${stripeSubscriptionId ?? session.id}).`, `address:${props[0].a.id}`).catch(() => {});
   }
 }
 
@@ -170,6 +184,36 @@ async function subscriptionChanged(sub: Stripe.Subscription) {
   }
 }
 
+// A customer pressed cancel (or took it back) on Stripe's billing page. The plan runs to the end of
+// the paid month, so this tells Adil now; subscriptionChanged emails again when it actually ends.
+// Stripe marks it with cancel_at_period_end or cancel_at, depending on the subscription.
+async function cancelScheduleChanged(sub: Stripe.Subscription, before: Partial<Stripe.Subscription> | undefined) {
+  if (!before || !("cancel_at_period_end" in before || "cancel_at" in before) || sub.status === "canceled") return;
+  const wasSet = !!(before.cancel_at_period_end ?? false) || !!(before.cancel_at ?? false);
+  const isSet = sub.cancel_at_period_end || !!sub.cancel_at;
+  if (wasSet === isSet) return;
+  const rows = await subRowsFor(sub.id);
+  if (!rows.length) return;
+  const props = await Promise.all(rows.map((r) => addressAndCustomer(r.address_id)));
+  const { customer } = props[0];
+  const list = props.map((a) => `${a.street}, ${a.city} ${a.zip}`).join("\n");
+  const link = dashboard(`subscriptions/${sub.id}`);
+  if (!isSet) {
+    await sendEmail(residential.notifyEmail, `Staying after all: ${customer.name}`, `${customer.name}'s plan is no longer set to cancel. It keeps renewing.\n\n${list}\n\nStripe: ${link}`, customer.email);
+    return;
+  }
+  const end = sub.cancel_at ?? sub.items.data[0]?.current_period_end;
+  const ends = end ? formatLong(new Date(end * 1000).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" })) : "the end of the paid month";
+  const annual = rows.some((r) => r.plan === "annual");
+  const { feedback, comment } = sub.cancellation_details ?? {};
+  await sendEmail(
+    residential.notifyEmail,
+    `Cancelling${annual ? " (annual plan)" : ""}: ${customer.name}`,
+    `${customer.name} set their ${planById(rows[0].plan)?.name ?? rows[0].plan} to cancel. It ends ${ends}. Until then ${rows.length === 1 ? "the property stays" : "the properties stay"} on the route.\n\n${list}\n\n${feedback ? `Reason: ${feedback.replace(/_/g, " ")}\n` : ""}${comment ? `Comment: ${comment}\n` : ""}Email: ${customer.email}\nStripe: ${link}`,
+    customer.email,
+  );
+}
+
 const invoiceSubscriptionId = (inv: Stripe.Invoice) => {
   const s = inv.parent?.subscription_details?.subscription;
   return typeof s === "string" ? s : s?.id ?? null;
@@ -200,6 +244,8 @@ async function handle(event: Stripe.Event) {
         ? moneyAlert("Client bank payment failed", "A client's bank payment for this month failed. Their autopay is set up, but this month's charge didn't go through; check the bank account with them.", `checkout/sessions/${event.data.object.id}`)
         : moneyAlert("Sign-up payment failed", "A bank payment from Checkout failed, so the sign-up is still unpaid.", `checkout/sessions/${event.data.object.id}`);
     case "customer.subscription.updated":
+      await subscriptionChanged(event.data.object);
+      return cancelScheduleChanged(event.data.object, event.data.previous_attributes);
     case "customer.subscription.deleted":
       return subscriptionChanged(event.data.object);
     case "invoice.paid": {

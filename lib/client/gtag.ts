@@ -18,7 +18,7 @@ export function setUpGtag() {
   return w.gtag;
 }
 
-export function trackEvent(name: string) {
+export function trackEvent(name: string, params?: Record<string, string>) {
   if (process.env.NODE_ENV !== "production") return;
-  setUpGtag()("event", name);
+  setUpGtag()("event", name, params);
 }

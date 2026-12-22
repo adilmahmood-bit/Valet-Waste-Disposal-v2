@@ -104,7 +104,7 @@ export default function InterestForm({ zip, city, source, referralCode }: { zip?
           </select>
         </div>
         <div>
-          <label htmlFor="referralCode" className={label}>Promo or referral code {optional}</label>
+          <label htmlFor="referralCode" className={label}>Referral code {optional}</label>
           <input id="referralCode" name="referralCode" defaultValue={referralCode} autoComplete="off" className={input} />
         </div>
         {state === "error" && <p className="text-sm text-red-600" role="alert">{error}</p>}

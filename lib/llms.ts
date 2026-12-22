@@ -1,7 +1,7 @@
 // Plain-Markdown summaries of each website for AI assistants and agents (llmstxt.org). Served at
 // /llms.txt, and at /index.md (and at / when a client asks for text/markdown) on each domain. Built from
 // the same config and data as the pages, so prices, areas and contact details always match the site.
-import { residential, enabledPlans, advertisedPrice, promoOn, money } from "@/config/residential";
+import { residential, enabledPlans, money } from "@/config/residential";
 import { cityPages } from "@/components/residential/cities";
 import { faqs } from "@/components/residential/faq";
 import { SITE } from "@/components/residential/schema";
@@ -11,12 +11,11 @@ import { homeFaqs } from "@/lib/valetHome";
 
 
 function doorstepMarkdown() {
-  const { contact, promo } = residential;
+  const { contact } = residential;
   const plans = enabledPlans()
     .map((p) => {
       const per = p.billing === "monthly" ? "/month" : "";
-      const deal = promoOn(p) ? ` (${money(advertisedPrice(p))}${per} with code ${promo.label}, first ${promo.limit} customers)` : "";
-      return `- ${p.name}: ${money(p.basePrice)}${per}${deal}. Up to ${p.includedBins} cans; extra cans ${money(p.extraBinPrice)} each${per}.`;
+      return `- ${p.name}: ${money(p.basePrice)}${per}. Up to ${p.includedBins} cans; extra cans ${money(p.extraBinPrice)} each${per}.`;
     })
     .join("\n");
 
@@ -56,7 +55,7 @@ Outside these ZIPs, customers can join the waitlist. Check an address: ${SITE}/r
 
 ## Airbnb, Vrbo and short-term rental hosts
 
-Same service and price as homeowners. Guests don't need to know the trash day: cans go out the evening before pickup and come back after, logged by GPS with photos. Hosts can add several properties, each with its own trash day and notes.
+Same service and price as homeowners. Guests don't need to know the trash day: cans go out the evening before pickup and come back after, logged by GPS with photos. Hosts can add up to ${residential.maxPropertiesPerSignup} properties in one sign-up with one checkout, each with its own trash day and notes.
 
 ## Apartment communities (valet trash)
 
@@ -71,6 +70,7 @@ Valet Waste Disposal provides nightly doorstep valet trash for apartment communi
 - [Trash can valet in North County San Diego](${SITE}/residential/north-county)
 - [Airbnb and Vrbo hosts](${SITE}/hosts)
 - [Service for seniors](${SITE}/residential/seniors)
+- [Partners: property managers, HOAs, senior care](${SITE}/residential/partners)
 - [FAQ](${SITE}/residential/faq)
 - [When is trash day? Pickup day finder for San Diego County](${SITE}/residential/trash-day)
 - [About us](${SITE}/about)
