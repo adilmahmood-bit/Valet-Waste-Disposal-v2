@@ -103,8 +103,8 @@ async function handle(req: NextRequest) {
   // The earliest first service among the properties starting now.
   const startDate = ready.map((i) => i.startDate!).sort()[0] ?? null;
   const payNow = residential.payments.enabled && ready.length > 0;
-  // Looked up before anything is saved, so a missing Stripe price can't leave a half-made sign-up.
-  const lineItems = payNow ? await signupLineItems(plan, ready.map((i) => i.bins)) : [];
+  // Looked up before anything is saved, so a missing Stripe price can't leave a sign-up we can't charge later.
+  if (payNow) await signupLineItems(plan, ready.map((i) => i.bins));
 
   // One customer per email; a host adding a second property reuses it. First-touch source wins.
   const existing = must(await db().from("res_customers").select("*").eq("email", email).maybeSingle()) as CustomerRow | null;
@@ -212,8 +212,8 @@ async function handle(req: NextRequest) {
       ),
   );
 
-  // Card checkout: the customer pays on Stripe's page next. The webhook marks the subscriptions
-  // active and sends the confirmation email once payment goes through.
+  // The customer saves a card on Stripe's page next. Nothing is charged until Adil approves the
+  // properties in the admin; the webhook emails both of them once the card is saved.
   let checkoutUrl: string | null = null;
   if (payNow) {
     const [first] = readyRows;
@@ -235,7 +235,7 @@ async function handle(req: NextRequest) {
     const session = await createCheckout({
       stripeCustomerId,
       plan,
-      lineItems,
+      total: Math.round(readyRows.reduce((n, i) => n + i.price, 0) * 100) / 100,
       properties: readyRows,
       origin: publicOrigin(req),
       successQuery: thanks,
@@ -302,7 +302,7 @@ async function handle(req: NextRequest) {
       .map((i) => `${i.full}\nCans out the evening of ${formatLong(addDays(i.startDate!, -1))}, back after pickup on ${formatLong(i.startDate!)}. ${i.bins} cans, ${money(i.price)}${per}.`)
       .join("\n\n");
     const quoteLines = quoteRows.map((i) => i.full).join("\n");
-    // Paid sign-ups get their confirmation from the Stripe webhook after payment.
+    // Card sign-ups get their email from the Stripe webhook once the card is saved.
     if (!payNow && ready.length) {
       await sendEmail(
         email,
@@ -320,8 +320,8 @@ async function handle(req: NextRequest) {
     const what = many ? `${rows.length} properties (${name})` : rows[0].full;
     await sendEmail(
       residential.notifyEmail,
-      `${!ready.length ? "Quote needed" : payNow ? "New sign-up (awaiting card payment)" : "New residential sign-up"}: ${what}`,
-      `${startDate ? `First service ${startDate}.` : ""}${quoteRows.length ? `${startDate ? "\n" : ""}Quote needed for ${quoteRows.map((i) => `${i.full} (${i.reason})`).join("; ")}.` : ""}${payNow ? "\nThey were sent to Stripe Checkout. You'll get a second email when they pay." : ""}\n\n${summary}`,
+      `${!ready.length ? "Quote needed" : payNow ? "New sign-up (no card yet)" : "New residential sign-up"}: ${what}`,
+      `${startDate ? `${payNow ? "Earliest first" : "First"} service ${startDate}.` : ""}${quoteRows.length ? `${startDate ? "\n" : ""}Quote needed for ${quoteRows.map((i) => `${i.full} (${i.reason})`).join("; ")}.` : ""}${payNow ? "\nThey were sent to Stripe to save a card. Nothing is charged. You'll get a second email to approve them once the card is saved." : ""}\n\n${summary}`,
       email,
     );
   });

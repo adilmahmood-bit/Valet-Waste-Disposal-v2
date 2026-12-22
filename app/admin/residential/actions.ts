@@ -14,6 +14,7 @@ import { saveVisitPhoto } from "@/lib/residential/photos";
 import { notifyVisit } from "@/lib/residential/visit-notify";
 import { acceptRequest, declineRequest } from "@/lib/residential/portal-requests";
 import { clientCheckoutUrl } from "@/lib/residential/client-billing";
+import { approveSignups, checkApproval, declineSignups, type Outcome } from "@/lib/residential/approvals";
 import { payLinkUrl } from "@/lib/residential/pay-link";
 import { catchUpRouteMileage, syncRollinTrips } from "@/lib/residential/mileage";
 import { SITE } from "@/lib/blog";
@@ -438,6 +439,40 @@ export async function declinePortalRequest(f: FormData) {
   await requireAdmin();
   await declineRequest(s(f, "id"), s(f, "note") || null);
   toRequests("Declined.");
+}
+
+// ---------- sign-up approvals ----------
+
+const rowIds = (f: FormData) => [...new Set(f.getAll("row_id").map(String).filter(Boolean))];
+
+async function toApprovals(run: () => Promise<Outcome>, routed: boolean) {
+  let r: Outcome;
+  try {
+    r = await run();
+  } catch (e) {
+    console.error("[approvals]", e);
+    r = { ok: false, message: `Something went wrong: ${e instanceof Error ? e.message : String(e)}. Check the list below before trying again.` };
+  }
+  const { customerId } = r;
+  if (customerId) after(() => syncCustomer(customerId));
+  if (customerId && routed) after(() => routificSyncQuietly("sign-up approved"));
+  redirect(`/admin/residential/approvals?${r.ok ? "msg" : "err"}=${encodeURIComponent(r.message.slice(0, 300))}`);
+}
+
+// The only place a website sign-up's card is charged.
+export async function approveSignup(f: FormData) {
+  await requireAdmin();
+  await toApprovals(() => approveSignups(rowIds(f)), true);
+}
+
+export async function declineSignup(f: FormData) {
+  await requireAdmin();
+  await toApprovals(() => declineSignups(rowIds(f)), false);
+}
+
+export async function checkSignupCharge(f: FormData) {
+  await requireAdmin();
+  await toApprovals(() => checkApproval(rowIds(f)), true);
 }
 
 // ---------- Stripe autopay for customers ----------

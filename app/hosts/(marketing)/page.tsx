@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 const steps = [
-  { title: "Sign up each property", text: "Tell us the address, trash day, where the cans are kept and any gate code. Add up to 4 properties and pay once." },
+  { title: "Sign up each property", text: "Tell us the address, trash day, where the cans are kept and any gate code. Add up to 4 properties in one sign-up." },
   { title: "Cans out the evening before", text: "We roll the trash, recycling and green waste cans to the curb the evening before pickup, whoever is staying." },
   { title: "Cans back after pickup", text: "After the truck comes, the cans go back to their spot. You get a GPS-logged photo of each step." },
 ];
@@ -75,7 +75,7 @@ function hostFaqs(weekly: Plan, annual: Plan): { q: string; a: string; node?: Re
     },
     {
       q: "Can I add more than one rental property?",
-      a: "Yes. Add up to 4 properties in one sign-up and pay once. Each property keeps its own trash day and notes. Managing a larger portfolio? Call or text us.",
+      a: "Yes. Add up to 4 properties in one sign-up, with one checkout. Each property keeps its own trash day and notes. Managing a larger portfolio? Call or text us.",
     },
     {
       q: "What if my rental has a gate code?",
@@ -206,7 +206,7 @@ export default function HostsPage() {
           </ul>
           <h2 className="text-2xl font-bold">Managing several properties?</h2>
           <p className="mt-3 text-slate-700">
-            Sign up as many as {residential.maxPropertiesPerSignup} at once and pay with one checkout. {residential.multiPropertyDiscount.note} Call or text us at{" "}
+            Sign up as many as {residential.maxPropertiesPerSignup} at once with one checkout. {residential.multiPropertyDiscount.note} Call or text us at{" "}
             <a href={`tel:${residential.contact.phoneHref}`} className="font-semibold text-res-teal-dark whitespace-nowrap">{residential.contact.phone}</a>{" "}
             to talk about your portfolio.
           </p>

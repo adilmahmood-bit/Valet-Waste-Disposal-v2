@@ -46,6 +46,9 @@ async function propertiesOf(customerId: string) {
 const subOf = (r: Row) => r.sub?.[0] ?? null;
 const groupOf = (r: Row) => subOf(r)?.billing_group ?? null;
 
+// Website sign-ups billed through Approvals: waiting on Adil, or a one-time visit already paid.
+export const signupBilled = (status?: string | null) => ["awaiting_approval", "approving", "paid"].includes(status ?? "");
+
 const lineOf = (r: Row): ClientLine => {
   const s = subOf(r)!;
   return {
@@ -67,7 +70,7 @@ const lineOf = (r: Row): ClientLine => {
 // (null = main account), only that account's properties.
 export async function unbilledLines(customerId: string, group?: string | null): Promise<ClientLine[]> {
   return (await propertiesOf(customerId))
-    .filter((r) => r.status === "active" && Number(subOf(r)?.price) > 0 && !subOf(r)?.stripe_subscription_id)
+    .filter((r) => r.status === "active" && Number(subOf(r)?.price) > 0 && !subOf(r)?.stripe_subscription_id && !signupBilled(subOf(r)?.status))
     .filter((r) => group === undefined || groupOf(r) === group)
     .map(lineOf);
 }
@@ -121,7 +124,7 @@ export function accountsOf(props: Row[]): BillingAccount[] {
         return { id: r.id, street: r.street, city: r.city, status: r.status, price: s ? Number(s.price) : 0, plan: s?.plan ?? null, billing: s?.status ?? null, stripeSub: s?.stripe_subscription_id ?? null, quarterly: s?.billing_interval === "quarter" };
       });
     const active = rows.filter((r) => r.status === "active");
-    return { group, rows, monthly: active.reduce((n, r) => n + r.price, 0), unbilled: active.filter((r) => r.price > 0 && !r.stripeSub).length };
+    return { group, rows, monthly: active.reduce((n, r) => n + r.price, 0), unbilled: active.filter((r) => r.price > 0 && !r.stripeSub && !signupBilled(r.billing)).length };
   });
 }
 

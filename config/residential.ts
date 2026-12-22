@@ -203,9 +203,8 @@ export const residential = {
   ],
 
   terms: {
-    version: "2026-10-26-draft",
-    // The terms page carries a draft notice until an attorney has reviewed it.
-    attorneyReviewed: false,
+    // Draft label and notice removed by Adil 2026-12-22. Change this whenever the terms text changes.
+    version: "2026-12-22",
   },
 
   // Card checkout through Stripe at sign-up. On only where NEXT_PUBLIC_RES_PAYMENTS=on (set in
@@ -214,6 +213,8 @@ export const residential = {
   payments: {
     enabled: process.env.NEXT_PUBLIC_RES_PAYMENTS === "on",
     portalUrl: process.env.NEXT_PUBLIC_STRIPE_PORTAL_URL ?? "",
+    // The same page without the cancel button, for annual customers (Adil, 2026-12-22). Made by scripts/stripe-setup.mjs.
+    annualPortalUrl: "https://billing.stripe.com/p/login/28EcN4djFdee4WKbJN4ko01",
   },
 
   // Open policies. null means not decided: pages say so and point to Adil instead of
@@ -230,6 +231,10 @@ export const residential = {
 export type ResidentialConfig = typeof residential;
 
 export const enabledPlans = () => residential.plans.filter((p) => p.enabled);
+
+// The Stripe billing page for a customer on these plans: no cancel button if any of them is annual.
+export const portalUrlFor = (plans: string[]) =>
+  residential.payments.portalUrl && plans.includes("annual") ? residential.payments.annualPortalUrl : residential.payments.portalUrl;
 
 export const planById = (id: string) => residential.plans.find((p) => p.id === id);
 
@@ -268,6 +273,5 @@ export function openDecisions() {
     `Push-out plan ${pushOut.enabled ? "on" : "off"}`,
     "Missed-visit policy",
     residential.payments.enabled ? "Card checkout on (Stripe)" : "Payments off (billing set up by text)",
-    "Terms not attorney-reviewed",
   ];
 }

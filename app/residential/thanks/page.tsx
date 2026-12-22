@@ -8,7 +8,7 @@ import TrackEvent from "@/components/TrackEvent";
 export const metadata: Metadata = { title: "Thank you", robots: { index: false } };
 
 export default async function ThanksPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const { status, start, name, paid, n, quotes } = await searchParams;
+  const { status, start, name, saved, n, quotes } = await searchParams;
   const { contact, payments } = residential;
   const quote = status === "quote_needed";
   const unpaid = status === "unpaid";
@@ -24,7 +24,7 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
 
       {unpaid ? (
         <div className="mt-6 space-y-4 text-lg text-slate-700">
-          <p>We saved your sign-up, but your payment wasn&apos;t finished.</p>
+          <p>We saved your sign-up, but your card wasn&apos;t saved.</p>
           <p>No charge was made. We&apos;ll text you to finish setting up billing, or you can call or text us anytime.</p>
         </div>
       ) : quote ? (
@@ -36,10 +36,10 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
         </div>
       ) : (
         <div className="mt-6 space-y-4">
-          <p className="text-lg text-slate-700">{count > 1 ? `Your ${count} properties are signed up.` : "You're signed up."}</p>
+          <p className="text-lg text-slate-700">{count > 1 ? `We got your sign-up for ${count} properties.` : "We got your sign-up."}</p>
           {validStart && (
             <div className="rounded-2xl bg-res-mist p-5">
-              <p className="text-sm font-semibold uppercase tracking-wide text-res-teal-dark">{count > 1 ? "Your earliest first service" : "Your first service"}</p>
+              <p className="text-sm font-semibold uppercase tracking-wide text-res-teal-dark">{payments.enabled ? "Earliest first service, once approved" : count > 1 ? "Your earliest first service" : "Your first service"}</p>
               <p className="mt-2 text-lg">
                 Cans out: <strong>evening of {formatLong(addDays(validStart, -1))}</strong>
               </p>
@@ -56,15 +56,9 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
           {!payments.enabled && (
             <p className="text-slate-700">We&apos;ll text you to set up billing before your first visit.</p>
           )}
-          {payments.enabled && paid && (
+          {payments.enabled && saved && (
             <p className="text-slate-700">
-              Your payment went through. Stripe emails your receipt.
-              {payments.portalUrl && (
-                <>
-                  {" "}To update your card or cancel later, use{" "}
-                  <a href={payments.portalUrl} className="font-semibold text-res-teal-dark underline">billing settings</a>.
-                </>
-              )}
+              Your card is saved and hasn&apos;t been charged. We review every property first. Once we approve {count > 1 ? "yours" : "it"}, we&apos;ll charge your card and email you your first service date.
             </p>
           )}
           <p className="text-slate-700">A confirmation email is on its way.</p>

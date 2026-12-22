@@ -3,7 +3,7 @@ import { residential } from "@/config/residential";
 
 export const metadata: Metadata = { title: "Service Terms", robots: { index: false } };
 
-// DRAFT. Needs attorney review before go-live. Bump residential.terms.version in the config
+// Bump residential.terms.version in the config
 // whenever this text changes; each acceptance is logged against the version shown here.
 export default function TermsPage() {
   const { terms, contact, policies } = residential;
@@ -13,11 +13,6 @@ export default function TermsPage() {
 
   return (
     <article className="max-w-3xl mx-auto px-4 py-12 md:py-16 leading-relaxed">
-      {!terms.attorneyReviewed && (
-        <p className="mb-6 rounded-xl bg-amber-100 text-amber-950 p-4 text-sm font-semibold">
-          Draft. These terms have not been reviewed by an attorney yet.
-        </p>
-      )}
       <h1 className="text-3xl font-bold">Residential Service Terms</h1>
       <p className="mt-2 text-sm text-slate-600">Version {terms.version}</p>
 
@@ -55,15 +50,17 @@ export default function TermsPage() {
         <section>
           <h2>5. Billing</h2>
           <p className="mt-2">
-            Monthly plans are billed month-to-month and renew automatically each month until cancelled. One-time visits are billed once.
+            Month-to-month plans renew automatically each month until cancelled. The Annual Agreement is a 12-month term, billed monthly. One-time visits are billed once.
+            We review each property before service starts. If you save a card at sign-up, we charge it only after we approve your property.
             Prices are as shown at sign-up for your number of cans.
           </p>
         </section>
         <section>
           <h2>6. Pausing and cancelling</h2>
           <p className="mt-2">
-            You can pause service for travel by contacting us. You can cancel at any time by call, text or email to Valet Waste Disposal
-            at {contact.phone} or {contact.email}. {fillIn(policies.cancellation, "when cancellation takes effect")}
+            You can pause service for travel by contacting us. You can cancel a month-to-month plan at any time by call, text or email to Valet Waste Disposal
+            at {contact.phone} or {contact.email}. {fillIn(policies.cancellation, "when cancellation takes effect")}{" "}
+            The Annual Agreement is a 12-month term and can&apos;t be cancelled at any time.
           </p>
         </section>
         <section>

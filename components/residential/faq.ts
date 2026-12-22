@@ -76,10 +76,13 @@ export const faqs: Faq[] = [
     q: "Can you handle a steep driveway or stairs?",
     a: "Yes. For steep driveways, stairs or a long walk to the curb, we may quote a custom price. Check the box when you sign up and we'll text you a price.",
   },
+  ...(residential.payments.enabled
+    ? [{ q: "When is my card charged?", a: "Not when you sign up. We save your card, review your property, and charge it only once we approve the property. Monthly plans are then charged every month." }]
+    : []),
   {
     q: "How do I cancel?",
     a: policies.cancellation
-      ? `Month-to-month plans can be cancelled anytime by call, text or email. ${policies.cancellation}`
+      ? `Month-to-month plans can be cancelled anytime by call, text or email. ${policies.cancellation} The Annual Agreement is a 12-month term.`
       : `Month-to-month plans: call or text us at ${contact.phone}. Notice period: see the service terms.`,
   },
   {

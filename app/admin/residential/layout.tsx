@@ -12,6 +12,7 @@ const tabs = [
   { label: "Routific", href: "/admin/residential/routific" },
   { label: "Roll-ins (backup)", href: "/admin/residential/crew" },
   { label: "Customers", href: "/admin/residential/customers" },
+  { label: "Approvals", href: "/admin/residential/approvals" },
   { label: "Requests", href: "/admin/residential/requests" },
   { label: "Billing", href: "/admin/residential/billing" },
   { label: "Metrics", href: "/admin/residential/metrics" },

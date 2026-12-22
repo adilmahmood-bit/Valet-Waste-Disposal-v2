@@ -165,7 +165,7 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
       <h1 className="text-3xl font-bold">{props.addAnother ? "Add another property" : props.multi ? "Sign up your properties" : "Sign up"}</h1>
       {step === 0 && !saved.length && (
         <p className="mt-2 text-slate-600">
-          {props.multi ? "Start with your first property. You can add" : "More than one property? You can add"} up to {MAX} and pay with one checkout. For more than {MAX},{" "}
+          {props.multi ? "Start with your first property. You can add" : "More than one property? You can add"} up to {MAX} and sign up with one checkout. For more than {MAX},{" "}
           <a href={`sms:${residential.contact.phoneHref}`} className="font-semibold text-res-teal-dark underline underline-offset-4">text us</a>.
         </p>
       )}
@@ -410,7 +410,7 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
             <p className="font-semibold text-base text-res-navy">The short version of the terms</p>
             <ul className="list-disc list-inside space-y-1">
               <li>We move your trash cans on your trash pickup day and follow holiday shifts.</li>
-              <li>{selectedPlan.id === "annual" ? "The annual agreement is 12 months of weekly service, billed monthly." : "Monthly plans renew each month until you cancel."}</li>
+              <li>{selectedPlan.id === "annual" ? "The annual agreement is a 12-month term, billed monthly." : "Monthly plans renew each month until you cancel."}</li>
               <li>You give us safe access to your trash cans.</li>
               <li>Bulky items, trash can cleaning and junk removal aren&apos;t included.</li>
             </ul>
@@ -430,13 +430,13 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
             <p className="text-sm text-slate-600">No card needed today. We&apos;ll text you to set up billing before your first visit.</p>
           )}
           {residential.payments.enabled && !needsQuote && (
-            <p className="text-sm text-slate-600">Next, you&apos;ll pay securely on Stripe&apos;s checkout page.</p>
+            <p className="text-sm text-slate-600">Next, you&apos;ll save a card on Stripe&apos;s secure page. We won&apos;t charge it until we approve your {ready.length > 1 ? "properties" : "property"}.</p>
           )}
           {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
           <div className="flex gap-3">
             <button type="button" onClick={back} className="rounded-full border-2 border-slate-300 px-6 py-3 font-semibold">Back</button>
             <button type="submit" disabled={sending || !f.termsAccepted} className="flex-1 rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-navy disabled:opacity-60">
-              {sending ? "Sending…" : needsQuote ? "Request my price" : residential.payments.enabled ? "Continue to payment" : "Sign up"}
+              {sending ? "Sending…" : needsQuote ? "Request my price" : residential.payments.enabled ? "Continue to save your card" : "Sign up"}
             </button>
           </div>
         </form>

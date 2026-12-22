@@ -89,6 +89,30 @@ if (!portal) {
   });
 }
 
+// The same page without cancelling, for annual customers (12-month term). Stripe can't hide the
+// cancel button per plan, only per page. Its link is payments.annualPortalUrl in config/residential.ts.
+let annualPortal = portals.data.find((c) => c.metadata?.res_id === "residential_annual" && c.active);
+if (!annualPortal) {
+  console.log("+ customer portal for annual customers");
+  annualPortal = await stripe.billingPortal.configurations.create({
+    name: "Annual customers (no online cancelling)",
+    business_profile: {
+      headline: "Valet Waste Disposal: manage your trash can valet billing",
+      privacy_policy_url: `${SITE}/privacy`,
+      terms_of_service_url: `${SITE}/residential/terms`,
+    },
+    features: {
+      customer_update: { enabled: true, allowed_updates: ["email", "phone", "address"] },
+      invoice_history: { enabled: true },
+      payment_method_update: { enabled: true },
+      subscription_cancel: { enabled: false },
+    },
+    login_page: { enabled: true },
+    metadata: { res_id: "residential_annual" },
+  });
+}
+
 console.log("\nDone.");
 console.log(`Customer portal login: ${portal.login_page.url}`);
+console.log(`Annual customer portal login: ${annualPortal.login_page.url}`);
 console.log("Put that portal link in .env.local as NEXT_PUBLIC_STRIPE_PORTAL_URL.");

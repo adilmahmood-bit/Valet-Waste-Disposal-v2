@@ -7,7 +7,7 @@ import JsonLd from "@/components/JsonLd";
 
 export const metadata: Metadata = {
   title: "Partners: Property Managers, HOAs & Senior Care",
-  description: "Trash can valet for property managers, HOAs and senior-care advisors in San Diego and North County. Insurance certificate and W-9 on request.",
+  description: "Trash can valet for property managers, HOAs and senior-care advisors in San Diego and North County. Insurance certificate on request.",
   alternates: { canonical: "/residential/partners" },
 };
 
@@ -68,18 +68,17 @@ export default function PartnersPage() {
       <section className="pb-12 md:pb-16">
         <div className="max-w-3xl mx-auto px-4">
           <h2 className="flex items-center gap-2 text-2xl md:text-3xl font-bold">
-            <IconFileCertificate size={30} className="shrink-0 text-res-teal-dark" aria-hidden="true" /> Vendor paperwork
+            <IconFileCertificate size={30} className="shrink-0 text-res-teal-dark" aria-hidden="true" /> Working with us
           </h2>
           <ul className="mt-4 list-disc space-y-2 pl-5 text-slate-700">
             <li>Doorstep Disposal is run by {PARENT} LLC, a California company. Contracts and paperwork carry that name.</li>
             <li>We carry general liability insurance. Ask for the certificate, and tell us if you need to be listed on it.</li>
-            <li>We&apos;ll send a W-9 when you set us up as a vendor.</li>
             <li>Gate codes are stored encrypted. Only our office and the person servicing the property can see them.</li>
             <li>Our staff are background-checked.</li>
           </ul>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a href={mail("Vendor paperwork request", "Company:\nPlease send (insurance certificate, W-9):\nCertificate holder name and address, if needed:\n")} className="rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-navy">
-              Request paperwork
+            <a href={mail("Insurance certificate request", "Company:\nCertificate holder name and address, if needed:\n")} className="rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-navy">
+              Request our insurance certificate
             </a>
             <Link href="/residential/signup/full?multi=1" className="rounded-full border-2 border-res-navy px-6 py-3 font-semibold hover:bg-res-navy hover:text-white">
               Sign up to {max} properties

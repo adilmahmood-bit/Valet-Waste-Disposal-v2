@@ -1,11 +1,12 @@
 import type Stripe from "stripe";
-import { residential, money, planById } from "@/config/residential";
+import { residential, money, planById, portalUrlFor } from "@/config/residential";
 import { db, must } from "@/lib/residential/db";
 import { startClientSubscription, stripe } from "@/lib/residential/stripe";
 import { linesForAddresses } from "@/lib/residential/client-billing";
 import { sendEmail } from "@/lib/residential/email";
 import { addNote } from "@/lib/residential/hubspot";
 import { addDays, formatLong } from "@/lib/residential/schedule";
+import { cardSaved } from "@/lib/residential/approvals";
 
 // Stripe webhook for residential billing. Point a Stripe webhook endpoint at
 // /api/stripe/webhook with the events handled below, and put its signing secret in
@@ -39,10 +40,15 @@ async function addressAndCustomer(addressId: string) {
   };
 }
 
-// Checkout finished and the money is in (cards are paid at once; bank debits arrive later
+// A sign-up checkout finished. Since 2026-12-22 it only saves the card and Adil approves the charge.
+// The rest handles checkouts opened before that, which took the payment themselves (cards are paid at once; bank debits arrive later
 // through checkout.session.async_payment_succeeded).
 async function checkoutPaid(session: Stripe.Checkout.Session) {
   if (session.metadata?.res_kind === "client") return clientCheckoutPaid(session);
+  if (session.mode === "setup") {
+    const ids = (await subRowsForCheckout(session)).filter((r) => r.status === "pending_billing").map((r) => r.id);
+    return ids.length ? cardSaved(session, ids) : undefined;
+  }
   if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") return;
   const rows = (await subRowsForCheckout(session)).filter((r) => r.status === "pending_billing");
   if (!rows.length) return;
@@ -74,7 +80,7 @@ async function checkoutPaid(session: Stripe.Checkout.Session) {
     )
     .join("\n\n");
   const portal = residential.payments.portalUrl
-    ? `To update your card or cancel, use ${residential.payments.portalUrl} and sign in with this email address.\n`
+    ? `To update your card${rows[0].plan === "annual" ? "" : " or cancel"}, use ${portalUrlFor(rows.map((r) => r.plan))} and sign in with this email address.\n`
     : "";
   const where = many ? `${props.length} properties` : fullOf(props[0].a);
 

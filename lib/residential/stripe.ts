@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { type Plan } from "@/config/residential";
+import { money, type Plan } from "@/config/residential";
 import { cityHolidayShifts } from "./holidays";
 import { addDays, effectivePickup, todaySD, weekStart } from "./schedule";
 
@@ -67,51 +67,127 @@ export async function ensureStripeCustomer(c: {
 const randomLetters = (n: number) =>
   Array.from({ length: n }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join("");
 
-// Stripe Checkout for a residential sign-up: a subscription for monthly plans, a one-time
-// payment for the round trip. One checkout covers every property in the sign-up. The webhook
-// (app/api/stripe/webhook) finishes it, finding the rows by the checkout session saved on them.
+// Stripe Checkout for a residential sign-up. It only saves the card: nothing is charged until Adil
+// approves the properties (lib/residential/approvals.ts). One checkout covers every property in the
+// sign-up. The webhook (app/api/stripe/webhook) finds the rows by the checkout session saved on them.
 export async function createCheckout(o: {
   stripeCustomerId: string;
   plan: Plan;
-  lineItems: { price: string; quantity: number }[];
-  properties: { addressId: string; subscriptionRowId: string; bins: number }[];
+  total: number;
+  properties: { addressId: string; subscriptionRowId: string }[];
   origin: string;
   successQuery: URLSearchParams;
 }) {
   const { plan, properties } = o;
   const [first] = properties;
-  const many = properties.length > 1;
   const metadata = {
     res_address_id: first.addressId,
     res_subscription_id: first.subscriptionRowId,
-    ...(many ? { res_address_ids: properties.map((p) => p.addressId).join(",") } : {}),
+    ...(properties.length > 1 ? { res_address_ids: properties.map((p) => p.addressId).join(",") } : {}),
     res_plan: plan.id,
-    ...(plan.id === "annual" ? { commitment_months: "12" } : {}),
   };
-  const description = many ? `${plan.name}: ${properties.length} properties` : `${plan.name}: ${first.bins} cans`;
   const success = new URLSearchParams(o.successQuery);
-  success.set("paid", "1");
+  success.set("saved", "1");
   // Leaving Checkout keeps the saved sign-up (no duplicate on retry); Adil follows up by text.
   const cancel = new URLSearchParams(o.successQuery);
   cancel.set("status", "unpaid");
+  const term = plan.id === "annual" ? " The Annual Agreement is a 12-month term." : "";
 
   return stripe().checkout.sessions.create(
     {
-      mode: plan.billing === "monthly" ? "subscription" : "payment",
+      mode: "setup",
       customer: o.stripeCustomerId,
-      line_items: o.lineItems,
+      allowed_payment_method_types: ["card"],
       client_reference_id: first.subscriptionRowId,
       metadata,
-      ...(plan.billing === "monthly"
-        ? { subscription_data: { metadata, description } }
-        : { payment_intent_data: { metadata, description }, invoice_creation: { enabled: true } }),
-      customer_update: { address: "auto", name: "auto" },
+      setup_intent_data: { metadata },
+      custom_text: { submit: { message: `No charge today. We charge this card ${money(o.total)} once we approve your ${properties.length > 1 ? "properties" : "property"}${plan.billing === "monthly" ? ", then every month" : ""}.${term}` } },
       integration_identifier: `res-signup-${randomLetters(8)}`,
       success_url: `${o.origin}/residential/thanks?${success}`,
       cancel_url: `${o.origin}/residential/thanks?${cancel}`,
     },
     { idempotencyKey: `res-checkout-${first.subscriptionRowId}` },
   );
+}
+
+// The customer and card a sign-up checkout saved. If that card was refused and the customer has since
+// added another in Stripe's billing settings (which makes it their default), the newer one is used.
+export async function savedCard(sessionId: string) {
+  const session = await stripe().checkout.sessions.retrieve(sessionId, { expand: ["setup_intent", "customer.invoice_settings.default_payment_method"] });
+  const customer = session.customer && typeof session.customer !== "string" && !session.customer.deleted ? session.customer : null;
+  const intent = typeof session.setup_intent === "string" ? null : session.setup_intent;
+  const card = typeof intent?.payment_method === "string" ? intent.payment_method : intent?.payment_method?.id;
+  if (session.mode !== "setup" || !customer || !card) throw new Error("There's no saved card on this sign-up.");
+  const newer = customer.invoice_settings.default_payment_method;
+  return { customer: customer.id, card: newer && typeof newer !== "string" && newer.type === "card" && newer.created > session.created ? newer.id : card };
+}
+
+const rowsKey = (ids: string[]) => [...ids].sort().join(",");
+
+// The first charge for approved properties: a subscription for monthly plans, one payment for the
+// round trip. Uses the price the customer agreed to at sign-up, even if the price list has changed
+// since. Throws without charging if the card is refused.
+export async function chargeSignup(o: {
+  customer: string;
+  card: string;
+  plan: Plan;
+  properties: { rowId: string; addressId: string; bins: number; price: number }[];
+  receiptEmail: string;
+}) {
+  const { plan, properties } = o;
+  const cents = (n: number) => Math.round(n * 100);
+  const extraOf = (bins: number) => Math.max(0, bins - plan.includedBins) * plan.extraBinPrice;
+  const bases = new Set(properties.map((p) => cents(p.price - extraOf(p.bins))));
+  if (bases.size !== 1) throw new Error("No active Stripe price matches these properties; the can count or price changed since sign-up.");
+  const basePrice = [...bases][0] / 100;
+  const metadata = {
+    res_address_id: properties[0].addressId,
+    res_address_ids: properties.map((p) => p.addressId).join(","),
+    res_subscription_rows: rowsKey(properties.map((p) => p.rowId)),
+    res_plan: plan.id,
+    ...(plan.id === "annual" ? { commitment_months: "12" } : {}),
+  };
+  const description = `${plan.name}: ${properties.length} ${properties.length === 1 ? "property" : "properties"}`;
+
+  if (plan.billing !== "monthly") {
+    const paid = await stripe().paymentIntents.create({
+      amount: properties.reduce((n, p) => n + cents(p.price), 0),
+      currency: "usd",
+      customer: o.customer,
+      payment_method: o.card,
+      off_session: true,
+      confirm: true,
+      receipt_email: o.receiptEmail,
+      description,
+      metadata,
+    });
+    if (paid.status !== "succeeded") throw new Error(`Stripe returned "${paid.status}" for the payment.`);
+    return { subscriptionId: null };
+  }
+  const sub = await stripe().subscriptions.create({
+    customer: o.customer,
+    items: await signupLineItems({ ...plan, basePrice }, properties.map((p) => p.bins)),
+    default_payment_method: o.card,
+    off_session: true,
+    // A refused card throws and leaves no subscription behind.
+    payment_behavior: "error_if_incomplete",
+    description,
+    metadata,
+  });
+  return { subscriptionId: sub.id };
+}
+
+// Charges already made that cover any of these sign-up rows, with the rows each one covers.
+export async function findSignupCharges(customer: string, rowIds: string[]) {
+  const covers = (m: Stripe.Metadata) => (m.res_subscription_rows ?? "").split(",").filter((id) => rowIds.includes(id));
+  const [subs, payments] = await Promise.all([
+    stripe().subscriptions.list({ customer, status: "all", limit: 100 }),
+    stripe().paymentIntents.list({ customer, limit: 100 }),
+  ]);
+  return [
+    ...subs.data.filter((x) => ["active", "trialing", "past_due"].includes(x.status)).map((x) => ({ subscriptionId: x.id as string | null, rowIds: covers(x.metadata) })),
+    ...payments.data.filter((x) => ["succeeded", "processing"].includes(x.status)).map((x) => ({ subscriptionId: null, rowIds: covers(x.metadata) })),
+  ].filter((c) => c.rowIds.length);
 }
 
 // ---------- agreement clients (property managers, hosts) ----------
