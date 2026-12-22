@@ -18,7 +18,7 @@ const updated = {
   faq: "2026-12-22",
   partners: "2026-12-22",
   hosts: "2026-12-22",
-  blogIndex: "2026-12-01",
+  blogIndex: "2026-12-22",
   valetHome: "2026-11-20",
   privacy: "2026-12-22",
   about: "2026-12-14", // the /about and /contact pages on both sites

@@ -121,7 +121,7 @@ export default function SeniorsPage() {
             <li>Check their ZIP code above.</li>
             <li>On the sign-up form, enter their address, trash day and where the cans are kept.</li>
             <li>Choose &quot;Senior household&quot; as the property type, and use your own name, mobile and email.</li>
-            <li>We&apos;ll text you to set up billing before the first visit.</li>
+            <li>{residential.payments.enabled ? "Save a card. We charge it only once we approve the property." : "We'll text you to set up billing before the first visit."}</li>
           </ol>
           <p className="mt-8 rounded-2xl bg-res-mist p-6 md:text-lg">
             Rather talk it through? Call or text us at{" "}
