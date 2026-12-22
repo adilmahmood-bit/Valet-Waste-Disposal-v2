@@ -6,12 +6,12 @@ export type WorkPhoto = { src: string; w: number; h: number; area: string; capti
 export const workPhotos: WorkPhoto[] = [
   {
     src: "/our-work/trash-can-valet-solana-beach.jpg", w: 1280, h: 960, area: "Solana Beach",
-    caption: "Solana Beach: we take this senior customer's heavy bins to the curb and back every week, so they can keep living independently.",
+    caption: "Solana Beach: heavy bins taken to the curb and back every week, so our customer never has to wrestle with them.",
     alt: "Two green waste cans, a blue recycling can and a black EDCO trash can lined up at the curb in front of a home in Solana Beach, CA",
   },
   {
     src: "/our-work/trash-can-valet-carlsbad-hillside.jpg", w: 1280, h: 960, area: "Carlsbad",
-    caption: "Bins on a steep curb in Carlsbad. Trash day is now a thing of the past for this customer.",
+    caption: "Bins on a steep curb in Carlsbad. Trash day is now a thing of the past.",
     alt: "City of Carlsbad green waste can and gray trash can at a sloped curb in front of a two-story home in Carlsbad, CA",
   },
   {
