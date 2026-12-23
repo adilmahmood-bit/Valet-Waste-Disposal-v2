@@ -445,6 +445,16 @@ async function createQuarterlyCheckout(o: { customerId: string; stripeCustomerId
   });
 }
 
+// When a client subscription first charges. Stripe rejects a billing_cycle_anchor more than one
+// billing period away (e.g. January paid in December, autopay from February 1), so a start that
+// far out is a free period ending that day (trial_end), which then becomes the billing day. The
+// shortest month is 28 days, so anything within that per month of the period is always allowed.
+// Measured from when the checkout was made, so a webhook retry days later decides the same way.
+export function firstChargeTiming(anchor: number, months: number, checkoutCreated: number) {
+  const far = anchor - checkoutCreated > months * 28 * 86400;
+  return far ? { trial_end: anchor } : { billing_cycle_anchor: anchor };
+}
+
 // After a client's checkout: put the saved bank account or card on a monthly subscription, one
 // item per property at its rate, first charged on the 1st (the anchor saved on the checkout).
 // Returns null while the payment method isn't usable yet (a bank account still being verified);
@@ -490,16 +500,23 @@ export async function startClientSubscription(session: Stripe.Checkout.Session, 
     while (midnightPacific(next) <= Math.floor(Date.now() / 1000) + 60) next = addMonthsISO(next, 3);
     return midnightPacific(next);
   };
+  // Paid late, a monthly plan starts now and is always within a month of the next 1st.
+  const timing =
+    onTime || quarterly
+      ? firstChargeTiming(onTime ? anchor : quarterAnchor(), quarterly ? 3 : 1, session.created)
+      : { billing_cycle_anchor: nextFirstOfMonth() };
+  const trial = "trial_end" in timing;
   return stripe().subscriptions.create(
     {
       customer,
       items,
       default_payment_method: pmId,
-      billing_cycle_anchor: onTime ? anchor : quarterly ? quarterAnchor() : nextFirstOfMonth(),
+      ...timing,
       proration_behavior: onTime || quarterly ? "none" : "create_prorations",
       description: `Valet Trash service, ${lines.length} ${lines.length === 1 ? "property" : "properties"}${quarterly ? ", billed quarterly" : ""}`,
       metadata: { res_kind: "client", res_customer_id: session.metadata?.res_customer_id ?? "", res_address_ids: lines.map((l) => l.addressId).join(",") },
     },
-    { idempotencyKey: `res-clientsub-${session.id}` },
+    // Its own key for the free-period form: Stripe refuses a key reused with different parameters.
+    { idempotencyKey: `res-clientsub-${trial ? "trial-" : ""}${session.id}` },
   );
 }
