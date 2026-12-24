@@ -3,6 +3,7 @@ import Link from "next/link";
 import { IconBuildingCommunity, IconFileCertificate, IconHeartHandshake, IconBuildingCottage } from "@tabler/icons-react";
 import { residential } from "@/config/residential";
 import { PARENT, breadcrumbs } from "@/components/residential/schema";
+import { contactHref } from "@/components/residential/contactTopics";
 import JsonLd from "@/components/JsonLd";
 
 export const metadata: Metadata = {
@@ -12,28 +13,27 @@ export const metadata: Metadata = {
 };
 
 const { contact, maxPropertiesPerSignup: max } = residential;
-const mail = (subject: string, body: string) => `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
 const groups = [
   {
     icon: IconBuildingCottage,
     title: "Property and rental managers",
     text: `Each property keeps its own trash day, access notes and photos, and one account shows them all. Sign up to ${max} online with one checkout. For more, we'll quote the portfolio.`,
-    ask: mail("Quote for several properties", "Company:\nNumber of properties:\nAreas or ZIP codes:\nCans per property (about):\nBest number to reach you:\n"),
+    ask: contactHref("portfolio"),
     label: "Ask for a portfolio quote",
   },
   {
     icon: IconBuildingCommunity,
     title: "HOAs and communities",
     text: "You can start with a few homes and add more later. Tell us how many are interested and any rules about when cans can be out.",
-    ask: mail("Trash can valet for our HOA", "Community name and city:\nNumber of homes interested:\nTrash day:\nRules about cans:\nBest number to reach you:\n"),
+    ask: contactHref("community"),
     label: "Ask about your community",
   },
   {
     icon: IconHeartHandshake,
     title: "Senior-care advisors and families",
     text: "We take the cans out and bring them back, and nobody needs to be home. A family member or coordinator can be the contact for billing and schedule texts. We don't provide care or medical services.",
-    ask: mail("Trash help for a client", "City or ZIP code:\nWho should we contact, and how:\n"),
+    ask: contactHref("referral"),
     label: "Refer someone",
   },
 ];
@@ -59,7 +59,7 @@ export default function PartnersPage() {
               <g.icon size={30} className="text-res-teal-dark" aria-hidden="true" />
               <h2 className="mt-3 text-lg font-semibold">{g.title}</h2>
               <p className="mt-1 flex-1 text-slate-700 leading-relaxed">{g.text}</p>
-              <a href={g.ask} className="mt-4 font-semibold text-res-teal-dark underline underline-offset-4">{g.label}</a>
+              <Link href={g.ask} className="mt-4 font-semibold text-res-teal-dark underline underline-offset-4">{g.label}</Link>
             </div>
           ))}
         </div>
@@ -77,9 +77,9 @@ export default function PartnersPage() {
             <li>Our staff are background-checked.</li>
           </ul>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a href={mail("Insurance certificate request", "Company:\nCertificate holder name and address, if needed:\n")} className="rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-navy">
+            <Link href={contactHref("insurance")} className="rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-navy">
               Request our insurance certificate
-            </a>
+            </Link>
             <Link href="/residential/signup/full?multi=1" className="rounded-full border-2 border-res-navy px-6 py-3 font-semibold hover:bg-res-navy hover:text-white">
               Sign up to {max} properties
             </Link>
