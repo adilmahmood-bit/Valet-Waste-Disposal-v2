@@ -66,6 +66,35 @@ export const residential = {
       endTime: "21:30",
       depot: { latitude: 33.0048, longitude: -117.24073 },
       driverName: "Adil Mahmood",
+      // The order stops are driven in (Adil's map, 2026-12-24): south from Solana Beach near the
+      // coast, back up inland, then down the coast to Encinitas. See lib/residential/loop-order.ts.
+      loop: [
+        { latitude: 32.991, longitude: -117.271 }, // Solana Beach
+        { latitude: 32.955, longitude: -117.26 }, // Del Mar
+        { latitude: 32.9, longitude: -117.225 }, // Sorrento Valley
+        { latitude: 32.84, longitude: -117.24 }, // La Jolla
+        { latitude: 32.797, longitude: -117.24 }, // Pacific Beach
+        { latitude: 32.75, longitude: -117.185 }, // Old Town, Mission Hills
+        { latitude: 32.715, longitude: -117.15 }, // downtown San Diego
+        { latitude: 32.675, longitude: -117.1 }, // National City
+        { latitude: 32.63, longitude: -117.085 }, // Chula Vista
+        { latitude: 32.578, longitude: -117.1 }, // Imperial Beach
+        { latitude: 32.57, longitude: -117.06 }, // San Ysidro, the turn back north
+        { latitude: 32.66, longitude: -117.02 }, // Bonita
+        { latitude: 32.72, longitude: -117.01 }, // Spring Valley
+        { latitude: 32.765, longitude: -117.03 }, // La Mesa
+        { latitude: 32.84, longitude: -117.02 }, // Santee
+        { latitude: 32.96, longitude: -117.04 }, // Poway
+        { latitude: 33.115, longitude: -117.08 }, // Escondido
+        { latitude: 33.143, longitude: -117.17 }, // San Marcos
+        { latitude: 33.2, longitude: -117.24 }, // Vista
+        { latitude: 33.19, longitude: -117.36 }, // Oceanside
+        { latitude: 33.15, longitude: -117.335 }, // Carlsbad
+        { latitude: 33.045, longitude: -117.28 }, // Encinitas
+        { latitude: 33.018, longitude: -117.26 }, // Cardiff, back toward the start
+      ],
+      // How far back along the loop a stop may go when that makes the drive shorter.
+      loopSlackKm: 5,
     },
   },
 
