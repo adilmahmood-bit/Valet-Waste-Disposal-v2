@@ -8,6 +8,7 @@ import Reviews from "@/components/residential/Reviews";
 import PhotoProof from "@/components/residential/PhotoProof";
 import StickyCta from "@/components/residential/StickyCta";
 import { cityPages } from "@/components/residential/cities";
+import { reliableFaq } from "@/components/residential/faq";
 import JsonLd from "@/components/JsonLd";
 import { SITE, businessRef, residentialBusiness, offers, faqPage, breadcrumbs } from "@/components/residential/schema";
 
@@ -57,8 +58,9 @@ function hostFaqs(weekly: Plan, annual: Plan): { q: string; a: string; node?: Re
     },
     {
       q: "Do you clean trash cans?",
-      a: `Yes, as an add-on to weekly service. Call or text us at ${contact.phone} for a quote.`,
+      a: `Yes, as a monthly or quarterly add-on to our weekly service. Call or text us at ${contact.phone} for a quote.`,
     },
+    reliableFaq,
     {
       q: "Are you insured?",
       a: "Yes. We carry general liability insurance and can send you the certificate. Our staff are background-checked.",
@@ -144,7 +146,7 @@ export default function HostsPage() {
           <h2 className="text-2xl md:text-3xl font-bold text-center">How it works</h2>
           <ol className="mt-6 grid gap-4 md:grid-cols-3 md:gap-6">
             {steps.map((s, i) => (
-              <li key={s.title} className="rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+              <li key={s.title} className="lift rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
                 <p className="text-sm font-semibold text-res-teal-dark">Step {i + 1}</p>
                 <h3 className="mt-1 font-semibold text-lg">{s.title}</h3>
                 <p className="mt-1 text-slate-700">{s.text}</p>

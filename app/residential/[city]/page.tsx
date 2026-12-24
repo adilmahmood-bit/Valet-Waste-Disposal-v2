@@ -133,7 +133,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
               <ul className={`mt-3 grid grid-cols-1 gap-4 ${city.workPhotos.shots.length > 1 ? "sm:grid-cols-2" : ""}`}>
                 {city.workPhotos.shots.map((s) => (
                   <li key={s.src}>
-                    <figure className="overflow-hidden rounded-2xl border border-slate-200">
+                    <figure className="lift overflow-hidden rounded-2xl border border-slate-200">
                       <Image src={s.src} alt={s.alt} width={1280} height={720} sizes="(min-width: 640px) 720px, 100vw" className="aspect-video w-full object-cover" />
                       <figcaption className="p-3 text-sm text-slate-700">{s.caption}</figcaption>
                     </figure>
@@ -165,7 +165,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
           </div>
 
           {city.strHeavy && (
-            <Link href="/hosts" className="mt-8 flex items-start gap-3 rounded-2xl bg-res-mist p-5 hover:ring-2 hover:ring-res-teal">
+            <Link href="/hosts" className="lift mt-8 flex items-start gap-3 rounded-2xl bg-res-mist p-5 hover:ring-2 hover:ring-res-teal">
               <IconBuildingCottage size={28} className="text-res-teal-dark shrink-0" aria-hidden="true" />
               <span>
                 <span className="block font-semibold">Run a short-term rental in {city.name}?</span>

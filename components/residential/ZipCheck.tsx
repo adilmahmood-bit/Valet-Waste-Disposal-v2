@@ -22,7 +22,7 @@ export default function ZipCheck({ plan, dark = false, bar = false }: { plan?: s
 
   const id = useId();
   const muted = dark ? "text-white/80" : "text-slate-600";
-  const box = `mt-4 rounded-2xl p-4 ${dark ? "bg-white/10" : "bg-res-mist"}`;
+  const box = `mt-4 rounded-2xl p-4 ${bar ? "bg-res-navy/30" : dark ? "bg-white/10" : "bg-res-mist"}`;
 
   return (
     <div id={bar ? undefined : "check"} className="scroll-mt-24">
@@ -77,7 +77,7 @@ export default function ZipCheck({ plan, dark = false, bar = false }: { plan?: s
       {checked?.kind === "zip" && checked.served && (
         <div className={box} role="status">
           <p className="font-semibold">Good news: we serve {checked.zip}.</p>
-          <NextSteps zip={checked.zip} plan={plan} dark={dark} />
+          <NextSteps zip={checked.zip} plan={plan} dark={dark} bar={bar} />
         </div>
       )}
 
@@ -101,7 +101,7 @@ export default function ZipCheck({ plan, dark = false, bar = false }: { plan?: s
               .
             </p>
           )}
-          <NextSteps place={checked.match.name} plan={plan} dark={dark} />
+          <NextSteps place={checked.match.name} plan={plan} dark={dark} bar={bar} />
         </div>
       )}
 
@@ -116,7 +116,7 @@ export default function ZipCheck({ plan, dark = false, bar = false }: { plan?: s
 }
 
 // The two ways forward once we know we serve them.
-function NextSteps({ zip, place, plan, dark }: { zip?: string; place?: string; plan?: string; dark: boolean }) {
+function NextSteps({ zip, place, plan, dark, bar }: { zip?: string; place?: string; plan?: string; dark: boolean; bar: boolean }) {
   const signup = new URLSearchParams({ ...(zip && { zip }), ...(plan && { plan }) }).toString();
   const contact = new URLSearchParams({ place: zip ?? place ?? "" }).toString();
   const button = "block rounded-full border-2 px-5 py-3 text-center font-semibold transition-colors";
@@ -137,7 +137,7 @@ function NextSteps({ zip, place, plan, dark }: { zip?: string; place?: string; p
         <Link
           href={`/contact?${contact}`}
           onClick={() => trackEvent("choose_contact")}
-          className={`${button} ${dark ? "border-white/70 text-white hover:border-res-teal hover:text-res-teal" : "border-res-navy text-res-navy hover:bg-res-navy hover:text-white"}`}
+          className={`${button} ${bar ? "border-white/70 text-white hover:border-white hover:bg-white hover:text-res-navy" : dark ? "border-white/70 text-white hover:border-res-teal hover:text-res-teal" : "border-res-navy text-res-navy hover:bg-res-navy hover:text-white"}`}
         >
           Contact us
         </Link>

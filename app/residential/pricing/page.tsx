@@ -52,7 +52,7 @@ export default function PricingPage() {
 
       <p className="mt-8 mx-auto w-fit rounded-full bg-[#40D6DC] px-4 py-2 md:px-[30px] md:py-3 text-center text-sm md:text-lg font-bold text-res-navy shadow-md">No setup cost. No hidden fees.</p>
 
-      <section className="mt-8 max-w-4xl mx-auto rounded-2xl bg-res-navy p-6 md:p-10 text-center text-white">
+      <section className="lift mt-8 max-w-4xl mx-auto rounded-2xl bg-res-navy p-6 md:p-10 text-center text-white">
         <h2 className="text-2xl md:text-4xl font-bold leading-tight">{discount.minProperties} or more properties?</h2>
         <p className="mt-2 text-lg md:text-2xl font-bold text-[#7FDDE6]">You may qualify for an additional discount.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -61,7 +61,7 @@ export default function PricingPage() {
         </div>
       </section>
 
-      <section className="mt-6 max-w-4xl mx-auto rounded-2xl bg-res-mist p-6 text-center">
+      <section className="lift mt-6 max-w-4xl mx-auto rounded-2xl bg-res-mist p-6 text-center">
         <h2 className="text-xl font-bold">Several homes or rentals?</h2>
         <p className="mt-2 text-slate-700">
           <Link href="/residential/signup/full?multi=1" className="font-semibold text-res-teal-dark underline underline-offset-4">
@@ -75,7 +75,7 @@ export default function PricingPage() {
         <h2 className="text-2xl md:text-3xl font-bold text-center">Additional services</h2>
         <ul className="mt-6 md:mt-8 grid gap-4 md:grid-cols-3 md:gap-6">
           {extras.map((x) => (
-            <li key={x.title} className="flex flex-col rounded-2xl border border-slate-200 p-5 md:p-6">
+            <li key={x.title} className="lift flex flex-col rounded-2xl border border-slate-200 p-5 md:p-6">
               <x.icon size={30} className="text-res-teal-dark" aria-hidden="true" />
               <h3 className="mt-3 text-lg font-semibold">{x.title}</h3>
               <p className="mt-1 flex-1 text-slate-700">{x.text}</p>

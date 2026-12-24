@@ -45,7 +45,7 @@ export default function PhotoProof() {
         <ul className="grid grid-cols-2 gap-3 md:gap-5">
           {shots.map((s) => (
             <li key={s.src}>
-              <figure className="relative overflow-hidden rounded-2xl bg-white shadow-sm">
+              <figure className="lift relative overflow-hidden rounded-2xl bg-white shadow-sm">
                 <Image src={s.src} alt={s.alt} width={s.w} height={s.h} sizes={s.w > s.h ? "(min-width: 768px) 640px, 90vw" : "(min-width: 768px) 350px, 50vw"} className="aspect-square w-full object-cover" style={{ objectPosition: s.position }} />
                 <p className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/70 via-black/45 to-transparent px-2.5 pt-2 pb-6 md:px-3 md:pt-3 font-mono text-[10px] leading-snug sm:text-xs md:text-sm md:leading-snug font-bold text-white [text-shadow:0_1px_2px_#000]">
                   <span className="block uppercase">

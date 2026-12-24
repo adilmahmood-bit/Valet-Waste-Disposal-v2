@@ -55,7 +55,7 @@ export default function PartnersPage() {
       <section className="py-10 md:py-16">
         <div className="max-w-6xl mx-auto px-4 grid gap-4 md:grid-cols-3 md:gap-6">
           {groups.map((g) => (
-            <div key={g.title} className="flex flex-col rounded-2xl bg-res-mist p-5 md:p-6">
+            <div key={g.title} className="lift flex flex-col rounded-2xl bg-res-mist p-5 md:p-6">
               <g.icon size={30} className="text-res-teal-dark" aria-hidden="true" />
               <h2 className="mt-3 text-lg font-semibold">{g.title}</h2>
               <p className="mt-1 flex-1 text-slate-700 leading-relaxed">{g.text}</p>

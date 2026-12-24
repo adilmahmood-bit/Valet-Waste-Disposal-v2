@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { IconHome, IconPlaneDeparture, IconHeartHandshake, IconBuildingCottage, IconPhone, IconMessage, IconCheck } from "@tabler/icons-react";
+import { IconHome, IconPlaneDeparture, IconHeartHandshake, IconBuildingCottage, IconPhone, IconMessage, IconCheck, IconUser } from "@tabler/icons-react";
 import { residential, planById, money } from "@/config/residential";
 import { SITE, residentialBusiness, businessRef, areaServed, offers } from "@/components/residential/schema";
 import JsonLd from "@/components/JsonLd";
@@ -121,7 +121,7 @@ export default function ResidentialHome() {
           </div>
 
           {/* Price card: desktop only. On phones the price sits under the ZIP check and in Plans below. */}
-          <div className="hidden md:block rounded-3xl bg-res-navy/80 border border-white/10 p-8">
+          <div className="lift hidden md:block rounded-3xl bg-res-navy/80 border border-white/10 p-8">
             <p className="text-sm text-white/70">{weekly.name}</p>
             <p className="mt-1 flex items-baseline gap-2">
               <span className="text-5xl font-bold">{money(weekly.basePrice)}</span>
@@ -184,6 +184,16 @@ export default function ResidentialHome() {
         <div className="max-w-6xl mx-auto px-4">
           <h2 className={heading}>Who we serve</h2>
           <div className="mt-6 md:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
+            {/* Wide lead tile: the reason the business exists. Keep it (Adil, 2026-12-24). */}
+            <div className="lift col-span-2 lg:col-span-4 flex items-start md:items-center gap-4 md:gap-6 rounded-2xl md:rounded-3xl bg-white border border-slate-200 p-4 md:p-6">
+              <IconUser className="size-[30px] md:size-[40px] text-res-teal-dark shrink-0" aria-hidden="true" />
+              <div>
+                <p className="font-semibold text-lg md:text-xl leading-snug">You</p>
+                <p className="mt-1 text-sm md:text-base text-slate-600 leading-snug">
+                  Everyday people, like you, who hate taking out the trash as much as we used to. That&apos;s why we built this business.
+                </p>
+              </div>
+            </div>
             {audiences.map((a) => {
               const body = (
                 <>
@@ -193,7 +203,7 @@ export default function ResidentialHome() {
                   {a.href && <p className="mt-2 md:mt-3 text-sm md:text-base font-semibold text-res-teal-dark">Learn more →</p>}
                 </>
               );
-              const box = "rounded-2xl md:rounded-3xl bg-white border border-slate-200 p-4 md:p-6";
+              const box = "lift rounded-2xl md:rounded-3xl bg-white border border-slate-200 p-4 md:p-6";
               return a.href ? (
                 <Link key={a.title} href={a.href} className={`${box} hover:border-res-teal`}>{body}</Link>
               ) : (
