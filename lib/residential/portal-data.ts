@@ -1,6 +1,6 @@
 import { db, must, type AddressRow, type PauseRow, type ShiftRow, type SubscriptionRow } from "./db";
 import { resolvePhotoUrls } from "./photos";
-import { cityHolidayShifts, holidayMoving } from "./holidays";
+import { holidayMoving, shiftsFor } from "./holidays";
 import { addDays, effectivePickup, todaySD, weekStart } from "./schedule";
 
 // Everything the customer portal (/account) shows, read from Supabase for one customer.
@@ -94,7 +94,7 @@ export async function loadPortal(customerId: string): Promise<PortalProperty[]> 
     if (active) {
       for (let w = 0; upcoming.length < UPCOMING && w < UPCOMING + 10; w++) {
         const week = addDays(weekStart(today), 7 * w);
-        const pickup = effectivePickup(address.trash_day, address.zip, week, [...(shifts as ShiftRow[]), ...cityHolidayShifts(address.city, Number(week.slice(0, 4)))]);
+        const pickup = effectivePickup(address.trash_day, address.zip, week, shiftsFor(address.city, address.zip, shifts as ShiftRow[], Number(week.slice(0, 4))));
         const nominal = effectivePickup(address.trash_day, address.zip, week, []);
         if (pickup < today) continue;
         if (sub?.start_date && pickup < sub.start_date) continue;

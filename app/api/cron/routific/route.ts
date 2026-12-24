@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/residential/db";
 import { syncRoutific } from "@/lib/residential/routific-sync";
 import { fillMissingPhotos } from "@/lib/residential/routific-webhook";
+import { alertMissingHaulers } from "@/lib/residential/holiday-check";
 import { catchUpRouteMileage, syncRollinTrips } from "@/lib/residential/mileage";
 
 // Called on a schedule (Supabase pg_cron + pg_net) to keep Routific in step with tonight's
@@ -31,6 +32,8 @@ export async function POST(req: Request) {
   try {
     const result = await syncRoutific({ dryRun, from: from ?? undefined });
     if (!dryRun) {
+      // New addresses whose hauler we don't know, so their holidays can't be applied.
+      await alertMissingHaulers().catch((e) => console.error("[cron:routific] hauler check failed", e));
       // Proof photos that reached Routific after their stop was marked done.
       const photos = await fillMissingPhotos().catch((e) => (console.error("[cron:routific] photo catch-up failed", e), 0));
       if (photos) console.log(`[cron:routific] added ${photos} late proof photos`);

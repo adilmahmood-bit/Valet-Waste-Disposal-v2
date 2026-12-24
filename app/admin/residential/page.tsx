@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/residential/admin-auth";
 import { buildRoute, groupByZip, mapLink, type RouteList, type Stop } from "@/lib/residential/routes";
+import { addressesToCheck } from "@/lib/residential/holiday-check";
 import { addDays, formatLong, todaySD } from "@/lib/residential/schedule";
 import { accessFlagLabel, planById } from "@/config/residential";
 import { markVisit } from "./actions";
@@ -11,8 +12,9 @@ export default async function RoutesPage({ searchParams }: { searchParams: Promi
   const date = raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : todaySD();
 
   let route: RouteList;
+  let toCheck: Awaited<ReturnType<typeof addressesToCheck>>;
   try {
-    route = await buildRoute(date);
+    [route, toCheck] = await Promise.all([buildRoute(date), addressesToCheck()]);
   } catch (e) {
     return <SetupNotice error={e} />;
   }
@@ -36,6 +38,12 @@ export default async function RoutesPage({ searchParams }: { searchParams: Promi
         </form>
       </div>
 
+      {toCheck.length > 0 && (
+        <p className="rounded-xl bg-amber-100 text-amber-950 px-4 py-3 text-sm print:hidden">
+          Hauler to check, so holidays may be wrong: {toCheck.map((a) => `${a.street}, ${a.city}`).join("; ")}.{" "}
+          <a href="/admin/residential/shifts#addresses" className="font-semibold underline">See why</a>
+        </p>
+      )}
       {route.shiftsApplied.length > 0 && (
         <p className="rounded-xl bg-amber-100 text-amber-950 px-4 py-3 text-sm">
           Holiday shift this week:{" "}
