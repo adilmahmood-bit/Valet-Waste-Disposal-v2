@@ -275,9 +275,13 @@ async function handle(req: NextRequest) {
     ...(contactMismatch ? ["", contactMismatch] : []),
   ].join("\n");
 
+  // Every sign-up gets a welcome call (Adnan, 2026-12-23).
+  const callFor = `Call ${name} at ${mobile} to introduce yourself. Ask about special instructions, and confirm whether they're a homeowner or a property manager (they picked: ${propertyTypeLabel(propertyType) || "nothing"}).`;
+
   after(async () => {
     const contactId = await syncCustomer(customerId);
     if (contactId) {
+      await addTask(contactId, `Welcome call: ${name}`, `${callFor}\n\n${summary}`, `address:${rows[0].addressId}`).catch(() => {});
       for (const i of rows) {
         await addNote(
           contactId,
@@ -321,7 +325,7 @@ async function handle(req: NextRequest) {
     await sendEmail(
       residential.notifyEmail,
       `${!ready.length ? "Quote needed" : payNow ? "New sign-up (no card yet)" : "New residential sign-up"}: ${what}`,
-      `${startDate ? `${payNow ? "Earliest first" : "First"} service ${startDate}.` : ""}${quoteRows.length ? `${startDate ? "\n" : ""}Quote needed for ${quoteRows.map((i) => `${i.full} (${i.reason})`).join("; ")}.` : ""}${payNow ? "\nThey were sent to Stripe to save a card. Nothing is charged. You'll get a second email to approve them once the card is saved." : ""}\n\n${summary}`,
+      `${startDate ? `${payNow ? "Earliest first" : "First"} service ${startDate}.` : ""}${quoteRows.length ? `${startDate ? "\n" : ""}Quote needed for ${quoteRows.map((i) => `${i.full} (${i.reason})`).join("; ")}.` : ""}${payNow ? "\nThey were sent to Stripe to save a card. Nothing is charged. You'll get a second email to approve them once the card is saved." : ""}\n\n${callFor}\n\n${summary}`,
       email,
     );
   });

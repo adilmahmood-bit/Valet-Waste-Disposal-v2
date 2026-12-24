@@ -2,8 +2,7 @@ import Link from "next/link";
 import { IconCheck, IconMessage } from "@tabler/icons-react";
 import { enabledPlans, money } from "@/config/residential";
 
-// asterisk: mark monthly prices with * for the multi-property discount footnote (pricing page).
-export default function PlanCards({ asterisk = false }: { asterisk?: boolean }) {
+export default function PlanCards() {
   const plans = enabledPlans();
   return (
     <div className={`grid gap-5 ${plans.length > 2 ? "md:grid-cols-3 max-w-5xl" : "md:grid-cols-2 max-w-4xl"} mx-auto`}>
@@ -20,7 +19,7 @@ export default function PlanCards({ asterisk = false }: { asterisk?: boolean }) 
             <h3 className="text-lg font-semibold">{p.name}</h3>
             <p className="mt-1 text-sm text-slate-600">{p.blurb}</p>
             <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
-              <span className={`text-5xl font-bold ${p.mostPopular ? "text-res-teal-dark" : "text-[#9A4519]"}`}>{money(p.basePrice)}{asterisk && p.billing === "monthly" && <sup className="text-2xl">*</sup>}</span>
+              <span className={`text-5xl font-bold ${p.mostPopular ? "text-res-teal-dark" : "text-[#9A4519]"}`}>{money(p.basePrice)}</span>
               <span className="text-slate-600">{p.billing === "monthly" ? "/ month" : "one time"}</span>
             </p>
             <p className="mt-2 text-sm text-slate-600">

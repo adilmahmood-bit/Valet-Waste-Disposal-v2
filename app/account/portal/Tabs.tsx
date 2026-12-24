@@ -78,14 +78,13 @@ export function AddTab({ preview }: { preview: boolean }) {
   );
 }
 
-export function ReferTab({ link, referrals }: { link: string | null; referrals: { name: string; since: string; active: boolean }[] }) {
+export function ReferTab({ offer, link, referrals }: { offer: string; link: string | null; referrals: { name: string; since: string; active: boolean }[] }) {
   return (
     <>
       <Card>
-        <h2 className="font-semibold text-lg">Refer a friend</h2>
+        <h2 className="font-semibold text-lg">{offer}</h2>
         <p className="mt-1 text-sm" style={{ color: P.muted }}>
-          Know another host, a property owner or a neighbor who&apos;d like their cans handled? Send them your link. When they sign up with it, they show up below so we
-          know you sent them.
+          Send them your link and have them sign up with it. You earn the reward once their service starts. You can follow their progress below.
         </p>
         <div className="mt-4">{link ? <CopyLink url={link} /> : <p className="text-sm">Your link will appear here.</p>}</div>
       </Card>

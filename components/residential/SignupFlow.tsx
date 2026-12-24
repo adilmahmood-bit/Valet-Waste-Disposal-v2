@@ -29,7 +29,7 @@ type Form = Property & {
   termsAccepted: boolean;
 };
 
-const blankProperty: Property = { street: "", city: "", zip: "", trashDay: "", bins: 3, accessFlags: [], gateCode: "", accessNotes: "" };
+const blankProperty: Property = { street: "", city: "", zip: "", trashDay: "", bins: 2, accessFlags: [], gateCode: "", accessNotes: "" };
 const MAX = residential.maxPropertiesPerSignup;
 
 const propertyOf = (f: Form): Property => ({
@@ -166,7 +166,8 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
       {step === 0 && !saved.length && (
         <p className="mt-2 text-slate-600">
           {props.multi ? "Start with your first property. You can add" : "More than one property? You can add"} up to {MAX} and sign up with one checkout. For more than {MAX},{" "}
-          <a href={`sms:${residential.contact.phoneHref}`} className="font-semibold text-res-teal-dark underline underline-offset-4">text us</a>.
+          <a href={`sms:${residential.contact.phoneHref}`} className="font-semibold text-res-teal-dark underline underline-offset-4">text us</a>. Questions first?{" "}
+          <Link href="/contact" className="font-semibold text-res-teal-dark underline underline-offset-4">Contact us</Link>.
         </p>
       )}
       {step < 2 && saved.length > 0 && (
@@ -243,6 +244,7 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
                 <option key={n} value={n}>{n}</option>
               ))}
             </select>
+            <p className="mt-1 text-xs text-slate-500">Count trash, recycling and green waste. Plans cover {plans[0].includedBins}; extra cans are {money(plans[0].extraBinPrice)} each per month.</p>
           </div>
           <fieldset>
             <legend className={label}>Anything we should know about access?</legend>

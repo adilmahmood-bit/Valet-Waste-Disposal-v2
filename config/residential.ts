@@ -86,7 +86,7 @@ export const residential = {
         "Month-to-month billing",
       ],
       basePrice: 49.99, // Set by Adil 2026-12-22 (was 69.99, or 59.99 with the old First50 code)
-      includedBins: 3, // FILL IN
+      includedBins: 2, // Set by Adil 2026-12-23 (was 3)
       extraBinPrice: 5, // FILL IN: per extra bin, per month
       billing: "monthly",
       enabled: true,
@@ -102,7 +102,7 @@ export const residential = {
         "12-month agreement, billed monthly",
       ],
       basePrice: 44.99, // Set by Adil 2026-12-22 (was 64.99, or 54.99 with the old First50 code)
-      includedBins: 3,
+      includedBins: 2,
       extraBinPrice: 5,
       billing: "monthly",
       enabled: true,
@@ -114,7 +114,7 @@ export const residential = {
       blurb: "We roll your trash cans to the curb. You bring them back.",
       includes: ["Cans to the curb the evening before pickup", "Month-to-month billing"],
       basePrice: 35, // FILL IN
-      includedBins: 3,
+      includedBins: 2,
       extraBinPrice: 5,
       billing: "monthly",
       enabled: false, // FILL IN: on or off
@@ -125,17 +125,25 @@ export const residential = {
       blurb: "A single out-and-back visit. No monthly plan.",
       includes: ["Cans out the evening before pickup", "Cans back after pickup"],
       basePrice: 25, // Set by Adil 2026-10-26
-      includedBins: 3,
+      includedBins: 2,
       extraBinPrice: 5,
       billing: "one_time",
       enabled: false, // Taken off the site by Adil 2026-12-22. Kept so old sign-ups still show their plan.
     },
   ] as Plan[],
 
-  // Set by Adil 2026-12-11: shown with an asterisk on the pricing and Airbnb host pages.
+  // Set by Adil 2026-12-11: shown on the pricing and short-term rental pages.
   multiPropertyDiscount: {
     minProperties: 5,
     note: "5 or more properties? You may qualify for an additional discount.",
+  },
+
+  // Referral rewards shown in the customer portal, set by Adil 2026-12-23. Earned once the
+  // referred customer's service starts. Not applied automatically:
+  // Adil sends the gift card or takes the discount off by hand.
+  referral: {
+    managers: "Refer a property manager and get a $50 Visa gift card.",
+    homes: "Refer a friend and get a $15 discount. Refer a neighbor and get a $25 discount.",
   },
 
   // How many properties one sign-up (and one card checkout) can hold. More than this goes to call/text.
@@ -256,6 +264,10 @@ export const quoteRequiredFlags = (flags: string[]) =>
 
 export const sourceLabel = (id: string | null | undefined) =>
   residential.sources.find((s) => s.id === id)?.label ?? id ?? "";
+
+// The referral offer for this customer: rental hosts see the property manager one.
+export const referralOffer = (propertyType: string | null | undefined) =>
+  ["property_manager", "str_host"].includes(propertyType ?? "") ? residential.referral.managers : residential.referral.homes;
 
 export const propertyTypeLabel = (id: string | null | undefined) =>
   residential.propertyTypes.find((p) => p.id === id)?.label ?? id ?? "";

@@ -55,7 +55,7 @@ export function proxy(req: NextRequest) {
   // Each site has its own privacy notice at /privacy; Doorstep's lives under app/residential.
   if (path === "/privacy" || path === "/privacy/") return NextResponse.rewrite(new URL("/residential/privacy", req.url));
   // Same for /about and /contact.
-  if (path === "/about" || path === "/contact") return NextResponse.rewrite(new URL(`/residential${path}`, req.url));
+  if (path === "/about" || path === "/contact") return NextResponse.rewrite(new URL(`/residential${path}${req.nextUrl.search}`, req.url));
   if (blogSlug && homesSlugs.has(blogSlug)) return NextResponse.rewrite(new URL(`/residential/blog/${blogSlug}`, req.url));
   if (blogSlug && apartmentSlugs.has(blogSlug)) return moved(req, VALET, path);
   // Short links to the STR host portal demo. Temporary redirects so they can be repointed later.

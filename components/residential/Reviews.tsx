@@ -16,10 +16,10 @@ const reviews = [
     text: "Door step disposal is the most professional trash valet I’ve worked with in along time, he’s always on time to taking out my bins and bringing them back. I would recommend him at any time!",
   },
   {
-    name: "Justin",
-    date: "2026-12-09",
-    role: "STR manager",
-    text: "Adil has been a pleasure to work with. Very responsive plus I have a photo dashboard for me to check in on all my properties. Would recommend if you're looking for somebody reliable.",
+    name: "Dana",
+    date: "2026-12-23",
+    role: "Residential customer",
+    text: "I'm very happy with this service. I have a few steps to the street that make it awkward for me to manage the trash cans. I called Doorstep Disposal to see if they could help. Adil called me right back with costs and services. Very helpful. No more worries. Thank you.",
   },
 ];
 
