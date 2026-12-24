@@ -50,7 +50,9 @@ export default function PricingPage() {
         <PlanCards />
       </div>
 
-      <section className="mt-10 max-w-4xl mx-auto rounded-2xl bg-res-navy p-6 md:p-10 text-center text-white">
+      <p className="mt-8 mx-auto w-fit rounded-full bg-[#40D6DC] px-4 py-2 md:px-[30px] md:py-3 text-center text-sm md:text-lg font-bold text-res-navy shadow-md">No setup cost. No hidden fees.</p>
+
+      <section className="mt-8 max-w-4xl mx-auto rounded-2xl bg-res-navy p-6 md:p-10 text-center text-white">
         <h2 className="text-2xl md:text-4xl font-bold leading-tight">{discount.minProperties} or more properties?</h2>
         <p className="mt-2 text-lg md:text-2xl font-bold text-[#7FDDE6]">You may qualify for an additional discount.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
