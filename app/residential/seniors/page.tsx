@@ -3,6 +3,7 @@ import Link from "next/link";
 import { IconUserCheck, IconUsers, IconKey, IconCalendarRepeat, IconShieldCheck } from "@tabler/icons-react";
 import { residential, planById, money } from "@/config/residential";
 import ZipCheck from "@/components/residential/ZipCheck";
+import { SeniorsReview } from "@/components/residential/Reviews";
 import StickyCta from "@/components/residential/StickyCta";
 import JsonLd from "@/components/JsonLd";
 import { SITE, residentialBusiness, businessRef, areaServed, offers, breadcrumbs, faqPage } from "@/components/residential/schema";
@@ -101,6 +102,8 @@ export default function SeniorsPage() {
           </div>
         </div>
       </section>
+
+      <SeniorsReview />
 
       <section className="py-10 md:py-16">
         <div className="max-w-5xl mx-auto px-4 grid sm:grid-cols-2 gap-4 md:gap-6">

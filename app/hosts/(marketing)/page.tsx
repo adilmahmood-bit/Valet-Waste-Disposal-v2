@@ -137,7 +137,7 @@ export default function HostsPage() {
         </div>
       </section>
 
-      <Reviews />
+      <Reviews page="str" />
 
       <section className="bg-slate-50 py-10 md:py-16">
         <div className="max-w-5xl mx-auto px-4">
