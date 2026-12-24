@@ -29,7 +29,7 @@ export default function DoorstepBlogIndex() {
         <ul className="mt-10 space-y-6">
           {posts.map((p) => (
             <li key={p.slug}>
-              <Link href={`/blog/${p.slug}`} className="group block rounded-3xl border border-res-navy/10 bg-white overflow-hidden hover:shadow-md transition-shadow">
+              <Link href={`/blog/${p.slug}`} className="lift group block rounded-3xl border border-res-navy/10 bg-white overflow-hidden">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.image.src} alt={p.image.alt} width={p.image.width} height={p.image.height} className="w-full h-48 object-cover" />
                 <div className="p-6">

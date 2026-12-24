@@ -146,7 +146,7 @@ export default function NorthCountyPage() {
             {northCountyPlaces.map((p) => {
               const collector = p.collectorKey ? trashCollectors[p.collectorKey] : undefined;
               return (
-                <li key={p.name} className="rounded-xl border border-slate-200 p-4">
+                <li key={p.name} className="lift rounded-xl border border-slate-200 p-4">
                   {p.slug ? (
                     <Link href={`/residential/${p.slug}`} className="font-semibold hover:text-res-teal-dark">
                       {p.name} <span className="text-res-teal-dark">→</span>
@@ -203,7 +203,7 @@ export default function NorthCountyPage() {
           </div>
         </div>
         <div className="max-w-3xl mx-auto px-4">
-          <Link href="/hosts" className="mt-8 flex items-start gap-3 rounded-2xl bg-res-mist p-5 hover:ring-2 hover:ring-res-teal">
+          <Link href="/hosts" className="lift mt-8 flex items-start gap-3 rounded-2xl bg-res-mist p-5 hover:ring-2 hover:ring-res-teal">
             <IconBuildingCottage size={28} className="text-res-teal-dark shrink-0" aria-hidden="true" />
             <span>
               <span className="block font-semibold">Run a short-term rental in North County?</span>

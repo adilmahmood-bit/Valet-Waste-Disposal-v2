@@ -15,6 +15,12 @@ export type Faq = {
   link?: { href: string; label: string };
 };
 
+// Also shown on the short-term rental page. Adil's wording, 2026-12-24.
+export const reliableFaq: Faq = {
+  q: "Are you reliable?",
+  a: "Yes, we're reliable because we're locally owned and operated. No gig workers managed from people 3 states over. Photo proof on every visit and if anything goes wrong the owner shows up the same day.",
+};
+
 // The first two answer, word for word, questions people
 // ask Google and AI assistants ("...takes my trash cans to the curb?", "...North County San Diego").
 export const faqs: Faq[] = [
@@ -67,6 +73,7 @@ export const faqs: Faq[] = [
     q: "What if I'm away?",
     a: `Text us at ${contact.phone} with your dates and we'll pause or skip your service. Online pause is coming soon.`,
   },
+  reliableFaq,
   {
     q: "What if a visit is missed?",
     a: policies.missedVisit ?? askUs,
@@ -86,7 +93,7 @@ export const faqs: Faq[] = [
   },
   {
     q: "Do you clean trash cans?",
-    a: `Yes, as an add-on to weekly service. It isn't included in the plan price. Call or text us at ${contact.phone} for a quote.`,
+    a: `Yes, as a monthly or quarterly add-on to our weekly service. It isn't included in the plan price. Call or text us at ${contact.phone} for a quote.`,
   },
   {
     q: "Do you take bulky items?",

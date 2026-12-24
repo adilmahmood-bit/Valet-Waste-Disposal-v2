@@ -11,7 +11,7 @@ export default function PlanCards() {
         return (
           <div
             key={p.id}
-            className={`relative rounded-2xl border bg-white p-6 flex flex-col border-l-[6px] ${p.mostPopular ? "border-res-teal border-2 border-l-[6px] border-l-res-teal-dark shadow-lg" : "border-slate-200 border-l-[#C9622B]"}`}
+            className={`lift relative rounded-2xl border bg-white p-6 flex flex-col border-l-[6px] ${p.mostPopular ? "border-res-teal border-2 border-l-[6px] border-l-res-teal-dark shadow-lg" : "border-slate-200 border-l-[#C9622B]"}`}
           >
             {badge && (
               <span className={`absolute -top-3 left-6 rounded-full text-white text-xs font-semibold px-3 py-1 ${p.mostPopular ? "bg-res-teal-dark" : "bg-[#C9622B]"}`}>{badge}</span>

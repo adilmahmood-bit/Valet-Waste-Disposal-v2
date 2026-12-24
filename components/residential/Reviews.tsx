@@ -74,7 +74,7 @@ export function SeniorsReview() {
     <section className="pt-10 md:pt-16" aria-labelledby="reviews-heading">
       <div className="max-w-5xl mx-auto px-4">
         <h2 id="reviews-heading" className="text-2xl md:text-3xl font-bold text-center">What our client says</h2>
-        <figure className="mt-6 md:mt-8 rounded-3xl border border-slate-200 bg-white p-6 md:p-10">
+        <figure className="lift mt-6 md:mt-8 rounded-3xl border border-slate-200 bg-white p-6 md:p-10">
           <IconQuoteFilled className="size-12 text-res-teal" aria-hidden="true" />
           <div className="mt-3">
             <Stars size={20} />
@@ -99,7 +99,7 @@ export default function Reviews({ page = "home", className = "py-10 md:py-16" }:
       <div className="max-w-6xl mx-auto px-4">
         <h2 id="reviews-heading" className="text-2xl md:text-3xl font-bold text-center">What our clients say</h2>
         <div className="mt-6 md:mt-10 grid gap-4 lg:grid-cols-5 lg:gap-6">
-          <figure className="lg:col-span-3 flex flex-col justify-center rounded-3xl bg-res-mist p-6 md:p-10">
+          <figure className="lift lg:col-span-3 flex flex-col justify-center rounded-3xl bg-res-mist p-6 md:p-10">
             <IconQuoteFilled className="size-12 md:size-16 text-res-teal" aria-hidden="true" />
             <div className="mt-3">
               <Stars size={20} />
@@ -109,7 +109,7 @@ export default function Reviews({ page = "home", className = "py-10 md:py-16" }:
           </figure>
           <div className="lg:col-span-2 grid gap-4 lg:gap-6">
             {rest.map((r) => (
-              <figure key={r.name} className="flex flex-col rounded-3xl border border-slate-200 bg-white p-6 md:p-7">
+              <figure key={r.name} className="lift flex flex-col rounded-3xl border border-slate-200 bg-white p-6 md:p-7">
                 <Stars size={18} />
                 <blockquote className="mt-3 text-slate-700 leading-relaxed">“{r.text}”</blockquote>
                 <Byline r={r} />

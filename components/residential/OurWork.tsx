@@ -38,10 +38,10 @@ export default function OurWork({ className = "pb-10 md:pb-20" }: { className?: 
       <div className="max-w-6xl mx-auto px-4">
         <h2 id="our-work-heading" className="text-2xl md:text-3xl font-bold">Our work around San Diego</h2>
         <p className="mt-2 text-slate-600">Real photos from our routes. Scroll to see more.</p>
-        <ul className="mt-6 -mx-4 px-4 flex gap-4 md:gap-6 overflow-x-auto snap-x snap-mandatory pb-4">
+        <ul className="mt-3 -mx-4 px-4 pt-3 pb-10 -mb-6 flex gap-4 md:gap-6 overflow-x-auto snap-x snap-mandatory scroll-px-4">
           {workPhotos.map((p) => (
             <li key={p.src} className="snap-start shrink-0 w-[78%] sm:w-[45%] lg:w-[31%]">
-              <figure className="h-full rounded-2xl border border-slate-200 bg-white overflow-hidden">
+              <figure className="lift h-full rounded-2xl border border-slate-200 bg-white overflow-hidden">
                 <Image src={p.src} alt={p.alt} title={`Trash can valet in ${p.area}`} width={p.w} height={p.h} sizes={p.w / p.h > 4 / 3 ? "(min-width: 1024px) 480px, (min-width: 640px) 60vw, 104vw" : "(min-width: 1024px) 360px, (min-width: 640px) 45vw, 78vw"} className="w-full aspect-[4/3] object-cover" />
                 <figcaption className="p-4 md:p-5 text-slate-700 leading-relaxed">{p.caption}</figcaption>
               </figure>

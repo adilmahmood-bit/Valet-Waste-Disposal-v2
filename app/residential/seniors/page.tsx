@@ -108,7 +108,7 @@ export default function SeniorsPage() {
       <section className="py-10 md:py-16">
         <div className="max-w-5xl mx-auto px-4 grid sm:grid-cols-2 gap-4 md:gap-6">
           {points.map((p) => (
-            <div key={p.title} className={`rounded-2xl bg-res-mist p-5 md:p-6 ${p.wide ? "sm:col-span-2" : ""}`}>
+            <div key={p.title} className={`lift rounded-2xl bg-res-mist p-5 md:p-6 ${p.wide ? "sm:col-span-2" : ""}`}>
               <p.icon size={28} className="text-res-teal-dark" aria-hidden="true" />
               <h2 className="mt-3 font-semibold text-lg">{p.title}</h2>
               <p className="mt-1 text-slate-700 leading-relaxed">{p.text}</p>
