@@ -15,7 +15,7 @@ export type Faq = {
   link?: { href: string; label: string };
 };
 
-// The first four also show on the home page. The first two answer, word for word, questions people
+// The first two answer, word for word, questions people
 // ask Google and AI assistants ("...takes my trash cans to the curb?", "...North County San Diego").
 export const faqs: Faq[] = [
   {
@@ -83,6 +83,10 @@ export const faqs: Faq[] = [
     a: policies.cancellation
       ? `Month-to-month plans can be cancelled anytime by call, text or email. ${policies.cancellation} The Annual Agreement is a 12-month term.`
       : `Month-to-month plans: call or text us at ${contact.phone}. Notice period: see the service terms.`,
+  },
+  {
+    q: "Do you clean trash cans?",
+    a: `Yes, as an add-on to weekly service. It isn't included in the plan price. Call or text us at ${contact.phone} for a quote.`,
   },
   {
     q: "Do you take bulky items?",

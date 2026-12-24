@@ -1,3 +1,4 @@
+import { referralOffer } from "@/config/residential";
 import type { PortalCustomer } from "@/lib/residential/portal-auth";
 import { loadPortal } from "@/lib/residential/portal-data";
 import { customerRequests, referralCodeFor, referralsFor, teamFor } from "@/lib/residential/portal-requests";
@@ -10,7 +11,7 @@ const TAB_TITLES: Record<TabId, string> = {
   home: "Home",
   overflow: "Extra trash pickup",
   add: "Add property",
-  refer: "Refer a friend",
+  refer: "Refer & earn",
   billing: "Billing",
   alerts: "Alerts & team",
 };
@@ -45,7 +46,7 @@ export async function Portal({ customer, params, preview = false }: { customer: 
   } else if (tab === "refer") {
     // In the preview, show the code only if they already have one (don't make one for them).
     const code = preview ? customer.my_referral_code ?? null : await referralCodeFor(customer);
-    body = <ReferTab link={code ? `yourdoorstepdisposal.com/r?ref=${code}` : null} referrals={code ? await referralsFor(code) : []} />;
+    body = <ReferTab offer={referralOffer(customer.property_type)} link={code ? `yourdoorstepdisposal.com/r?ref=${code}` : null} referrals={code ? await referralsFor(code) : []} />;
   } else if (tab === "billing") {
     body = <BillingTab customer={customer} properties={properties} autopay={params.autopay} preview={preview} />;
   } else if (tab === "alerts") {
@@ -57,6 +58,7 @@ export async function Portal({ customer, params, preview = false }: { customer: 
         properties={properties}
         requests={requests}
         overflowRate={showOverflow ? { firstCan: Number(customer.overflow_first_can), perBag: Number(customer.overflow_per_bag) } : null}
+        offer={referralOffer(customer.property_type)}
       />
     );
   }

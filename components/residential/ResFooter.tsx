@@ -44,12 +44,11 @@ export default function ResFooter() {
           <Link href="/residential/north-county" className="hover:text-white">North County</Link>
           <Link href="/residential/trash-day" className="hover:text-white">When is trash day?</Link>
           <Link href="/residential/seniors" className="hover:text-white">For seniors</Link>
-          <Link href="/hosts" className="hover:text-white">Airbnb &amp; Vrbo hosts</Link>
-          <Link href="/residential/partners" className="hover:text-white">Partners</Link>
+          <Link href="/hosts" className="hover:text-white">Short-term rentals</Link>
+          <Link href="/residential/partners" className="hover:text-white">Property managers &amp; HOAs</Link>
           <Link href="/residential/faq" className="hover:text-white">FAQ</Link>
           <Link href="/about" className="hover:text-white">About us</Link>
           <Link href="/contact" className="hover:text-white">Contact us</Link>
-          <Link href="/residential/terms" className="hover:text-white">Service terms</Link>
           <Link href="/privacy" className="hover:text-white">Privacy notice</Link>
           <Link href="/blog" className="hover:text-white">Blog</Link>
           <a href={VALET} className="hover:text-white">For apartments</a>

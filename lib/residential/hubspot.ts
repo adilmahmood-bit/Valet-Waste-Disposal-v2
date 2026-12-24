@@ -146,10 +146,13 @@ function contactProps(c: ContactInput) {
   const [first, ...rest] = c.name.trim().split(/\s+/);
   const props: Record<string, string> = {
     email: c.email,
-    firstname: c.firstname ?? first,
-    lastname: c.lastname ?? rest.join(" "),
     customer_type: c.customerType ?? "Residential",
   };
+  // The contact form doesn't ask for a name; leave out the fields so a name already in HubSpot isn't erased.
+  if (c.name.trim()) {
+    props.firstname = c.firstname ?? first;
+    props.lastname = c.lastname ?? rest.join(" ");
+  }
   if (c.mobile) props.mobilephone = c.mobile;
   if (c.street) props.address = c.street;
   if (c.city) props.city = c.city;
@@ -282,7 +285,7 @@ export type FormContext = { hutk?: string; pageUri?: string; pageName?: string; 
 // Records the sign-up, waitlist or quote as a HubSpot form submission, so it shows in
 // HubSpot's form reports with page and source tracking. The CRM writes above stay the
 // source of truth; a skipped or failed submission is logged, not fatal.
-export async function submitForm(form: "signup" | "waitlist" | "quote" | "interest", fields: Record<string, string>, context: FormContext, localRef: string) {
+export async function submitForm(form: "signup" | "waitlist" | "quote", fields: Record<string, string>, context: FormContext, localRef: string) {
   const guid = process.env[`HUBSPOT_FORM_${form.toUpperCase()}`];
   const portal = process.env.HUBSPOT_PORTAL_ID;
   const ctx = { operation: "submit", objectType: `form:${form}`, localRef };

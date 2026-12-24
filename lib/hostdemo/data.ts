@@ -114,15 +114,6 @@ export const SAVINGS_ASSUMPTIONS = {
   onDemandFirstBag: 80, // typical on-demand bag pickup
 };
 
-export const REFERRAL = {
-  rewardReferrer: "1 month free",
-  rewardFriend: "1 month free",
-  code: "COASTLINE",
-  creditPerMonth: planById("annual")!.basePrice, // one free month, at the annual rate
-};
-// The real referral short link: /r records the code and lands on /residential.
-export const referralLink = () => `yourdoorstepdisposal.com/r?ref=${REFERRAL.code}`;
-
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"] as const;
 export type Day = (typeof DAYS)[number];
 export type Can = "trash" | "recycle" | "green";
@@ -192,16 +183,6 @@ export const ALERTS = [
 ] as const;
 export type AlertId = (typeof ALERTS)[number]["id"];
 
-export type ReferralType = "host" | "neighbor" | "owner";
-export interface Referral {
-  id: string;
-  name: string;
-  type: ReferralType;
-  status: "started" | "signed" | "invited";
-  detail?: string; // e.g. "starts Tue"
-  sameRoute?: string; // nickname of the served property on the same street
-}
-
 export interface HostState {
   account: { name: string; manager: string };
   properties: Property[];
@@ -210,7 +191,6 @@ export interface HostState {
   card: { brand: string; last4: string };
   alerts: Record<AlertId, { text: boolean; email: boolean }>;
   team: Teammate[];
-  referrals: Referral[];
 }
 
 // ---------- helpers ----------
@@ -371,11 +351,6 @@ function initial(): HostState {
     card: { brand: "Visa", last4: "4242" },
     alerts: { out: { text: true, email: false }, in: { text: true, email: false }, issues: { text: true, email: true }, holiday: { text: false, email: true } },
     team: [{ id: "t1", name: "Maria (cleaner)", phone: "(619) 555-0142" }],
-    referrals: [
-      { id: "r1", name: "Jamie L.", type: "host", status: "started" },
-      { id: "r2", name: "Pat M.", type: "neighbor", status: "signed", detail: "starts Tue", sameRoute: "PB Surf House" },
-      { id: "r3", name: "Sam K.", type: "host", status: "invited" },
-    ],
   };
 }
 
@@ -452,5 +427,3 @@ export function savings(s: HostState) {
   const without = pickups * SAVINGS_ASSUMPTIONS.junkRemovalPerVisit;
   return { pickups, bags, withUs, without, saved: without - withUs, missed: 0, complaints: 1 };
 }
-
-export const referralCredits = (s: HostState) => s.referrals.filter((r) => r.status === "started").length;

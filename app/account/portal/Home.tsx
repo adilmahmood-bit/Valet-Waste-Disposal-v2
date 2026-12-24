@@ -14,11 +14,13 @@ export function Home({
   properties,
   requests,
   overflowRate,
+  offer,
 }: {
   first: string;
   properties: PortalProperty[];
   requests: PortalRequest[];
   overflowRate: { firstCan: number; perBag: number } | null;
+  offer: string; // referral reward for this kind of customer
 }) {
   const statuses = properties.map(statusOf);
   const live = statuses.filter((s) => !["cancelled", "quote"].includes(s));
@@ -78,9 +80,7 @@ export function Home({
 
       <Link href="?tab=refer" className="rounded-2xl border bg-white px-4 py-3 flex items-center gap-3" style={{ borderColor: P.border }}>
         <IconGift size={24} className="shrink-0" style={{ color: P.accent }} />
-        <span className="flex-1 text-sm">
-          <span className="font-semibold">Know another host or a neighbor?</span> Share your link and we&apos;ll take good care of them too.
-        </span>
+        <span className="flex-1 text-sm"><span className="font-semibold">{offer}</span> You earn it once their service starts.</span>
         <IconChevronRight size={18} style={{ color: P.muted }} />
       </Link>
 

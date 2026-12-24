@@ -134,8 +134,12 @@ export async function chargeSignup(o: {
   properties: { rowId: string; addressId: string; bins: number; price: number }[];
   receiptEmail: string;
 }) {
-  const { plan, properties } = o;
+  const { properties } = o;
   const cents = (n: number) => Math.round(n * 100);
+  // Plans covered 3 cans until 2026-12-23. A sign-up priced that way is still charged what it agreed to.
+  const pricedWith = (included: number) =>
+    properties.every((p) => cents(p.price) === cents(o.plan.basePrice + Math.max(0, p.bins - included) * o.plan.extraBinPrice));
+  const plan = { ...o.plan, includedBins: [o.plan.includedBins, 3].find(pricedWith) ?? o.plan.includedBins };
   const extraOf = (bins: number) => Math.max(0, bins - plan.includedBins) * plan.extraBinPrice;
   const bases = new Set(properties.map((p) => cents(p.price - extraOf(p.bins))));
   if (bases.size !== 1) throw new Error("No active Stripe price matches these properties; the can count or price changed since sign-up.");

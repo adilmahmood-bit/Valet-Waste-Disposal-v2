@@ -35,7 +35,8 @@ AI apps: a public, read-only MCP server is at ${SITE}/mcp (service details and s
 - No one needs to be home. Customers tell us where the cans are kept and add a gate code if needed.
 - We follow each city's holiday collection schedule.
 - Staff are background-checked.
-- Not included: trash can cleaning, bulky items, junk removal.
+- Trash can cleaning: available as an add-on, by quote. Not included in the plan price.
+- Not offered: bulky items, junk removal.
 - Steep driveways, stairs or a long walk to the curb may get a custom quote.
 
 Why people use it: the City of San Diego does not offer a trash can valet or can-to-curb service. Its trash service is curbside only: residents must put their own bins at the curb on pickup day and bring them back. The City offers help moving bins only to residents who qualify for its assisted collection for physical disabilities. Doorstep Disposal does this for anyone, every week.
@@ -53,7 +54,7 @@ ZIP codes served: ${[...residential.serviceZips].sort().join(", ")}.
 
 Outside these ZIPs, customers can join the waitlist. Check an address: ${SITE}/residential/service-area
 
-## Airbnb, Vrbo and short-term rental hosts
+## Short-term rental property managers and hosts (Airbnb, Vrbo)
 
 Same service and price as homeowners. Guests don't need to know the trash day: cans go out the evening before pickup and come back after, logged by GPS with photos. Hosts can add up to ${residential.maxPropertiesPerSignup} properties in one sign-up with one checkout, each with its own trash day and notes.
 
@@ -68,7 +69,7 @@ Valet Waste Disposal provides nightly doorstep valet trash for apartment communi
 - [Pricing](${SITE}/residential/pricing)
 - [Service area and ZIP check](${SITE}/residential/service-area)
 - [Trash can valet in North County San Diego](${SITE}/residential/north-county)
-- [Airbnb and Vrbo hosts](${SITE}/hosts)
+- [Short-term rental trash service (Airbnb, Vrbo)](${SITE}/hosts)
 - [Service for seniors](${SITE}/residential/seniors)
 - [Partners: property managers, HOAs, senior care](${SITE}/residential/partners)
 - [FAQ](${SITE}/residential/faq)

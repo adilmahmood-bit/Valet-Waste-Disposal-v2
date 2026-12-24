@@ -28,7 +28,7 @@ const ALL_TABS: { id: TabId; label: string; short: string; icon: typeof IconHome
   { id: "home", label: "Home", short: "Home", icon: IconHome },
   { id: "overflow", label: "Extra pickup", short: "Extra", icon: IconTrashX },
   { id: "add", label: "Add property", short: "Add", icon: IconPlus },
-  { id: "refer", label: "Refer a friend", short: "Refer", icon: IconGift },
+  { id: "refer", label: "Refer & earn", short: "Refer", icon: IconGift },
   { id: "billing", label: "Billing", short: "Billing", icon: IconCreditCard },
   { id: "alerts", label: "Alerts & team", short: "Alerts", icon: IconSettings },
 ];

@@ -5,6 +5,11 @@ export type WorkPhoto = { src: string; w: number; h: number; area: string; capti
 
 export const workPhotos: WorkPhoto[] = [
   {
+    src: "/our-work/trash-can-valet-old-town-san-diego.jpg", w: 1280, h: 960, area: "Old Town, San Diego",
+    caption: "The hillside of Old Town, San Diego: these steps made trash day hard for our senior customer. Now we take care of it every week.",
+    alt: "Gray City of San Diego trash can at the curb at night beside brick steps leading up to a hillside home in Old Town, San Diego",
+  },
+  {
     src: "/our-work/trash-can-valet-solana-beach.jpg", w: 1280, h: 960, area: "Solana Beach",
     caption: "Solana Beach: heavy bins taken to the curb and back every week, so our customer never has to wrestle with them.",
     alt: "Two green waste cans, a blue recycling can and a black EDCO trash can lined up at the curb in front of a home in Solana Beach, CA",

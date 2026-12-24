@@ -3,9 +3,8 @@ import { cookies } from "next/headers";
 import SignupFlow from "@/components/residential/SignupFlow";
 import { SOURCE_COOKIE, REFERRAL_COOKIE, cleanCode, normalizeSource } from "@/lib/residential/tracking";
 
-// The full sign-up (address, service, plan, contact, terms). Linked with ?multi=1
-// from the hosts and pricing pages for people with several properties. Everyone else fills out the
-// short form at /residential/signup first, and we send this link once they're ready to start. The "add another property" link on /residential/thanks uses it too.
+// The online sign-up (address, service, plan, contact, terms), then card checkout. The ZIP check and every
+// "Get started" link lead here. ?multi=1 is for people with several properties; ?add=1 is "add another property" on /residential/thanks.
 export const metadata: Metadata = { title: "Sign up", robots: { index: false } };
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { residential } from "@/config/residential";
 import { trackEvent } from "@/lib/client/gtag";
@@ -7,24 +7,25 @@ import { cityPages } from "./cities";
 import { checkPlace, type PlaceCheck } from "./servedPlaces";
 import WaitlistForm from "./WaitlistForm";
 
-// "Do we serve you?" box: takes a 5-digit ZIP code or a city / neighborhood name.
+// "Do we serve you?" box: takes a 5-digit ZIP code or a city / neighborhood name. When we do, the
+// visitor picks between signing up online and sending us a message (Adnan, 2026-12-23).
+// `bar` is the copy in the bar that follows the page (StickyCta); #check stays on the main one.
 
 // Suggestions shown as you type.
 const suggestions = Array.from(new Set([...cityPages.map((c) => c.name), ...residential.serviceCities])).sort();
 
-export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?: boolean }) {
+export default function ZipCheck({ plan, dark = false, bar = false }: { plan?: string; dark?: boolean; bar?: boolean }) {
   const [value, setValue] = useState("");
   // What was checked: a ZIP code, a place we serve, or a place we couldn't match.
   const [checked, setChecked] = useState<PlaceCheck | null>(null);
   const [hint, setHint] = useState(false);
 
-  const planParam = plan ? `plan=${plan}` : "";
+  const id = useId();
   const muted = dark ? "text-white/80" : "text-slate-600";
   const box = `mt-4 rounded-2xl p-4 ${dark ? "bg-white/10" : "bg-res-mist"}`;
-  const startButton = "mt-3 inline-block rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-navy";
 
   return (
-    <div id="check" className="scroll-mt-24">
+    <div id={bar ? undefined : "check"} className="scroll-mt-24">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -39,11 +40,11 @@ export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?:
         }}
         className="flex gap-2"
       >
-        <label htmlFor="zip-check" className="sr-only">Your ZIP code or city</label>
+        <label htmlFor={`${id}-place`} className="sr-only">Your ZIP code or city</label>
         <input
-          id="zip-check"
+          id={`${id}-place`}
           name="place"
-          list="zip-check-places"
+          list={`${id}-places`}
           autoComplete="off"
           maxLength={60}
           placeholder="ZIP code or city"
@@ -55,7 +56,7 @@ export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?:
           }}
           className="flex-1 min-w-0 rounded-full border-2 border-slate-300 bg-white px-5 py-3 text-base text-res-navy focus:border-res-teal focus:outline-none"
         />
-        <datalist id="zip-check-places">
+        <datalist id={`${id}-places`}>
           {suggestions.map((s) => (
             <option key={s} value={s} />
           ))}
@@ -76,9 +77,7 @@ export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?:
       {checked?.kind === "zip" && checked.served && (
         <div className={box} role="status">
           <p className="font-semibold">Good news: we serve {checked.zip}.</p>
-          <Link href={`/residential/signup?zip=${checked.zip}${planParam ? `&${planParam}` : ""}`} className={startButton}>
-            Start sign-up
-          </Link>
+          <NextSteps zip={checked.zip} plan={plan} dark={dark} />
         </div>
       )}
 
@@ -102,9 +101,7 @@ export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?:
               .
             </p>
           )}
-          <Link href={`/residential/signup${planParam ? `?${planParam}` : ""}`} className={startButton}>
-            Start sign-up
-          </Link>
+          <NextSteps place={checked.match.name} plan={plan} dark={dark} />
         </div>
       )}
 
@@ -114,6 +111,38 @@ export default function ZipCheck({ plan, dark = false }: { plan?: string; dark?:
           <p className="text-sm mt-1 opacity-90">Enter your 5-digit ZIP code to check, or to join the waitlist for your area.</p>
         </div>
       )}
+    </div>
+  );
+}
+
+// The two ways forward once we know we serve them.
+function NextSteps({ zip, place, plan, dark }: { zip?: string; place?: string; plan?: string; dark: boolean }) {
+  const signup = new URLSearchParams({ ...(zip && { zip }), ...(plan && { plan }) }).toString();
+  const contact = new URLSearchParams({ place: zip ?? place ?? "" }).toString();
+  const button = "block rounded-full border-2 px-5 py-3 text-center font-semibold transition-colors";
+  const note = `mt-1.5 text-center text-xs ${dark ? "text-white/80" : "text-slate-600"}`;
+  return (
+    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div>
+        <Link
+          href={`/residential/signup/full${signup ? `?${signup}` : ""}`}
+          onClick={() => trackEvent("choose_signup")}
+          className={`${button} border-res-teal-dark bg-res-teal-dark text-white ${dark ? "hover:border-res-teal hover:bg-res-teal" : "hover:border-res-navy hover:bg-res-navy"}`}
+        >
+          Sign up online
+        </Link>
+        <p className={note}>Pick a plan and check out yourself.</p>
+      </div>
+      <div>
+        <Link
+          href={`/contact?${contact}`}
+          onClick={() => trackEvent("choose_contact")}
+          className={`${button} ${dark ? "border-white/70 text-white hover:border-res-teal hover:text-res-teal" : "border-res-navy text-res-navy hover:bg-res-navy hover:text-white"}`}
+        >
+          Contact us
+        </Link>
+        <p className={note}>Ask a question first.</p>
+      </div>
     </div>
   );
 }

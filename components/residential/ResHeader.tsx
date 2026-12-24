@@ -7,23 +7,25 @@ import MobileMenu from "./MobileMenu";
 import HeaderMenu from "./HeaderMenu";
 import { cityPages } from "./cities";
 
-// Shown in the header bar on desktop.
+// Shown in the header bar on desktop: who we serve first, then pricing. (The logo is the homes page.)
 const mainLinks = [
-  { label: "How it works", href: "/#how-it-works" },
+  { label: "Short-Term Rentals", href: "/hosts" },
+  { label: "Apartments", href: VALET },
   { label: "Pricing", href: "/residential/pricing" },
-  { label: "Airbnb hosts", href: "/hosts" },
-  { label: "FAQ", href: "/residential/faq" },
 ];
+const homesLink = { label: "Homes", href: "/" };
+const aboutLink = { label: "About Us", href: "/about" };
 // The "Service Area" dropdown: the ZIP check page, then every city page.
 const checkZip = { label: "Check your ZIP code", href: "/residential/service-area" };
 const areaLinks = cityPages.map((c) => ({ label: c.name, href: `/residential/${c.slug}` }));
 // Tucked under the "Resources" dropdown on desktop.
 const resourceLinks = [
+  { label: "FAQ", href: "/residential/faq" },
   { label: "Trash Day SD Guide", href: "/residential/trash-day" },
   { label: "For seniors", href: "/residential/seniors" },
-  { label: "Partners", href: "/residential/partners" },
+  { label: "Property managers & HOAs", href: "/residential/partners" },
   { label: "Blog", href: "/blog" },
-  { label: "For apartments", href: VALET },
+  { label: "Contact us", href: "/contact" },
 ];
 
 export default function ResHeader() {
@@ -48,6 +50,7 @@ export default function ResHeader() {
           ))}
           <HeaderMenu label="Service Area" id="res-area-menu" lead={checkZip} links={areaLinks} wide />
           <HeaderMenu label="Resources" id="res-resources-menu" links={resourceLinks} />
+          <Link href={aboutLink.href} className="hover:text-res-teal transition-colors">{aboutLink.label}</Link>
         </nav>
         <div className="flex items-center gap-1.5 shrink-0">
         <a
@@ -55,10 +58,10 @@ export default function ResHeader() {
           className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-res-teal-dark hover:bg-res-teal px-4 py-2 text-sm font-semibold transition-colors"
         >
           <IconPhone size={16} stroke={2} aria-hidden="true" />
-          <span className="hidden sm:inline">{residential.contact.phone}</span>
-          <span className="sm:hidden">Call</span>
+          <span className="hidden sm:inline lg:hidden xl:inline">{residential.contact.phone}</span>
+          <span className="sm:hidden lg:inline xl:hidden">Call</span>
         </a>
-        <MobileMenu links={mainLinks} areas={[checkZip, ...areaLinks]} moreLinks={resourceLinks} />
+        <MobileMenu links={[homesLink, ...mainLinks]} areas={[checkZip, ...areaLinks]} moreLinks={[...resourceLinks, aboutLink]} />
         </div>
       </div>
     </header>

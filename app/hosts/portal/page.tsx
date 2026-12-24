@@ -27,14 +27,9 @@ import {
   IconPlugConnected,
   IconReceipt,
   IconCircleCheck,
-  IconGift,
   IconDots,
   IconFileText,
-  IconCopy,
-  IconMail,
-  IconShare,
   IconChevronDown,
-  IconX,
   IconScale,
 } from "@tabler/icons-react";
 import { Btn, C, Card, LogoMark, Pill } from "@/components/demo/ui";
@@ -47,7 +42,6 @@ import {
   CONTACT_PHONE,
   DAYS,
   PRICING,
-  REFERRAL,
   SAVINGS_ASSUMPTIONS,
   Can,
   Day,
@@ -55,7 +49,6 @@ import {
   Overflow,
   PlanId,
   Property,
-  ReferralType,
   cityFor,
   compliance,
   completedServices,
@@ -71,8 +64,6 @@ import {
   propertyMonthly,
   planLabel,
   planPrice,
-  referralCredits,
-  referralLink,
   rulesFor,
   savings,
   trashDate,
@@ -88,7 +79,6 @@ const TABS = [
   { id: "home", label: "Home", icon: IconHome },
   { id: "overflow", label: "Overflow", icon: IconTrashX },
   { id: "add", label: "Add property", icon: IconPlus },
-  { id: "refer", label: "Refer & earn", icon: IconGift },
   { id: "billing", label: "Billing", icon: IconCreditCard },
   { id: "settings", label: "Alerts & team", icon: IconSettings },
 ] as const;
@@ -252,13 +242,11 @@ export default function HostPortal() {
             ) : property ? (
               <PropertyDetail s={s} p={property} onOverflow={() => startOverflow(property.id)} />
             ) : tab === "home" ? (
-              <Dashboard s={s} onOpen={openProperty} onOverflow={startOverflow} goOverflow={() => go("overflow")} goRefer={() => go("refer")} />
+              <Dashboard s={s} onOpen={openProperty} onOverflow={startOverflow} goOverflow={() => go("overflow")} />
             ) : tab === "overflow" ? (
               <OverflowFlow key={overflowFor ?? "none"} s={s} initial={overflowFor} onHome={() => go("home")} />
             ) : tab === "add" ? (
               <AddProperty s={s} onDone={() => go("home")} />
-            ) : tab === "refer" ? (
-              <Refer s={s} />
             ) : tab === "billing" ? (
               <Billing s={s} />
             ) : (
@@ -270,7 +258,7 @@ export default function HostPortal() {
 
       {/* Bottom tabs (phone) */}
       <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t grid grid-cols-6"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t grid grid-cols-5"
         style={{ borderColor: C.border, paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
         {TABS.map((t) => {
@@ -278,7 +266,7 @@ export default function HostPortal() {
           return (
             <button key={t.id} onClick={() => go(t.id)} className="flex flex-col items-center gap-0.5 py-2 text-[10.5px] font-medium" style={{ color: active ? C.teal : C.muted }}>
               <t.icon size={22} stroke={active ? 2.2 : 1.7} />
-              {t.id === "add" ? "Add" : t.id === "settings" ? "Alerts" : t.id === "refer" ? "Refer" : t.label}
+              {t.id === "add" ? "Add" : t.id === "settings" ? "Alerts" : t.label}
             </button>
           );
         })}
@@ -318,18 +306,15 @@ function Dashboard({
   onOpen,
   onOverflow,
   goOverflow,
-  goRefer,
 }: {
   s: HostState;
   onOpen: (id: string) => void;
   onOverflow: (id: string) => void;
   goOverflow: () => void;
-  goRefer: () => void;
 }) {
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [proof, setProof] = useState<Property | null>(null);
-  const [referBanner, setReferBanner] = useState(true);
   // Compliance of each property's most recent completed service.
   const withService = s.properties.filter((p) => completedServices(p).length > 0);
   const compliant = withService.filter((p) => compliance(p.area, completedServices(p)[0]) === "ok").length;
@@ -376,18 +361,6 @@ function Dashboard({
         </span>
         <IconChevronRight size={22} />
       </button>
-
-      {referBanner && (
-        <div className="rounded-2xl border bg-white px-4 py-3 flex items-center gap-3" style={{ borderColor: C.border }}>
-          <IconGift size={24} className="shrink-0" style={{ color: C.accent }} />
-          <button onClick={goRefer} className="flex-1 text-left text-sm">
-            <span className="font-semibold">Know another host or a neighbor?</span> Give them a free month, get one free.
-          </button>
-          <button onClick={() => setReferBanner(false)} aria-label="Dismiss" className="p-1 rounded-lg hover:bg-black/5">
-            <IconX size={18} style={{ color: C.muted }} />
-          </button>
-        </div>
-      )}
 
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
         {s.properties.map((p) => {
@@ -1348,8 +1321,6 @@ function Billing({ s }: { s: HostState }) {
   const [receipt, setReceipt] = useState<string | null>(null);
   const total = s.properties.reduce((n, p) => n + propertyMonthly(p), 0);
   const inv = s.invoices.find((i) => i.id === receipt);
-  const credits = referralCredits(s);
-  const credit = credits * REFERRAL.creditPerMonth;
   const next = new Date();
   next.setMonth(next.getMonth() + 1, 1);
 
@@ -1429,17 +1400,9 @@ function Billing({ s }: { s: HostState }) {
             <span className="flex-1">Can-to-curb service, {s.properties.length} properties</span>
             <span>{usd(total)}</span>
           </li>
-          {credits > 0 && (
-            <li className="flex gap-3" style={{ color: C.green }}>
-              <span className="flex-1">
-                Referral credit · {credits} free {credits === 1 ? "month" : "months"} 🎁
-              </span>
-              <span>−{usd(credit)}</span>
-            </li>
-          )}
           <li className="flex gap-3 pt-2 border-t font-semibold" style={{ borderColor: C.border }}>
             <span className="flex-1">Total</span>
-            <span>{usd(Math.max(0, total - credit))}</span>
+            <span>{usd(total)}</span>
           </li>
         </ul>
       </Card>
@@ -1510,158 +1473,6 @@ function Billing({ s }: { s: HostState }) {
           </div>
         </Modal>
       )}
-    </>
-  );
-}
-
-// ---------- Refer & earn ----------
-
-const REF_TYPES: Record<ReferralType, string> = { host: "Another host", neighbor: "Neighbor", owner: "Property owner" };
-
-function Refer({ s }: { s: HostState }) {
-  const [name, setName] = useState("");
-  const [contact, setContact] = useState("");
-  const [type, setType] = useState<ReferralType>("host");
-  const [near, setNear] = useState("");
-  const [toast, setToast] = useState("");
-  const link = `https://${referralLink()}`;
-  const message = `I use Doorstep Disposal for trash day at my rentals. Sign up with my link and we both get a month free: ${link}`;
-  const credits = referralCredits(s);
-
-  const copy = async (msg = "Link copied.") => {
-    try {
-      await navigator.clipboard.writeText(link);
-    } catch {}
-    setToast(msg);
-  };
-
-  return (
-    <>
-      <Card className="text-center py-6">
-        <IconGift size={40} className="mx-auto" style={{ color: C.accent }} />
-        <h1 className="mt-2 font-heading text-2xl" style={{ color: C.navy }}>
-          Give a free month, get a free month.
-        </h1>
-        <p className="mt-2 text-sm max-w-md mx-auto" style={{ color: C.muted }}>
-          When someone you refer starts service, you both get one month free. Neighbors on your street help us keep prices low.
-        </p>
-        <div className="mt-4 mx-auto max-w-md flex items-center gap-2 rounded-xl border bg-white pl-3 pr-1 py-1" style={{ borderColor: C.border }}>
-          <span className="flex-1 min-w-0 truncate text-sm font-mono text-left">{referralLink()}</span>
-          <Btn variant="navy" className="!py-2" onClick={() => copy()}>
-            <span className="inline-flex items-center gap-1.5">
-              <IconCopy size={15} /> Copy
-            </span>
-          </Btn>
-        </div>
-        <div className="mt-3 flex flex-wrap justify-center gap-2">
-          <a href={`sms:?&body=${encodeURIComponent(message)}`} className="inline-flex items-center gap-1.5 rounded-xl border bg-white px-3 py-2 text-sm font-semibold" style={{ borderColor: C.border, color: C.navy }}>
-            <IconMessage size={16} /> Text
-          </a>
-          <a
-            href={`mailto:?subject=${encodeURIComponent("A free month of trash can valet")}&body=${encodeURIComponent(message)}`}
-            className="inline-flex items-center gap-1.5 rounded-xl border bg-white px-3 py-2 text-sm font-semibold"
-            style={{ borderColor: C.border, color: C.navy }}
-          >
-            <IconMail size={16} /> Email
-          </a>
-          <button
-            onClick={async () => {
-              if (navigator.share) {
-                try {
-                  await navigator.share({ title: "Doorstep Disposal", text: message, url: link });
-                  return;
-                } catch {
-                  return;
-                }
-              }
-              copy();
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border bg-white px-3 py-2 text-sm font-semibold"
-            style={{ borderColor: C.border, color: C.navy }}
-          >
-            <IconShare size={16} /> Share
-          </button>
-        </div>
-        {toast && (
-          <p className="mt-3 inline-block rounded-xl px-3 py-2 text-sm font-medium" role="status" style={{ backgroundColor: "#ecfdf5", color: C.green }}>
-            {toast}
-          </p>
-        )}
-      </Card>
-
-      <Card>
-        <h2 className="font-semibold">Quick refer</h2>
-        <form
-          className="mt-3 grid sm:grid-cols-2 gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            update((st) => ({
-              ...st,
-              referrals: [{ id: uid(), name: name.trim(), type, status: "invited", sameRoute: type === "neighbor" && near ? near : undefined }, ...st.referrals],
-            }));
-            setName("");
-            setContact("");
-            setNear("");
-            setToast("Invite ready. Copy the link or text it to them.");
-          }}
-        >
-          <input required className={input} style={{ borderColor: C.border }} placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-          <input required className={input} style={{ borderColor: C.border }} placeholder="Phone or email" value={contact} onChange={(e) => setContact(e.target.value)} />
-          <select className={input} style={{ borderColor: C.border }} value={type} onChange={(e) => setType(e.target.value as ReferralType)}>
-            {(Object.keys(REF_TYPES) as ReferralType[]).map((t) => (
-              <option key={t} value={t}>
-                {REF_TYPES[t]}
-              </option>
-            ))}
-          </select>
-          {type === "neighbor" ? (
-            <select className={input} style={{ borderColor: C.border }} value={near} onChange={(e) => setNear(e.target.value)}>
-              <option value="">Near which property? (optional)</option>
-              {s.properties.map((p) => (
-                <option key={p.id} value={p.nickname}>
-                  {p.nickname}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <span className="hidden sm:block" />
-          )}
-          <Btn type="submit" className="sm:col-span-2">
-            Create invite
-          </Btn>
-        </form>
-      </Card>
-
-      <Card>
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-semibold flex-1">Your referrals</h2>
-          {credits > 0 && (
-            <span className="text-sm font-semibold" style={{ color: C.green }}>
-              {credits} free {credits === 1 ? "month" : "months"} earned · applied to your next invoice
-            </span>
-          )}
-        </div>
-        <ul className="mt-2 divide-y text-sm" style={{ borderColor: C.border }}>
-          {s.referrals.map((r) => (
-            <li key={r.id} className="py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1" style={{ borderColor: C.border }}>
-              <span className="flex-1 min-w-[10rem]">
-                <span className="block font-semibold">{r.name}</span>
-                <span className="block text-xs" style={{ color: C.muted }}>
-                  {r.type === "neighbor" ? "Neighbor" : r.type === "owner" ? "Property owner" : "Host"}
-                  {r.sameRoute ? ` · ${r.sameRoute} street` : ""}
-                </span>
-              </span>
-              {r.sameRoute && <Pill color={C.teal} bg="#dff5f7">📍 Same route</Pill>}
-              <span className="text-xs font-semibold whitespace-nowrap" style={{ color: r.status === "started" ? C.green : r.status === "signed" ? C.amber : C.muted }}>
-                {r.status === "started" ? "✅ Started service" : r.status === "signed" ? `⏳ Signed up${r.detail ? `, ${r.detail}` : ""}` : "✉️ Invited"}
-              </span>
-              <span className="w-full sm:w-36 text-xs sm:text-right" style={{ color: C.muted }}>
-                {r.status === "started" ? `${REFERRAL.rewardReferrer} applied` : r.status === "signed" ? "Pending" : "—"}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Card>
     </>
   );
 }
