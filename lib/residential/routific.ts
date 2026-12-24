@@ -47,7 +47,7 @@ const workspace = () => {
 
 export type RoutificOrderInput = {
   name: string;
-  locations: { address: string }[];
+  locations: { address: string; latitude?: number; longitude?: number }[];
   duration: number;
   instructions: string;
   timeWindows?: { startTime: string; endTime: string }[];
@@ -141,10 +141,36 @@ async function waitFor<S>(path: string): Promise<Action<S>> {
   return last!;
 }
 
-// Puts orders on that day's routes (Routific picks the stop order), like "Schedule" in the app.
+// Puts orders on that day's routes, like "Schedule" in the app. Routific picks the stop order;
+// sequenceRoute below changes it.
 export async function scheduleOrders(date: string, orders: string[], routes: string[]) {
   const { data } = await call<Action<ScheduleSummary>>("POST", `/schedules?workspaceUuid=${workspace()}`, { date, orders, routes });
   return waitFor<ScheduleSummary>(`/schedules/actions/${data.actionUuid}`);
+}
+
+export type TimelineItem = { type: string; actualArrivalTime?: string | null; orders?: { uuid: string; status: string }[] };
+
+// The route's stops in driving order. Follows nextCursor, since the whole route is needed.
+export async function getTimeline(routeUuid: string) {
+  const items: TimelineItem[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < 20; page++) {
+    const { data }: { data: { items: TimelineItem[]; nextCursor?: string | null } } = await call(
+      "GET",
+      `/routes/${routeUuid}/timeline${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
+    );
+    items.push(...(data?.items ?? []));
+    if (!data?.nextCursor || data.nextCursor === cursor) break;
+    cursor = data.nextCursor;
+  }
+  return items;
+}
+
+// Sets the exact order of a route's stops. `orders` must list every order on the route once. The
+// driver sees it after the next publish.
+export async function sequenceRoute(routeUuid: string, orders: string[]) {
+  const { data } = await call<Action<{ lateOrdersCount?: number }>>("PUT", `/routes/${routeUuid}/sequence`, { orders });
+  return waitFor<{ lateOrdersCount?: number }>(`/routes/actions/${data.actionUuid}`);
 }
 
 // Sends every route of that day to the drivers' app (unchanged published routes are skipped).

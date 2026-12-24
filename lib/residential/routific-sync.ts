@@ -9,17 +9,20 @@ import {
   createRoute,
   deleteOrder,
   getOrder,
+  getTimeline,
   listDrivers,
   listRoutes,
   publishRoutes,
   RoutificError,
   routificConfigured,
   scheduleOrders,
+  sequenceRoute,
   updateOrder,
   type RoutificOrderInput,
   type RoutificRouteSummary,
 } from "./routific";
 import { decryptGateCode } from "./crypto";
+import { loopOrder } from "./loop-order";
 import { sendEmail } from "./email";
 
 // Keeps Routific in step with our schedule: two orders per property per trash day, the evening
@@ -461,6 +464,7 @@ async function routeAndPublish(date: string, pick: StopPick | null, { alert = fa
       );
     }
     if (!onRoute.size) return notes;
+    await driveLoop(date, route, notes, alert);
     try {
       const pub = await publishRoutes(date);
       const bad = (pub.actionSummary?.routes ?? []).filter((r) => r.actionStatus !== "finished" && r.actionStatus !== "skipped");
@@ -475,6 +479,42 @@ async function routeAndPublish(date: string, pick: StopPick | null, { alert = fa
     await problem(`Routing the ${formatLong(date)} stops in Routific failed: ${msg(e)}`, live);
   }
   return notes;
+}
+
+// Puts the route's stops in Adil's loop (loop-order.ts) in place of Routific's own order. It runs
+// whenever stops were added, before publishing, so an order changed by hand in Routific stays until
+// then. A route the driver has started is left alone. If this fails the route still goes out, in
+// Routific's order, and Adil gets an email.
+async function driveLoop(date: string, route: RoutificRouteSummary, notes: string[], alert: boolean) {
+  const problem = async (text: string) => {
+    notes.push(`! ${text}`);
+    if (alert) await alertUnrouted(date, text, [], `Routific: check the ${formatLong(date)} stop order`);
+  };
+  try {
+    const stops = (await getTimeline(route.uuid)).filter((i) => i.orders?.length);
+    const orders = stops.flatMap((i) => i.orders!);
+    if (orders.length < 2) return;
+    if (stops.some((i) => i.actualArrivalTime) || orders.some((o) => DONE.includes(o.status))) {
+      notes.push(`"${route.name}" is already being driven, so its stop order was left as it is.`);
+      return;
+    }
+    const places = await Promise.all(
+      orders.map(async ({ uuid }) => {
+        const { latitude, longitude } = (await getOrder(uuid)).locations[0] ?? {};
+        if (latitude == null || longitude == null) throw new Error(`order ${uuid} has no map location`);
+        return { uuid, latitude, longitude };
+      }),
+    );
+    const wanted = loopOrder(places).map((p) => p.uuid);
+    if (wanted.every((uuid, i) => uuid === orders[i].uuid)) return;
+    const res = await sequenceRoute(route.uuid, wanted);
+    if (res.status !== "finished") throw new Error(res.error ?? `re-ordering is ${res.status}`);
+    notes.push("Stops put in loop order (south from Solana Beach, back up inland).");
+    const late = res.actionSummary?.lateOrdersCount ?? 0;
+    if (late) notes.push(`In loop order, Routific expects ${late} ${late === 1 ? "stop" : "stops"} after the time window.`);
+  } catch (e) {
+    await problem(`"${route.name}" went out in Routific's own stop order, because putting it in loop order failed: ${msg(e)}`);
+  }
 }
 
 // The day's routes that aren't finished, busiest first.
@@ -502,7 +542,7 @@ async function newDayRoute(date: string, notes: string[], replacing = false) {
 }
 
 // Emails Adil once per stop when the sync can't put it on the day's route.
-async function alertUnrouted(date: string, text: string, stops: RouteRow[]) {
+async function alertUnrouted(date: string, text: string, stops: RouteRow[], subject = `Routific: stop not on the ${formatLong(date)} route`) {
   try {
     const key = `routific_unrouted:${date}`;
     const prev = await db().from("res_app_state").select("value").eq("key", key).maybeSingle();
@@ -511,7 +551,7 @@ async function alertUnrouted(date: string, text: string, stops: RouteRow[]) {
     const fresh = ids.filter((i) => !sent.has(i));
     if (stops.length && !fresh.length) return;
     if (!stops.length && sent.has(`msg:${text}`)) return;
-    await sendEmail(residential.notifyEmail, `Routific: stop not on the ${formatLong(date)} route`, `${text}\n\nDispatch: https://yourdoorstepdisposal.com/admin/residential/routific`);
+    await sendEmail(residential.notifyEmail, subject, `${text}\n\nDispatch: https://yourdoorstepdisposal.com/admin/residential/routific`);
     const keep = [...sent, ...ids, ...(stops.length ? [] : [`msg:${text}`])];
     await db().from("res_app_state").upsert({ key, value: { orders: keep }, updated_at: new Date().toISOString() });
   } catch (e) {
