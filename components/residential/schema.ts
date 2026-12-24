@@ -31,7 +31,7 @@ export function residentialBusiness() {
     name: BRAND,
     alternateName: `${BRAND} - Trash-to-Curb`,
     description:
-      "Trash-to-curb (trash can valet) service for homes and short-term rentals in San Diego and North County. We take trash, recycling and green waste cans to the curb the evening before pickup and bring them back after.",
+      "Trash-to-curb (trash can valet) service for homes and short-term rentals in San Diego and North County. We take trash cans to the curb the evening before pickup and bring them back after.",
     url: SITE,
     telephone: `+1-${contact.phone}`,
     email: contact.email,

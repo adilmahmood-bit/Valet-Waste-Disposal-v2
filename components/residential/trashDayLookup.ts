@@ -41,6 +41,8 @@ export const sanDiegoCity: OtherArea = {
     "92101", "92102", "92105", "92108", "92110", "92111", "92113", "92114", "92115", "92116",
     "92117", "92119", "92120", "92121", "92122", "92123", "92124", "92126", "92127", "92128",
     "92129", "92130", "92131", "92139", "92154", "92173",
+    // UC San Diego, MCAS Miramar, the La Jolla VA and San Diego State
+    "92092", "92093", "92145", "92161", "92182",
   ],
   aliases: [
     "city of san diego", "downtown", "downtown san diego", "little italy", "east village", "golden hill", "south park",
@@ -62,6 +64,8 @@ export const otherAreas: OtherArea[] = [
   { name: "Poway", hauler: "EDCO", url: edcoLookup("poway"), linkLabel: "EDCO Poway collection day lookup", zips: ["92064"], holidaysObserved: sixHolidays , bulkySummary: edcoFee, bulkyLink: edcoBulky("poway", "Poway") },
   // Republic Services' all-locations schedule lookup (Adil, 2026-11-15).
   { name: "Chula Vista", hauler: "Republic Services", url: "https://www.republicservices.com/schedule", linkLabel: "Republic Services pickup schedule", zips: ["91910", "91911", "91913", "91914", "91915"], aliases: ["eastlake", "otay ranch", "rancho del rey"], holidaysObserved: sixHolidays , bulkySummary: { curbside: true, cost: "Not published", mattresses: "Ask Republic" }, bulkyLink: { href: "https://www.republicservices.com/municipality/chula-vista-ca", label: "Republic Services Chula Vista" } },
+  // We don't serve Coronado (Adil, 2026-11-29), so it has no page of its own.
+  { name: "Coronado", hauler: "EDCO", url: trashCollectors.coronado.lookupUrl, linkLabel: "EDCO Coronado collection day lookup", zips: ["92118"], holidaysObserved: trashCollectors.coronado.holidaysObserved, bulkySummary: trashCollectors.coronado.bulkySummary, bulkyLink: edcoBulky("coronado", "Coronado") },
   { name: "El Cajon", hauler: "EDCO", url: edcoLookup("city-of-el-cajon"), linkLabel: "EDCO El Cajon collection day lookup", zips: ["92019", "92020", "92021"], aliases: ["fletcher hills"], holidaysObserved: sixHolidays , bulkySummary: { curbside: true, cost: "Free, 4 a year, up to 6 items each", free: true, mattresses: "Ask EDCO" }, bulkyLink: edcoBulky("city-of-el-cajon", "El Cajon", "residential") },
   { name: "Imperial Beach", hauler: "EDCO", url: edcoLookup("imperial-beach"), linkLabel: "EDCO Imperial Beach collection day lookup", zips: ["91932"], holidaysObserved: sixHolidays , bulkySummary: { curbside: true, cost: "Free, 2 a year, up to 3 items each", free: true, mattresses: "Ask EDCO" }, bulkyLink: edcoBulky("imperial-beach", "Imperial Beach") },
   { name: "La Mesa", hauler: "EDCO", url: edcoLookup("la-mesa-city"), linkLabel: "EDCO La Mesa collection day lookup", zips: ["91941", "91942"], holidaysObserved: sixHolidays , bulkySummary: edcoFee, bulkyLink: edcoBulky("la-mesa-city", "La Mesa") },
@@ -116,7 +120,8 @@ export function findTrashDay(raw: string): TrashDayMatch | null {
   const q = normalizePlace(raw);
   if (!q) return null;
 
-  const zip = q.match(/\b(9[12]\d{3})\b/)?.[1];
+  // The last one, so a 5-digit house number isn't taken for the ZIP.
+  const zip = q.match(/\b9[12]\d{3}\b/g)?.pop();
   if (zip) {
     const pages = hauledPages.filter((c) => c.zips.includes(zip));
     // Vista's page lists only the ZIPs we serve; its trash rules cover all of Vista.

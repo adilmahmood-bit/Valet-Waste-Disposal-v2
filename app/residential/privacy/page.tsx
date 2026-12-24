@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { residential } from "@/config/residential";
+import { SAVE_UNSENT_FORMS } from "@/lib/client/form-draft";
+import { residential, chatbotOn } from "@/config/residential";
 
 // Doorstep Disposal's privacy notice, shown at yourdoorstepdisposal.com/privacy (proxy.ts rewrites
 // /privacy here). Valet Waste Disposal's apartment notice is app/(valet)/privacy/page.tsx.
@@ -8,7 +9,7 @@ import { residential } from "@/config/residential";
 // 22575) and in the style of the CCPA, which doesn't currently apply to us (see 1798.140(d)).
 // Update UPDATED and the text whenever what we collect, the tools we use, or who we share with
 // changes, and review it at least once a year.
-const UPDATED = "December 22, 2026";
+const UPDATED = "December 24, 2026"; // set to the day SAVE_UNSENT_FORMS or the chatbot is turned on
 
 export const metadata: Metadata = {
   title: { absolute: "Privacy Notice | Doorstep Disposal" },
@@ -47,6 +48,21 @@ export default function PrivacyPage() {
           <li>If you ask for trash holiday alerts: your email, the city and trash day of each property, and a record of what you agreed to and when</li>
           <li>For property managers and businesses: your company, role and property details</li>
         </ul>
+        {SAVE_UNSENT_FORMS && (
+<p className={p}>
+          <strong>Forms you start but don&apos;t send.</strong> If you type an email address or phone number into our contact, free
+          trial, sign-up or waitlist form, we save your name, email, phone number and address as you type, even if you never
+          press the button to send it. We don&apos;t save passwords, gate codes, notes or messages this way.
+        </p>
+)}
+        {chatbotOn && (
+          <p className={p}>
+            <strong>Website chat.</strong> Our chat is answered by an automated AI assistant, not a person. What you type is sent to
+            Anthropic, the company that provides the AI, to write the reply. We don&apos;t store the chat ourselves unless you ask us to
+            contact you. Then your name, contact details and a copy of the chat are emailed to our team and may be added to your
+            contact record. Please don&apos;t type card numbers, passwords or gate codes in the chat.
+          </p>
+        )}
         <p className={p}><strong>Information created when we provide service:</strong></p>
         <ul className={ul}>
           <li>Service records, such as visit dates and times, the location of our staff at your property during a visit, and photos of your carts at the curb</li>
@@ -68,6 +84,7 @@ export default function PrivacyPage() {
         <ul className={ul}>
           <li>To provide our service: scheduling, getting to your carts, and taking them to the curb and back</li>
           <li>To contact you about your service, billing, schedule changes and questions you ask us</li>
+          {SAVE_UNSENT_FORMS && <li>To follow up with you if you start one of those forms and don&apos;t finish it</li>}
           <li>To send you trash holiday alerts by email, if you ask for them</li>
           <li>To keep records of your service and of your agreement to our terms</li>
           <li>To understand how people find and use our website, and to improve it</li>
@@ -92,9 +109,12 @@ export default function PrivacyPage() {
         <p className={p}>We share information only with service providers that help us run our business, and only for that purpose:</p>
         <ul className={ul}>
           <li><strong>HubSpot</strong>: customer records, forms and website analytics</li>
-          <li><strong>Supabase</strong>: our secure service database (routes, schedules and service records)</li>
-          <li><strong>Resend</strong>: sending emails, including service emails and our own alerts when you fill out a form</li>
+          <li><strong>Supabase</strong>: our secure service database (routes, schedules and service records{SAVE_UNSENT_FORMS && ", and forms you start but don't send"})</li>
+          <li><strong>Resend</strong>: sending emails, including service emails and our own alerts when you fill out {SAVE_UNSENT_FORMS && "or start "}a form</li>
           <li><strong>Hostinger</strong>: website hosting</li>
+          <li><strong>Stripe</strong>: payments. Stripe collects your card or bank details on its own page, and we never see the full number</li>
+          <li><strong>Routific</strong>: planning routes and guiding the person servicing your property (your name, address, access notes and gate code, and photos of your carts)</li>
+          {chatbotOn && <li><strong>Anthropic</strong>: the AI that answers our website chat</li>}
           <li><strong>Microsoft Clarity</strong>: website analytics</li>
           <li><strong>Google Analytics</strong>: website analytics</li>
           <li>Our phone and text messaging providers, for calls and texts with you</li>
@@ -113,7 +133,8 @@ export default function PrivacyPage() {
         <h2 className={h2}>How we protect your information</h2>
         <p className={p}>
           We use reasonable security measures for the kind of information we hold. Gate and access codes are encrypted when
-          stored and are only shown to our office and the person servicing your property. No system is perfectly secure, so
+          stored in our database. They&apos;re shown to our office and to the person servicing your property, who sees them in our
+          route app (Routific). No system is perfectly secure, so
           please contact us right away if you think your information has been misused.
         </p>
 
@@ -121,7 +142,9 @@ export default function PrivacyPage() {
         <p className={p}>
           We keep customer information for as long as you&apos;re a customer, and afterward for as long as reasonably needed for
           billing, records, resolving disputes and legal requirements. Waitlist and quote information is kept until we can offer
-          service in your area or you ask us to delete it. Website analytics data is kept according to the settings of the
+          service in your area or you ask us to delete it. {SAVE_UNSENT_FORMS && (<>Details from a form you
+          start but don&apos;t send are deleted from our database within 31 days, though our own alert email about it may be kept
+          longer. You can ask us to delete that too.</>)}{" "} Website analytics data is kept according to the settings of the
           analytics provider.
         </p>
 

@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { IconCheck, IconMessage } from "@tabler/icons-react";
 import { enabledPlans, money } from "@/config/residential";
+import AddToCart from "./AddToCart";
 
 export default function PlanCards() {
   const plans = enabledPlans();
@@ -37,12 +37,10 @@ export default function PlanCards() {
                 Steep driveway, stairs or a long walk to the curb? We&apos;ll text you a custom price first.
               </li>
             </ul>
-            <Link
-              href={`/residential/service-area?plan=${p.id}`}
+            <AddToCart
+              plan={p.id}
               className={`mt-6 text-center rounded-full px-5 py-3 font-semibold transition-colors ${p.mostPopular ? "bg-res-teal-dark text-white hover:bg-res-navy" : "border-2 border-res-navy hover:bg-res-navy hover:text-white"}`}
-            >
-              Check my address
-            </Link>
+            />
           </div>
         );
       })}

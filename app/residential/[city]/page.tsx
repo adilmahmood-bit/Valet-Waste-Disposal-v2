@@ -88,7 +88,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
               src={`/residential/cities/${city.slug}.jpg`}
               alt={`${city.name}, California`}
               fill
-              priority
+              preload
               sizes="100vw"
               className="object-cover"
               style={{ objectPosition: city.photo.position ?? "50% 50%" }}

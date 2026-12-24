@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @theme {
+  --breakpoint-nav: 75rem; /* 1200px: the residential header shows its full link bar */
   --color-ink: #1A1A1A;
   --color-ink2: #0e1117;
   --color-ink-mid: #374151;

@@ -183,7 +183,8 @@ async function syncKind(day: DaySync, kind: Kind, pickupDate: string, deliveryDa
       const remote = await getOrder(row.order_uuid);
       if (remote.status && remote.status !== row.routific_status) {
         row.routific_status = remote.status;
-        if (!dryRun) await db().from("res_routific_orders").update({ routific_status: remote.status, updated_at: new Date().toISOString() }).eq("id", row.id);
+        // A finished stop is saved by catchUpVisits, together with its visit.
+        if (!dryRun && !DONE.includes(remote.status)) await db().from("res_routific_orders").update({ routific_status: remote.status, updated_at: new Date().toISOString() }).eq("id", row.id);
       }
     } catch (e) {
       // Any other failure (network, Routific down): carry on with what we have.
@@ -589,8 +590,9 @@ const ONE_OFF_LABEL: Record<OneOffKind, string> = {
 };
 
 // A one-off stop for a client's property on any day: an extra trash pickup, a roll-in, or an
-// extra roll-out. An extra roll-out is stored like a regular roll-out for the next day's pickup.
-export async function addOneOff(o: { addressId: string; date: string; kind: OneOffKind; start: string; end: string; notes: string | null }) {
+// extra roll-out. One for today goes straight onto today's published route (later days are routed by that
+// day's sync); `problem` says so if that didn't work. An extra roll-out is stored like a regular roll-out for the next day's pickup.
+export async function addOneOff(o: { addressId: string; date: string; kind: OneOffKind; start: string; end: string; notes: string | null }): Promise<{ num: string; problem: string | null }> {
   if (!routificConfigured()) throw new Error("Routific isn't set up.");
   if (o.date < todaySD()) throw new Error("That date has passed.");
   const a = must(
@@ -629,15 +631,22 @@ export async function addOneOff(o: { addressId: string; date: string; kind: OneO
     throw new Error(ins.error.code === "23505" ? "That property already has this kind of stop in Routific for that day." : ins.error.message);
   }
   const rowId = (ins.data as { id: string }).id;
+  let num: string;
   try {
     const [created] = await createOrders([order]);
     await db()
       .from("res_routific_orders")
       .update({ order_uuid: created.uuid, routific_order_number: created.routificOrderNumber, routific_status: created.status, payload_hash: hashOf(order), updated_at: new Date().toISOString() })
       .eq("id", rowId);
-    return created.routificOrderNumber;
+    num = created.routificOrderNumber;
   } catch (e) {
     await db().from("res_routific_orders").delete().eq("id", rowId);
     throw e;
   }
+  if (o.date !== todaySD()) return { num, problem: null };
+  // The order exists now, so a routing failure is reported, never thrown (a retry would add it twice).
+  const problems = await routeAndPublish(o.date, null)
+    .then((notes) => notes.filter((n) => n.startsWith("!")).map((n) => n.slice(2)))
+    .catch((e) => [`${num} isn't on today's route yet: ${msg(e)}. Place it by hand in the Routific app.`]);
+  return { num, problem: problems.join(" ") || null };
 }

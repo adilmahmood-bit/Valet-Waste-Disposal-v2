@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconChevronDown, IconMenu2, IconX } from "@tabler/icons-react";
@@ -19,10 +19,14 @@ export default function MobileMenu({ links, areas, moreLinks }: { links: MenuLin
       </Link>
     </li>
   );
-  useEffect(() => setOpen(false), [path]);
+  const [shownOn, setShownOn] = useState(path);
+  if (shownOn !== path) {
+    setShownOn(path);
+    setOpen(false);
+  }
 
   return (
-    <div className="lg:hidden">
+    <div className="nav:hidden">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

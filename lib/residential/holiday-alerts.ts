@@ -1,5 +1,6 @@
 import { residential } from "@/config/residential";
 import { alertAreas } from "@/components/residential/holidayAlertAreas";
+import { ALERTS_THROUGH } from "@/components/residential/holidayAlertCopy";
 import { holidayDate, isWeekend } from "@/components/residential/holidayDates";
 import { holidayNames } from "@/components/residential/trashDay";
 import { DOORSTEP } from "@/lib/sites";
@@ -24,9 +25,7 @@ type Property = Pick<AlertRow, "city" | "trash_day">;
 
 // Alerts go out this many days (or fewer) before the pickup that would have moved.
 export const LEAD_DAYS = 3;
-// Set by Adil 2026-12-22: alerts run on the holiday table through 2027. To keep going, check the
-// haulers' 2028 holidays against trashDay.ts, then move this date.
-export const ALERTS_THROUGH = "2027-12-31";
+export { ALERTS_THROUGH };
 export const alertDays = residential.serviceDays as readonly string[];
 
 const areaOf = (slug: string) => alertAreas.find((a) => a.slug === slug);
@@ -84,6 +83,24 @@ export async function sendWelcome(rows: AlertRow[]) {
   );
 }
 
+// They unsubscribed before and the form can't prove the email is theirs, so alerts stay off until they
+// open this link and press the button.
+export async function sendConfirm(row: Pick<AlertRow, "id" | "email">) {
+  const body = (link: string) =>
+    `Someone asked for trash holiday alerts at this email. You unsubscribed before, so we won't send them unless you say yes:\n${link}\n\nIf this wasn't you, ignore this email and nothing changes.\n\nDoorstep Disposal, San Diego, California\n${residential.contact.phone}`;
+  await sendEmail(row.email, "Turn trash holiday alerts back on?", body(`${DOORSTEP}/residential/alerts/unsubscribe?id=${row.id}&on=1`), residential.contact.email, body("(link removed)"));
+}
+
+// The button on that link. Turns on the properties from that request, then sends their schedule.
+export async function turnBackOn(id: string) {
+  const row = must(await db().from("res_holiday_alerts").select("email, consented_at").eq("id", id).maybeSingle()) as Pick<AlertRow, "email" | "consented_at"> | null;
+  if (!row) return;
+  const on = must(
+    await db().from("res_holiday_alerts").update({ unsubscribed_at: null }).eq("email", row.email).eq("consented_at", row.consented_at).not("unsubscribed_at", "is", null).select("id"),
+  ) as { id: string }[];
+  if (on.length) await sendWelcome(must(await db().from("res_holiday_alerts").select("*").eq("email", row.email).is("unsubscribed_at", null).order("created_at")) as AlertRow[]);
+}
+
 // Everyone due an alert today, one entry per person with all their affected properties.
 export async function dueAlerts(today = todaySD()) {
   const rows = must(await db().from("res_holiday_alerts").select("*").is("unsubscribed_at", null).order("created_at")) as AlertRow[];
@@ -98,6 +115,9 @@ export async function dueAlerts(today = todaySD()) {
 }
 
 export async function sendDueAlerts() {
+  if (todaySD() === addDays(ALERTS_THROUGH, -60)) {
+    await sendEmail(residential.notifyEmail, "Holiday alerts end soon", `Trash holiday alerts stop after ${formatLong(ALERTS_THROUGH)}. To keep them going, next year's hauler holidays need to be checked and the end date moved.`);
+  }
   const due = await dueAlerts();
   for (const items of due) {
     // Saved before sending: if something fails halfway, a person misses one email rather than getting two.

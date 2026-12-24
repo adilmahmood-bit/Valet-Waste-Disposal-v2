@@ -123,8 +123,12 @@ export async function syncRollinTrips(days = 14) {
       .neq("completed_by", "routific")
       .gte("date", since),
   ) as unknown as { date: string; address_id: string; address: { city: string } | null }[];
+  // A roll-in Routific had on a route stays on that route's entry even after an admin edits the visit.
+  const routed = must(
+    await db().from("res_routific_orders").select("address_id, delivery_date").eq("kind", "rollin").is("deleted_at", null).not("route_uuid", "is", null).gte("delivery_date", since),
+  ) as { address_id: string; delivery_date: string }[];
   const byDate = new Map<string, typeof visits>();
-  for (const v of visits) byDate.set(v.date, [...(byDate.get(v.date) ?? []), v]);
+  for (const v of visits.filter((x) => !routed.some((o) => o.address_id === x.address_id && o.delivery_date === x.date))) byDate.set(v.date, [...(byDate.get(v.date) ?? []), v]);
 
   for (const [date, list] of byDate) {
     const addressIds = [...new Set(list.map((v) => v.address_id))];

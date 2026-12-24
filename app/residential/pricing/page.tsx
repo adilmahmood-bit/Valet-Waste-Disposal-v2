@@ -44,13 +44,17 @@ export default function PricingPage() {
       <h1 className="text-4xl font-bold text-center">Trash can valet pricing in San Diego</h1>
       <p className="mt-3 text-center text-slate-600 max-w-xl mx-auto">Weekly service month-to-month or with an annual agreement.</p>
 
-      <div className="mt-12">
+      {/* Above the prices (Adnan, 2026-12-24): some competitors charge a setup fee per property. */}
+      <div className="mt-8 mx-auto w-fit max-w-full rounded-3xl bg-[#40D6DC] px-5 py-3 md:px-8 text-center text-res-navy shadow-md">
+        <p className="text-sm md:text-lg font-bold">No setup or onboarding cost per property. No hidden fees.</p>
+        <p className="text-sm md:text-base font-medium">Save $10 to $25 per property</p>
+      </div>
+
+      <div className="mt-10">
         {/* The plan names are h3s; this keeps headings in order (h1, h2, h3) for screen readers and search. */}
         <h2 className="sr-only">Plans</h2>
         <PlanCards />
       </div>
-
-      <p className="mt-8 mx-auto w-fit rounded-full bg-[#40D6DC] px-4 py-2 md:px-[30px] md:py-3 text-center text-sm md:text-lg font-bold text-res-navy shadow-md">No setup cost. No hidden fees.</p>
 
       <section className="lift mt-8 max-w-4xl mx-auto rounded-2xl bg-res-navy p-6 md:p-10 text-center text-white">
         <h2 className="text-2xl md:text-4xl font-bold leading-tight">{discount.minProperties} or more properties?</h2>

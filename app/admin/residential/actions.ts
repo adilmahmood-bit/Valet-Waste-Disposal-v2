@@ -3,56 +3,47 @@
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { residential } from "@/config/residential";
+import { money, planById, residential } from "@/config/residential";
 import { db, must, type AddressStatus } from "@/lib/residential/db";
-import { requireAdmin, checkAdminLogin, createAdminUser, setupCodeMatches, startAdminSession, endAdminSession } from "@/lib/residential/admin-auth";
+import { requireAdmin, checkAdminLogin, createAdminUser, setupCodeMatches, startAdminSession, startLoginAttempt, LOCK_MINUTES, endAdminSession } from "@/lib/residential/admin-auth";
 import { syncCustomer, retrySync, pullContacts, addNote } from "@/lib/residential/hubspot";
-import { firstServiceDate, todaySD as todaySDForAdmin } from "@/lib/residential/schedule";
+import { firstServiceFor } from "@/lib/residential/holidays";
+import { todaySD as todaySDForAdmin } from "@/lib/residential/schedule";
 import { routificConfigured } from "@/lib/residential/routific";
 import { addOneOff, pushStops, removeOrders, syncRoutific, type OneOffKind } from "@/lib/residential/routific-sync";
 import { saveVisitPhoto } from "@/lib/residential/photos";
 import { notifyVisit } from "@/lib/residential/visit-notify";
 import { acceptRequest, declineRequest } from "@/lib/residential/portal-requests";
-import { clientCheckoutUrl } from "@/lib/residential/client-billing";
-import { approveSignups, checkApproval, declineSignups, type Outcome } from "@/lib/residential/approvals";
+import { clientCheckoutUrl, signupBilled } from "@/lib/residential/client-billing";
+import { liveStripeSub } from "@/lib/residential/stripe-sub";
+import { APPROVING, AWAITING, approveSignups, checkApproval, declineSignups, type Outcome } from "@/lib/residential/approvals";
+import { sendEmail } from "@/lib/residential/email";
+import { cardLinkUrl } from "@/lib/residential/quote-card";
 import { payLinkUrl } from "@/lib/residential/pay-link";
 import { catchUpRouteMileage, syncRollinTrips } from "@/lib/residential/mileage";
 import { SITE } from "@/lib/blog";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
-// After 5 wrong passwords in a row the admin login locks for 15 minutes (counted in the database,
-// so guesses sent at once can't slip past it).
-const ADMIN_MAX_FAILED = 5;
-const ADMIN_LOCK_MINUTES = 15;
-const LOCKED_MSG = `Too many wrong passwords. Try again in ${ADMIN_LOCK_MINUTES} minutes.`;
+const LOCKED_MSG = `Too many wrong passwords. Try again in ${LOCK_MINUTES} minutes.`;
 
 export async function login(_: unknown, f: FormData) {
-  const locked = await db().rpc("res_admin_login_locked");
-  if (locked.error) throw new Error(locked.error.message);
-  if (locked.data) return { error: LOCKED_MSG };
+  const attempt = await startLoginAttempt(s(f, "email"));
+  if (!attempt) return { error: LOCKED_MSG };
   const userId = await checkAdminLogin(s(f, "email"), String(f.get("password") ?? ""));
-  if (!userId) {
-    const failed = await db().rpc("res_admin_login_failed", { p_max: ADMIN_MAX_FAILED, p_minutes: ADMIN_LOCK_MINUTES });
-    if (failed.error) throw new Error(failed.error.message);
-    return { error: failed.data ? LOCKED_MSG : "That email and password don't match." };
-  }
-  await db().rpc("res_admin_login_ok");
+  if (!userId) return { error: "That email and password don't match." };
+  await attempt.succeeded();
   await startAdminSession(userId);
   redirect("/admin/residential");
 }
 
 // New admin account. The setup code is the old shared admin password (ADMIN_PASSWORD); wrong
-// codes count toward the same lockout as wrong passwords.
+// codes have their own lockout, so they never lock anyone out of signing in.
 export async function createAdminAccount(_: unknown, f: FormData) {
-  const locked = await db().rpc("res_admin_login_locked");
-  if (locked.error) throw new Error(locked.error.message);
-  if (locked.data) return { error: LOCKED_MSG };
-  if (!setupCodeMatches(String(f.get("code") ?? ""))) {
-    const failed = await db().rpc("res_admin_login_failed", { p_max: ADMIN_MAX_FAILED, p_minutes: ADMIN_LOCK_MINUTES });
-    if (failed.error) throw new Error(failed.error.message);
-    return { error: failed.data ? LOCKED_MSG : "Wrong setup code." };
-  }
+  const attempt = await startLoginAttempt("setup-code");
+  if (!attempt) return { error: LOCKED_MSG };
+  if (!setupCodeMatches(String(f.get("code") ?? ""))) return { error: "Wrong setup code." };
+  await attempt.succeeded();
   const made = await createAdminUser({
     name: s(f, "name"),
     email: s(f, "email"),
@@ -60,7 +51,6 @@ export async function createAdminAccount(_: unknown, f: FormData) {
     confirm: String(f.get("confirm") ?? ""),
   });
   if ("error" in made) return { error: made.error };
-  await db().rpc("res_admin_login_ok");
   await startAdminSession(made.id!);
   redirect("/admin/residential");
 }
@@ -115,11 +105,52 @@ export async function setAddressStatus(f: FormData) {
   const id = s(f, "address_id");
   const status = s(f, "status") as AddressStatus;
   if (!ADDRESS_STATUSES.includes(status)) return;
+  const before = must(await db().from("res_addresses").select("status").eq("id", id).single()) as { status: AddressStatus };
+  // A website sign-up with a saved card goes through Approvals, which is what charges it.
+  const waiting = must(await db().from("res_subscriptions").select("id").eq("address_id", id).in("status", [AWAITING, APPROVING])) as { id: string }[];
+  if (waiting.length && status !== "signed_up") {
+    redirect(`/admin/residential/approvals?err=${encodeURIComponent("That sign-up is waiting for you here. Approve or decline it on this page, so the card is handled too. Nothing was changed.")}`);
+  }
   must(await db().from("res_addresses").update({ status }).eq("id", id));
+  if (status === "active" && before.status !== "active") await restartService(id);
   const customerId = await customerOf(id);
   after(() => syncCustomer(customerId));
   after(() => routificSyncQuietly("status change"));
   refresh();
+}
+
+// The price and start date of a property Stripe isn't billing yet. Once autopay runs, those change in Stripe.
+export async function setServiceTerms(f: FormData) {
+  await requireAdmin();
+  const id = s(f, "address_id");
+  const price = Math.round(Number(s(f, "price")) * 100) / 100;
+  const start = s(f, "start_date");
+  if (!(price > 0) || (start && !DATE_RE.test(start))) return;
+  const subs = must(await db().from("res_subscriptions").select("id, status, stripe_subscription_id").eq("address_id", id)) as { id: string; status: string; stripe_subscription_id: string | null }[];
+  const open = subs.filter((x) => !liveStripeSub(x) && !signupBilled(x.status));
+  if (!open.length) return refresh();
+  must(await db().from("res_subscriptions").update({ price, start_date: start || null }).in("id", open.map((x) => x.id)));
+  const customerId = await customerOf(id);
+  after(() => syncCustomer(customerId));
+  after(() => routificSyncQuietly("start date change"));
+  refresh();
+}
+
+// A customer whose Stripe subscription ended is coming back: they start again at the next pickup, and are
+// billed from it instead of from their first time around.
+async function restartService(addressId: string) {
+  const ended = must(
+    await db().from("res_subscriptions").select("id, billing_interval, address:res_addresses(trash_day, city, zip)").eq("address_id", addressId).eq("status", "canceled").not("stripe_subscription_id", "is", null),
+  ) as unknown as { id: string; billing_interval: string | null; address: { trash_day: string; city: string; zip: string } }[];
+  for (const { id, billing_interval, address: a } of ended) {
+    const start = await firstServiceFor({ trashDay: a.trash_day, city: a.city, zip: a.zip }, residential.startLeadDays);
+    must(
+      await db()
+        .from("res_subscriptions")
+        .update({ start_date: start, first_month_charge: null, autopay_from: null, prepay_month: null, ...(billing_interval === "quarter" ? { quarter_anchor: start } : {}) })
+        .eq("id", id),
+    );
+  }
 }
 
 export async function addPause(f: FormData) {
@@ -150,17 +181,30 @@ export async function setQuotePrice(f: FormData) {
   refresh();
 }
 
-// Customer approved the quoted price: the address joins the normal signed-up flow.
+// Customer approved the quoted price: the address joins the normal signed-up flow. They're emailed a
+// link to save a card, then the property waits in Approvals. No service date until it's approved.
 export async function acceptQuote(f: FormData) {
   await requireAdmin();
-  const q = must(await db().from("res_quote_requests").update({ status: "accepted" }).eq("id", s(f, "id")).select("address_id, quoted_price").single()) as { address_id: string; quoted_price: number | null };
-  const a = must(await db().from("res_addresses").update({ status: "signed_up" }).eq("id", q.address_id).select("trash_day, customer_id").single()) as { trash_day: string; customer_id: string };
-  must(await db().from("res_subscriptions").update({ start_date: firstServiceDate(a.trash_day, residential.startLeadDays) }).eq("address_id", q.address_id));
+  const [q] = must(
+    await db().from("res_quote_requests").update({ status: "accepted" }).eq("id", s(f, "id")).eq("status", "quoted").select("address_id, quoted_price"),
+  ) as { address_id: string; quoted_price: number | null }[];
+  if (!q) return refresh(); // already handled in another tab
+  const a = must(
+    await db().from("res_addresses").update({ status: "signed_up" }).eq("id", q.address_id).select("street, city, zip, customer_id, customer:res_customers(name, email, billing_method)").single(),
+  ) as unknown as { street: string; city: string; zip: string; customer_id: string; customer: { name: string; email: string; billing_method: string | null } };
+  const [sub] = must(await db().from("res_subscriptions").select("id, plan, price").eq("address_id", q.address_id).limit(1)) as { id: string; plan: string; price: number }[];
+  let result = "off";
+  if (sub && residential.payments.enabled && a.customer.billing_method !== "bank_transfer") {
+    const per = planById(sub.plan)?.billing === "monthly" ? " per month" : " one time";
+    const body = (link: string) =>
+      `Hi ${a.customer.name.split(" ")[0]},\n\nThanks for accepting your price: ${money(Number(sub.price))}${per} for ${a.street}, ${a.city} ${a.zip}.\n\nThe last step is to save a card on Stripe's secure page:\n${link}\n\nWe won't charge it until we approve your property. Then we'll email you your first service date.\n\nQuestions? Call or text ${residential.contact.phone}.\n\nDoorstep Disposal`;
+    result = (await sendEmail(a.customer.email, "Save your card to start service - Doorstep Disposal", body(cardLinkUrl(sub.id)), undefined, body("(link removed)"))) ? "sent" : "failed";
+  }
   after(async () => {
     const contactId = await syncCustomer(a.customer_id);
     if (contactId) await addNote(contactId, `Accepted quoted price $${q.quoted_price ?? "?"}/month.`, `address:${q.address_id}`).catch(() => {});
   });
-  refresh();
+  redirect(`/admin/residential/quotes?accepted=${result}${sub ? `&row=${sub.id}` : ""}`);
 }
 
 export async function declineQuote(f: FormData) {
@@ -179,12 +223,14 @@ export async function addShift(f: FormData) {
   const shiftDays = Number(s(f, "shift_days") || 1);
   if (!date || !Number.isInteger(shiftDays)) return;
   must(await db().from("res_service_shifts").insert({ date, zips, shift_days: shiftDays, note: s(f, "note") || null }));
+  after(() => routificSyncQuietly("shift added"));
   refresh();
 }
 
 export async function deleteShift(f: FormData) {
   await requireAdmin();
   must(await db().from("res_service_shifts").delete().eq("id", s(f, "id")));
+  after(() => routificSyncQuietly("shift removed"));
   refresh();
 }
 
@@ -400,8 +446,9 @@ export async function addOneOffStop(f: FormData) {
   let note: string;
   let failed = false;
   try {
-    const num = await addOneOff({ addressId, date, kind, start, end, notes: s(f, "notes") || null });
-    note = `Added ${num} to Routific.`;
+    const { num, problem } = await addOneOff({ addressId, date, kind, start, end, notes: s(f, "notes") || null });
+    note = `Added ${num} to Routific.${problem ? ` ${problem}` : ""}`;
+    failed = !!problem;
   } catch (e) {
     note = e instanceof Error ? e.message : String(e);
     failed = true;
@@ -426,8 +473,9 @@ export async function acceptPortalRequest(f: FormData) {
   let note: string;
   let failed = false;
   try {
-    await acceptRequest(id, date ? { date, start, end } : undefined);
-    note = "Accepted and applied.";
+    const problem = await acceptRequest(id, date ? { date, start, end } : undefined);
+    note = `Accepted and applied.${problem ? ` ${problem}` : ""}`;
+    failed = !!problem;
   } catch (e) {
     note = e instanceof Error ? e.message : String(e);
     failed = true;
@@ -463,6 +511,12 @@ async function toApprovals(run: () => Promise<Outcome>, routed: boolean) {
 export async function approveSignup(f: FormData) {
   await requireAdmin();
   await toApprovals(() => approveSignups(rowIds(f)), true);
+}
+
+// Service starts now; Stripe charges the card when the free trial is over.
+export async function approveTrial(f: FormData) {
+  await requireAdmin();
+  await toApprovals(() => approveSignups(rowIds(f), { trial: true }), true);
 }
 
 export async function declineSignup(f: FormData) {

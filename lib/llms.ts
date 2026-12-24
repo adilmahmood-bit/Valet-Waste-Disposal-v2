@@ -21,7 +21,7 @@ function doorstepMarkdown() {
 
   return `# Doorstep Disposal
 
-> Doorstep Disposal is a trash-to-curb (trash can valet) service for homes and short-term rentals in San Diego and North County, California. Every week we take trash, recycling and green waste cans to the curb the evening before pickup and bring them back after. It is run by Valet Waste Disposal LLC (Doorstep Disposal is its DBA), a locally owned company based in Solana Beach that also provides nightly valet trash for apartment communities. Operating since June 2026.
+> Doorstep Disposal is a trash-to-curb (trash can valet) service for homes and short-term rentals in San Diego and North County, California. Every week we take trash cans to the curb the evening before pickup and bring them back after. It is run by Valet Waste Disposal LLC (Doorstep Disposal is its DBA), a locally owned company based in Solana Beach that also provides nightly valet trash for apartment communities. Operating since June 2026.
 
 Contact: call or text ${contact.phone}, email ${contact.email}.
 

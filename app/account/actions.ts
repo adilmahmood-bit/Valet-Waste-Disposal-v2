@@ -5,6 +5,7 @@ import { db, must } from "@/lib/residential/db";
 import { addTeamMember, createRequest, overflowEstimate, removeTeamMember } from "@/lib/residential/portal-requests";
 import { clientCheckoutUrl } from "@/lib/residential/client-billing";
 import { SITE } from "@/lib/blog";
+import { planById } from "@/config/residential";
 import {
   passwordProblem,
   requestSignInLink,
@@ -32,13 +33,14 @@ export async function sendLink(_prev: FormState, form: FormData): Promise<FormSt
 export async function passwordSignIn(_prev: FormState, form: FormData): Promise<FormState> {
   const result = await signInWithPassword(String(form.get("email") ?? ""), String(form.get("password") ?? ""));
   if (result === "locked") return { error: "Too many tries. Wait 15 minutes, or use “Email me a sign-in link” below." };
-  if (result === "wrong") return { error: "That email and password don't match. First time, or forgot your password? Use “Email me a sign-in link” below." };
+  if (result === "wrong") return { error: "That email and password don't match. Just signed up? Open the link we emailed you first. First time, or forgot your password? Use “Email me a sign-in link” below." };
   redirect("/account");
 }
 
 export async function confirmSignIn(form: FormData) {
-  const ok = await signInWithToken(String(form.get("t") ?? ""));
-  redirect(ok ? "/account" : "/account/login?expired=1");
+  const r = await signInWithToken(String(form.get("t") ?? ""));
+  if (!r) redirect("/account/login?expired=1");
+  redirect(r.hadPassword ? "/account/welcome?reset=1" : "/account");
 }
 
 async function passwordFromForm(form: FormData) {
@@ -138,7 +140,7 @@ export async function requestAddProperty(_prev: FormResult, f: FormData): Promis
   const city = str(f, "city", 60);
   const zip = str(f, "zip", 5);
   const day = str(f, "trash_day", 3);
-  const bins = Math.max(1, Math.min(8, Math.round(Number(f.get("bins")) || 3)));
+  const bins = Math.max(1, Math.min(8, Math.round(Number(f.get("bins")) || planById("weekly")!.includedBins)));
   if (!street || !city || !/^\d{5}$/.test(zip)) return { error: "Fill in the street, city and a 5-digit ZIP." };
   if (!["Mon", "Tue", "Wed", "Thu", "Fri"].includes(day)) return { error: "Pick a trash day." };
   return attempt(() =>

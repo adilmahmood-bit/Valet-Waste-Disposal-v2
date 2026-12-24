@@ -38,7 +38,7 @@ export const allCityPages: CityPage[] = [
     name: "San Diego",
     zips: ["92101", "92110", "92111", "92117", "92121", "92122", "92126", "92127", "92128", "92129", "92131"],
     intro:
-      "Trash can valet for San Diego homes. The evening before your trash day, we roll your trash, recycling and green waste cans to the curb. After the truck comes, we bring them back to their spot.",
+      "Trash can valet for San Diego homes. The evening before your trash day, we roll your cans to the curb. After the truck comes, we bring them back to their spot.",
     localHeading: "Trash day in San Diego",
     local: [
       "Most single-family homes in the City of San Diego have gray trash and green organics carts picked up every week, and blue recycling every other week. Keeping track of which cans go out which week is easy to get wrong.",
@@ -105,7 +105,7 @@ export const allCityPages: CityPage[] = [
     name: "Rancho Santa Fe",
     zips: ["92067", "92091"],
     intro:
-      "Trash can valet for Rancho Santa Fe homes. The evening before your trash day, we roll your trash, recycling and green waste cans to the curb. After the truck comes, we bring them back to their spot.",
+      "Trash can valet for Rancho Santa Fe homes. The evening before your trash day, we roll your cans to the curb. After the truck comes, we bring them back to their spot.",
     localHeading: "Trash day in Rancho Santa Fe",
     local: [
       "Rancho Santa Fe isn't a city, so there's no single city hauler. The County of San Diego's haulers-by-area guide lists several companies that serve it, and which one picks up at your house depends on your address.",
@@ -138,7 +138,7 @@ export const allCityPages: CityPage[] = [
     name: "Carmel Valley",
     zips: ["92130"],
     intro:
-      "Trash can valet for Carmel Valley homes. The evening before your trash day, we roll your trash, recycling and green waste cans to the curb. After the truck comes, we bring them back to their spot.",
+      "Trash can valet for Carmel Valley homes. The evening before your trash day, we roll your cans to the curb. After the truck comes, we bring them back to their spot.",
     localHeading: "Trash day in Carmel Valley",
     local: [
       "Carmel Valley is part of the City of San Diego, and most single-family homes here have gray trash and green organics carts picked up every week, with blue recycling every other week. Keeping track of which cans go out which week is easy to get wrong.",
@@ -169,7 +169,7 @@ export const allCityPages: CityPage[] = [
     name: "Oceanside",
     zips: ["92054", "92056", "92057", "92058"],
     intro:
-      "Trash can valet for Oceanside homes, from the beach neighborhoods to the inland ZIPs. We roll your trash, recycling and green waste cans to the curb the evening before pickup and bring them back after.",
+      "Trash can valet for Oceanside homes, from the beach neighborhoods to the inland ZIPs. We roll your cans to the curb the evening before pickup and bring them back after.",
     localHeading: "Trash day in Oceanside",
     local: [
       "Near the coast, Oceanside has a lot of vacation rentals and second homes close to the pier and the Strand. Guests rarely know trash day, and cans left out for days are the first thing the next guest sees.",
@@ -200,7 +200,7 @@ export const allCityPages: CityPage[] = [
     name: "Solana Beach",
     zips: ["92075"],
     intro:
-      "Trash can valet for Solana Beach homes. The evening before your trash day, we roll your trash, recycling and green waste cans to the curb. After the truck comes, we bring them back.",
+      "Trash can valet for Solana Beach homes. The evening before your trash day, we roll your cans to the curb. After the truck comes, we bring them back.",
     localHeading: "Trash day in Solana Beach",
     local: [
       "Solana Beach is a small coastal city with a lot of tight lots, narrow side yards and homes set back up a slope. Cans often live behind a gate or down a side path, which makes the weekly trip to the street a real chore.",
@@ -238,7 +238,7 @@ export const allCityPages: CityPage[] = [
     name: "Del Mar",
     zips: ["92014"],
     intro:
-      "Trash can valet for Del Mar homes. We roll your trash, recycling and green waste cans to the curb the evening before pickup and bring them back after the truck comes.",
+      "Trash can valet for Del Mar homes. We roll your cans to the curb the evening before pickup and bring them back after the truck comes.",
     localHeading: "Trash day in Del Mar",
     local: [
       "Del Mar packs a lot of homes onto hillsides and narrow beach lots. Many cans live behind a gate, down a side path or at the top of a steep driveway, and some streets have very little curb space on trash day.",
@@ -269,7 +269,7 @@ export const allCityPages: CityPage[] = [
     name: "Carlsbad",
     zips: ["92008", "92009", "92010", "92011"],
     intro:
-      "Trash can valet for Carlsbad homes in all four ZIP codes. We take your trash, recycling and green waste cans to the curb the evening before pickup, then return them to their spot after collection.",
+      "Trash can valet for Carlsbad homes in all four ZIP codes. We take your cans to the curb the evening before pickup, then return them to their spot after collection.",
     localHeading: "Trash day in Carlsbad",
     local: [
       "Many Carlsbad neighborhoods have larger lots, long driveways and cans kept in a side yard or garage. That's a long walk with three full cans, every week.",
@@ -430,7 +430,7 @@ export const allCityPages: CityPage[] = [
     name: "La Jolla",
     zips: ["92037"],
     intro:
-      "Trash can valet for La Jolla homes. We take your trash, recycling and green waste cans to the curb the evening before pickup and return them after collection.",
+      "Trash can valet for La Jolla homes. We take your cans to the curb the evening before pickup and return them after collection.",
     localHeading: "Trash day in La Jolla",
     local: [
       "La Jolla has hillside streets, steep driveways and homes set far back from the road, especially around Mount Soledad and the Muirlands. Moving full cans down and back up every week is hard work.",
@@ -492,7 +492,7 @@ export const allCityPages: CityPage[] = [
     name: "Point Loma",
     zips: ["92106"],
     intro:
-      "Trash can valet for Point Loma homes. We roll your trash, recycling and green waste cans to the curb the evening before pickup and bring them back after.",
+      "Trash can valet for Point Loma homes. We roll your cans to the curb the evening before pickup and bring them back after.",
     localHeading: "Trash day in Point Loma",
     local: [
       "Point Loma's streets climb up the peninsula, and a lot of homes sit on slopes with steep driveways or stairs between the cans and the street. That's a hard trip with full cans, every week.",
@@ -554,7 +554,7 @@ export const allCityPages: CityPage[] = [
     name: "North Park",
     zips: ["92104"],
     intro:
-      "Trash can valet for North Park homes. The evening before your trash day, we roll your trash, recycling and green waste cans out. After the truck comes, we bring them back.",
+      "Trash can valet for North Park homes. The evening before your trash day, we roll your cans out. After the truck comes, we bring them back.",
     localHeading: "Trash day in North Park",
     local: [
       "North Park is full of older bungalows, duplexes and homes with a unit out back, and on many blocks the cans go out to the alley. With several households sharing cans, it's easy for nobody to take them out.",
@@ -586,7 +586,7 @@ export const allCityPages: CityPage[] = [
     name: "Coronado",
     zips: ["92118"],
     intro:
-      "Trash can valet for Coronado homes. We take your trash, recycling and green waste cans to the curb the evening before pickup and bring them back after collection.",
+      "Trash can valet for Coronado homes. We take your cans to the curb the evening before pickup and bring them back after collection.",
     localHeading: "Trash day in Coronado",
     local: [
       "Many Coronado homes are second homes or belong to owners who travel, so nobody is around on trash day. Weekly service keeps cans going out and coming back on schedule.",
@@ -617,7 +617,7 @@ export const allCityPages: CityPage[] = [
     name: "San Marcos",
     zips: ["92069", "92078", "92096"],
     intro:
-      "Trash can valet for San Marcos homes, from San Elijo Hills to Twin Oaks Valley. We roll your trash, recycling and green waste cans to the curb the evening before pickup and bring them back after.",
+      "Trash can valet for San Marcos homes, from San Elijo Hills to Twin Oaks Valley. We roll your cans to the curb the evening before pickup and bring them back after.",
     localHeading: "Trash day in San Marcos",
     local: [
       "A lot of San Marcos is built on hills. In San Elijo Hills, Discovery Hills and the Santa Fe Hills area, the walk from the side yard to the street can be long and steep, and full cans get heavy fast.",
@@ -648,7 +648,7 @@ export const allCityPages: CityPage[] = [
     name: "Vista",
     zips: ["92081", "92083"],
     intro:
-      "Trash can valet for Vista homes, from Shadowridge to downtown Vista. We take your trash, recycling and green waste cans to the curb the evening before pickup and bring them back after collection.",
+      "Trash can valet for Vista homes, from Shadowridge to downtown Vista. We take your cans to the curb the evening before pickup and bring them back after collection.",
     localHeading: "Trash day in Vista",
     local: [
       "Vista mixes older neighborhoods near downtown with hillside homes and newer HOA communities like Shadowridge. Many homes have sloped driveways or cans kept well back from the street.",

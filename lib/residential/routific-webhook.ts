@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { db, must } from "./db";
 import { saveVisitPhoto } from "./photos";
 import { getOrder, getPhoto } from "./routific";
+import { addDays, todaySD } from "./schedule";
 import { notifyVisit } from "./visit-notify";
 
 // Routific webhooks (api-docs.routific.com/reference/routific-webhooks):
@@ -29,7 +30,8 @@ export function verifySignature(rawBody: string, header: string | null, timestam
   return Number.isFinite(at) && Date.now() - at <= MAX_AGE_MS;
 }
 
-type OrderRow = { id: string; address_id: string; delivery_date: string; routific_status: string | null; kind: string };
+type OrderRow = { id: string; order_uuid: string; address_id: string; delivery_date: string; routific_status: string | null; routific_order_number: string | null; kind: string };
+const ORDER_FIELDS = "id, order_uuid, address_id, delivery_date, routific_status, routific_order_number, kind";
 
 // Copies an order's first proof-of-delivery photo onto its visit. False when Routific has no
 // photo for it (yet).
@@ -45,7 +47,27 @@ async function copyProofPhoto(orderUuid: string, addressId: string, date: string
   return true;
 }
 
-// Delivered roll-outs and roll-ins from the last few days whose visit has no photo yet: try
+// A finished extra pickup is kept on the customer's request, where the portal shows it with its photo.
+// False when it didn't come from a request, or there's no photo (yet).
+async function finishExtra(o: Pick<OrderRow, "order_uuid" | "address_id" | "delivery_date" | "routific_order_number">, doneAt?: string) {
+  // acceptRequest writes this note when it schedules the stop.
+  const r = must(
+    await db().from("res_portal_requests").select("id, details").eq("address_id", o.address_id).eq("kind", "overflow").eq("admin_note", `Scheduled as ${o.routific_order_number} on ${o.delivery_date}`).maybeSingle(),
+  ) as { id: string; details: Record<string, unknown> } | null;
+  if (!r || r.details.done_photo) return false;
+  const save = async (add: Record<string, string>) => {
+    Object.assign(r.details, add);
+    must(await db().from("res_portal_requests").update({ details: r.details }).eq("id", r.id));
+  };
+  if (!r.details.done_at) await save({ done_at: doneAt ?? new Date().toISOString() });
+  const ref = (await getOrder(o.order_uuid)).proofOfDelivery?.photos?.[0];
+  if (!ref) return false;
+  const photo = await getPhoto(o.order_uuid, ref);
+  await save({ done_photo: await saveVisitPhoto(`${o.address_id}/${o.delivery_date}-extra-${photo.photoUuid}.jpg`, photo.bytes, photo.contentType) });
+  return true;
+}
+
+// Delivered stops from the last few days whose visit has no photo yet: try
 // again (the driver's phone uploads photos after the stop is marked done, sometimes much later
 // on a weak signal). Runs after each Routific webhook and on the daily sync.
 export async function fillMissingPhotos(days = 3, limit = 10) {
@@ -53,12 +75,11 @@ export async function fillMissingPhotos(days = 3, limit = 10) {
   const orders = must(
     await db()
       .from("res_routific_orders")
-      .select("order_uuid, address_id, delivery_date, kind")
+      .select(ORDER_FIELDS)
       .eq("routific_status", "delivered")
-      .in("kind", ["rollout", "rollin"])
       .is("deleted_at", null)
       .gte("delivery_date", since),
-  ) as { order_uuid: string; address_id: string; delivery_date: string; kind: string }[];
+  ) as OrderRow[];
   if (!orders.length) return 0;
   const visits = must(
     await db()
@@ -68,7 +89,15 @@ export async function fillMissingPhotos(days = 3, limit = 10) {
       .gte("date", since),
   ) as { address_id: string; date: string; type: string; photo_url: string | null }[];
   let filled = 0;
+  for (const o of orders.filter((x) => x.kind === "extra").slice(0, limit)) {
+    try {
+      if (await finishExtra(o)) filled++;
+    } catch (e) {
+      console.error("[routific] extra pickup photo failed", o.order_uuid, e);
+    }
+  }
   const missing = orders.filter((o) => {
+    if (o.kind === "extra") return false;
     const type = o.kind === "rollin" ? "back" : "out";
     const v = visits.find((x) => x.address_id === o.address_id && x.date === o.delivery_date && x.type === type);
     return v && v.photo_url === null;
@@ -85,7 +114,7 @@ export async function fillMissingPhotos(days = 3, limit = 10) {
 
 async function orderRow(uuid: string) {
   return must(
-    await db().from("res_routific_orders").select("id, address_id, delivery_date, routific_status, kind").eq("order_uuid", uuid).maybeSingle(),
+    await db().from("res_routific_orders").select(ORDER_FIELDS).eq("order_uuid", uuid).maybeSingle(),
   ) as OrderRow | null;
 }
 
@@ -103,17 +132,25 @@ async function onOrderStatus(body: StatusEvent) {
   if (!row) return `order ${o.uuid} isn't one of ours`;
 
   const status = o.status === "delivered" ? "done" : o.status === "missed" ? "missed" : null;
-  must(
-    await db()
-      .from("res_routific_orders")
-      .update({ routific_status: o.status, route_uuid: body.data.route?.uuid ?? null, updated_at: new Date().toISOString() })
-      .eq("id", row.id),
-  );
-  if (!status) return `status ${o.status} recorded`;
+  // Saved last for a finished stop: catchUpVisits looks for stops without a finished status, so one that
+  // fails partway is picked up again.
+  const saveStatus = async () =>
+    must(
+      await db()
+        .from("res_routific_orders")
+        .update({ routific_status: o.status, ...(body.data.route?.uuid ? { route_uuid: body.data.route.uuid } : {}), updated_at: new Date().toISOString() })
+        .eq("id", row.id),
+    );
+  if (!status) {
+    await saveStatus();
+    return `status ${o.status} recorded`;
+  }
 
-  // Extra trash pickups aren't roll-outs or roll-ins: record the status, and flag a miss.
+  // Extra trash pickups aren't roll-outs or roll-ins: they show on the customer's request, and a miss is flagged.
   if (row.kind === "extra") {
-    if (status === "missed") await notifyVisit(row.address_id, "out", "missed", `Extra trash pickup: ${o.deliveryMissedReason ?? "no reason given"}`);
+    if (status === "done") await finishExtra(row, o.deliveryTime ?? undefined).catch((e) => console.error("[routific:webhook] extra pickup photo failed", e));
+    await saveStatus();
+    if (status === "missed") await notifyVisit(row.address_id, "extra", "missed", o.deliveryMissedReason ?? null);
     return `extra pickup ${status}`;
   }
   const type = row.kind === "rollin" ? "back" : "out";
@@ -129,6 +166,7 @@ async function onOrderStatus(body: StatusEvent) {
     completed_at: o.deliveryTime ?? new Date().toISOString(),
   };
   must(await db().from("res_visits").upsert(visit, { onConflict: "address_id,date,type" }));
+  await saveStatus();
 
   // Copy the first proof-of-delivery photo into our bucket. A photo problem doesn't fail
   // the webhook: the visit is already recorded. The phone often uploads the photo a little
@@ -144,6 +182,28 @@ async function onOrderStatus(body: StatusEvent) {
   await notifyVisit(row.address_id, type, status, note);
   return `visit ${status}`;
 }
+
+// Stops a driver finished that we never heard about (a lost webhook): asks Routific about recent stops
+// still open here and records them the same way. Runs on the daily sync.
+export async function catchUpVisits(days = 3) {
+  const today = todaySD();
+  const rows = must(
+    await db().from("res_routific_orders").select(ORDER_FIELDS).is("deleted_at", null).not("order_uuid", "is", null).gte("delivery_date", addDays(today, -days)).lte("delivery_date", today),
+  ) as OrderRow[];
+  let found = 0;
+  for (const r of rows.filter((x) => !FINISHED.includes(x.routific_status ?? ""))) {
+    try {
+      const o = await getOrder(r.order_uuid);
+      if (!FINISHED.includes(o.status)) continue;
+      await onOrderStatus({ data: { order: o } });
+      found++;
+    } catch (e) {
+      console.error("[routific] visit catch-up failed", r.order_uuid, e);
+    }
+  }
+  return found;
+}
+const FINISHED = ["delivered", "missed"];
 
 type TimelineEvent = {
   data: {
@@ -161,13 +221,15 @@ async function onRouteTimeline(body: TimelineEvent, published: boolean) {
     for (const o of stop.orders ?? []) {
       const row = await orderRow(o.uuid);
       if (!row) continue;
-      const done = row.routific_status === "delivered" || row.routific_status === "missed";
+      const done = FINISHED.includes(row.routific_status ?? "");
       const update: Record<string, string | null> = {
         route_uuid: route.uuid,
         eta: stop.actualArrivalTime ?? stop.plannedArrivalTime ?? null,
         updated_at: new Date().toISOString(),
       };
-      if (!done && o.status) update.routific_status = o.status.replace(" ", "_");
+      // A finished stop is recorded by its own event (or catchUpVisits), which also adds the visit.
+      const status = o.status?.replace(" ", "_");
+      if (!done && status && !FINISHED.includes(status)) update.routific_status = status;
       // The tracking link is on the order itself, not in the webhook.
       if (published) {
         try {

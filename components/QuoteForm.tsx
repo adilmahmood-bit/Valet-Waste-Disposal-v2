@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { IconCircleCheck } from "@tabler/icons-react";
+import DraftNotice from "@/components/DraftNotice";
+import { createDraft } from "@/lib/client/form-draft";
 
 const PHONE = "619-324-8875";
 const input =
@@ -15,6 +17,7 @@ const optional = <span className="font-normal text-muted">(optional)</span>;
 export default function QuoteForm({ submitLabel = "Request my quote" }: { submitLabel?: string }) {
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
+  const [draft] = useState(() => createDraft("quote"));
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -26,6 +29,7 @@ export default function QuoteForm({ submitLabel = "Request my quote" }: { submit
       body: JSON.stringify({ ...data, pageUri: location.href }),
     }).catch(() => null);
     if (res?.ok) {
+      draft.done({ email: data.email, phone: data.phone });
       setState("done");
       return;
     }
@@ -49,6 +53,7 @@ export default function QuoteForm({ submitLabel = "Request my quote" }: { submit
   return (
     <form
       onSubmit={submit}
+      onInput={draft.onInput}
       className="mt-6 grid gap-4"
       // WebMCP: lets in-browser AI agents find and fill this form. The person still presses submit.
       {...{
@@ -57,6 +62,7 @@ export default function QuoteForm({ submitLabel = "Request my quote" }: { submit
           "Request a free dumpster pad walk and per-door quote for valet trash at an apartment community in San Diego County. Needs a first name, email and the property address.",
       }}
     >
+      <DraftNotice className="text-sm text-muted" />
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="q-firstname" className={label}>First name</label>

@@ -1,8 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { residential, enabledPlans, planPrice, isServiceZip, quoteRequiredFlags, money, type Plan } from "@/config/residential";
+import DraftNotice from "@/components/DraftNotice";
+import { createDraft } from "@/lib/client/form-draft";
 import WaitlistForm from "./WaitlistForm";
 
 type Property = {
@@ -64,6 +66,7 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
   const [step, setStep] = useState(0);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [draft] = useState(() => createDraft("signup"));
   // Contact details restored for "add another property" only render on the Contact step,
   // so the server and first client render still match.
   const [f, setF] = useState<Form>(() => ({
@@ -94,6 +97,12 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
   // Every property needs a custom price, so there's nothing to pay yet.
   const needsQuote = ready.length === 0;
   const selectedPlan = plans.find((p) => p.id === f.plan)!;
+
+  // From the Contact step on, so Adil can follow up if they stop. Never the password or gate code.
+  const { name, email, mobile, street, city, zip } = f;
+  useEffect(() => {
+    if (step >= 3) draft.save({ name, email, phone: mobile, address: `${street}, ${city} ${zip}` });
+  }, [draft, step, name, email, mobile, street, city, zip]);
 
   const next = (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,6 +157,8 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
         JSON.stringify({ name: f.name, mobile: f.mobile, email: f.email, propertyType: f.propertyType, source: f.source, referralCode: f.referralCode }),
       );
     } catch {}
+    // Before leaving for Stripe, but never hold them up.
+    await Promise.race([draft.done({ email: f.email, phone: f.mobile }), new Promise((r) => setTimeout(r, 1500))]);
     // Card checkout on: pay on Stripe's page, which returns to the thanks page.
     if (data.checkoutUrl) {
       window.location.assign(data.checkoutUrl);
@@ -155,6 +166,7 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
     }
     const q = new URLSearchParams({ status: data.status, name: f.name.split(" ")[0] });
     if (data.startDate) q.set("start", data.startDate);
+    if (data.newAccount) q.set("new", "1");
     if (many) q.set("n", String(data.properties));
     if (data.quotes && data.properties) q.set("quotes", String(data.quotes));
     router.push(`/residential/thanks?${q}`);
@@ -334,6 +346,7 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
 
       {step === 3 && (
         <form onSubmit={next} className="mt-8 space-y-4">
+          <DraftNotice />
           <div>
             <label htmlFor="name" className={label}>Your name</label>
             <input id="name" required autoComplete="name" value={f.name} onChange={(e) => set("name", e.target.value)} className={input} />
@@ -360,7 +373,7 @@ export default function SignupFlow(props: { zip?: string; plan?: string; source?
               className={input}
             />
             <p className="mt-1 text-xs text-slate-500">
-              At least {PASSWORD_MIN} characters. You&apos;ll use it with your email to sign in to your account.
+              At least {PASSWORD_MIN} characters. We&apos;ll email you a link to confirm your email, then you&apos;ll sign in with this password.
               {props.addAnother && " Already have an account with us? Leave this blank."}
             </p>
           </div>

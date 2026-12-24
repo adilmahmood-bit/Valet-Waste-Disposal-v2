@@ -6,7 +6,7 @@ import { db } from "./db";
 // Replies go to the business inbox unless replyTo says otherwise (alerts reply to the lead).
 // logBody, when given, is what res_email_log keeps instead of the body (e.g. with a sign-in
 // link removed, so the log never holds a working link). html, when given, is sent alongside the
-// plain-text body (the log keeps the text).
+// plain-text body (the log keeps the text). Returns false if the send failed.
 export async function sendEmail(to: string, subject: string, body: string, replyTo: string = residential.contact.email, logBody?: string, html?: string) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
@@ -33,4 +33,5 @@ export async function sendEmail(to: string, subject: string, body: string, reply
   }
 
   await db().from("res_email_log").insert({ to, subject, body: logBody ?? body, provider, status, error });
+  return status !== "failed";
 }

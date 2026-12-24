@@ -1,8 +1,8 @@
 import { requireAdmin } from "@/lib/residential/admin-auth";
 import { APPROVING, approvalGroups, type ApprovalItem } from "@/lib/residential/approvals";
 import { formatLong } from "@/lib/residential/schedule";
-import { accessFlagLabel, money, planById } from "@/config/residential";
-import { approveSignup, checkSignupCharge, declineSignup } from "../actions";
+import { accessFlagLabel, money, planById, residential } from "@/config/residential";
+import { approveSignup, approveTrial, checkSignupCharge, declineSignup } from "../actions";
 import { Badge, card, SetupNotice } from "../ui";
 import SubmitButton from "./SubmitButton";
 
@@ -21,7 +21,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       <div>
         <h1 className="text-2xl font-bold">Approvals <span className="text-slate-500 font-medium">({groups.length})</span></h1>
         <p className="text-sm text-slate-500 max-w-2xl">
-          Website sign-ups with a saved card. No card is charged until you approve. Approving charges the card, puts the property on the route and emails the customer. Declining emails them that they weren&apos;t charged.
+          Website sign-ups with a saved card. No card is charged until you approve. Approving charges the card, puts the property on the route and emails the customer. &quot;Approve as a free trial&quot; starts service with the first {residential.freeTrial} free, and Stripe charges the card after that. Declining emails them that they weren&apos;t charged.
         </p>
       </div>
       {msg && <p role="status" className="rounded-xl bg-emerald-100 text-emerald-900 px-4 py-3 text-sm">{msg}</p>}
@@ -61,6 +61,9 @@ function SignupCard({ items }: { items: ApprovalItem[] }) {
           ))}
           <div className="flex flex-wrap gap-2">
             <SubmitButton confirm={`Charge ${c.name}'s card for the ticked properties?`}>Approve and charge</SubmitButton>
+            {plan?.id === "weekly" && (
+              <SubmitButton ghost formAction={approveTrial} confirm={`Start a free trial for the ticked properties? ${c.name}'s card is charged automatically after ${residential.freeTrial}, unless you cancel it in Stripe first.`}>Approve as a free trial</SubmitButton>
+            )}
             <SubmitButton ghost formAction={declineSignup} confirm={`Decline the ticked properties? ${c.name} gets an email saying so.`}>Decline</SubmitButton>
           </div>
         </form>

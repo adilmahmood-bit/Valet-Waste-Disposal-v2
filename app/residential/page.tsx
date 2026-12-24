@@ -5,6 +5,7 @@ import { IconHome, IconPlaneDeparture, IconHeartHandshake, IconBuildingCottage, 
 import { residential, planById, money } from "@/config/residential";
 import { SITE, residentialBusiness, businessRef, areaServed, offers } from "@/components/residential/schema";
 import JsonLd from "@/components/JsonLd";
+import AddToCart from "@/components/residential/AddToCart";
 import StickyCta from "@/components/residential/StickyCta";
 import { cityPages } from "@/components/residential/cities";
 import ZipCheck from "@/components/residential/ZipCheck";
@@ -15,7 +16,7 @@ import PhotoProof from "@/components/residential/PhotoProof";
 // Step colors match the "Nightly Routine" steps on the multifamily home page.
 const steps = [
   { color: "#1B4F72", when: "Once", title: "Sign up", text: "Pick your plan and tell us your trash day and where your trash cans live." },
-  { color: "#2C7FB8", when: "Evening before pickup", title: "Cans out", text: "We roll your trash, recycling and green waste cans to the curb." },
+  { color: "#2C7FB8", when: "Evening before pickup", title: "Cans out", text: "We roll your cans to the curb." },
   { color: "#C9622B", when: "After pickup", title: "Cans back", text: "We bring them back to their spot. Your curb stays clear." },
 ];
 
@@ -39,7 +40,7 @@ const weeklyPlan = planById("weekly")!;
 export const metadata: Metadata = {
   title: { absolute: "Trash Valet San Diego: Trash Can & Bin Valet | Doorstep Disposal" },
   description:
-    "Weekly trash valet in San Diego and North County. We roll your trash, recycling and green waste bins to the curb and back. " +
+    "Weekly trash valet in San Diego and North County. We roll your cans to the curb and back. " +
     `From ${money(weeklyPlan.basePrice)}/month.`,
   alternates: { canonical: "/" },
 };
@@ -65,7 +66,7 @@ function serviceJsonLd() {
         name: "Doorstep Disposal Trash Can Valet",
         serviceType: "Curbside trash can service",
         url: SITE,
-        description: "We take trash, recycling and green waste cans to the curb the evening before pickup and bring them back after.",
+        description: "We take trash cans to the curb the evening before pickup and bring them back after.",
         provider: businessRef(),
         areaServed: areaServed(),
         offers: offers(),
@@ -101,11 +102,12 @@ export default function ResidentialHome() {
                 <ZipCheck dark />
               </div>
               <p className="mt-3 text-sm text-white/75">
-                From <span className="font-semibold text-white">{money(weekly.basePrice)}/month</span> for up to {weekly.includedBins} cans.
+                From <span className="font-semibold text-white">{money(weekly.basePrice)}/month</span> for up to {weekly.includedBins} cans. Extra cans {money(weekly.extraBinPrice)} each per month.
               </p>
+              <AddToCart plan={weekly.id} className="md:hidden text-shadow-none mt-4 block w-full rounded-full bg-res-teal-dark px-6 py-3.5 font-semibold text-white" />
               <Link
                 href="/residential/pricing"
-                className="text-shadow-none mt-4 block w-full sm:inline-block sm:w-auto rounded-full border-2 border-white/70 px-6 py-3 text-center font-semibold text-white hover:border-res-teal hover:text-res-teal"
+                className="text-shadow-none mt-3 md:mt-4 block w-full sm:inline-block sm:w-auto rounded-full border-2 border-white/70 px-6 py-3 text-center font-semibold text-white hover:border-res-teal hover:text-res-teal"
               >
                 See plans and pricing
               </Link>
@@ -128,6 +130,7 @@ export default function ResidentialHome() {
               <span className="text-xl font-medium text-white/70">/ month</span>
             </p>
             <p className="mt-2 text-white/80">Up to {weekly.includedBins} cans. Month-to-month.</p>
+            <p className="text-white/80">Extra cans {money(weekly.extraBinPrice)} each per month.</p>
             <ul className="mt-6 space-y-3 text-white/90">
               {trust.map((t) => (
                 <li key={t} className="flex items-center gap-2">
@@ -136,7 +139,8 @@ export default function ResidentialHome() {
                 </li>
               ))}
             </ul>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <AddToCart plan={weekly.id} className="mt-6 block w-full rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-teal" />
+            <div className="mt-3 flex flex-wrap gap-3">
               <a href={`tel:${contact.phoneHref}`} className="inline-flex items-center gap-2 rounded-full border-2 border-white/40 px-5 py-2.5 font-semibold hover:border-res-teal">
                 <IconPhone size={18} aria-hidden="true" /> Call
               </a>
@@ -219,7 +223,7 @@ export default function ResidentialHome() {
       <section className={`${section} bg-slate-50`}>
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h2 className={heading}>Where we work</h2>
-          <p className="mt-3 text-slate-700">San Diego and North County.</p>
+          <p className="mt-3 text-slate-700">Valet trash, bin-to-curb and can-to-curb service across San Diego and North County.</p>
           <ul className="mt-5 flex flex-wrap justify-center gap-2">
             {[{ slug: "north-county", name: "North County" }, ...cityPages].map((c) => (
               <li key={c.slug}>

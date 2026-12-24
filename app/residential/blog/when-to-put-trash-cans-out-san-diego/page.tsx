@@ -165,7 +165,7 @@ export default function Page() {
           <HomesCta
             eyebrow="Never miss trash day"
             title="We roll your cans out and bring them back"
-            text="Doorstep Disposal takes your trash, recycling and green waste cans to the curb the evening before pickup and back after the truck comes, with a GPS-logged photo each time. We follow holiday weeks for you."
+            text="Doorstep Disposal takes your cans to the curb the evening before pickup and back after the truck comes, with a GPS-logged photo each time. We follow holiday weeks for you."
           />
         </div>
       </article>

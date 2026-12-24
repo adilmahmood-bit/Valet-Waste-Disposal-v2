@@ -50,9 +50,12 @@ export function pickupsNear(trashDay: string, zip: string, date: string, shifts:
   return [-7, 0, 7].map((n) => effectivePickup(trashDay, zip, addDays(w, n), shifts));
 }
 
-// First pickup at least `leadDays` after `from`. Bins go out the evening before.
-export function firstServiceDate(trashDay: string, leadDays: number, from = todaySD()) {
-  let d = addDays(from, leadDays);
-  while (weekdayIndex(d) !== DAY_INDEX[trashDay]) d = addDays(d, 1);
-  return d;
+// First pickup at least `leadDays` after `from`, on the day the truck really comes. Bins go out the
+// evening before. Use firstServiceFor() in holidays.ts, which fills in the address's shifts.
+export function firstServiceDate(trashDay: string, leadDays: number, zip: string, shiftsIn: (year: number) => Shift[], from = todaySD()) {
+  const earliest = addDays(from, leadDays);
+  for (let week = weekStart(earliest); ; week = addDays(week, 7)) {
+    const pickup = effectivePickup(trashDay, zip, week, shiftsIn(Number(week.slice(0, 4))));
+    if (pickup >= earliest) return pickup;
+  }
 }

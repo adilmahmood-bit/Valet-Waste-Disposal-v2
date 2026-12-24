@@ -2,6 +2,7 @@ import { after, NextResponse, type NextRequest } from "next/server";
 import { residential } from "@/config/residential";
 import { hubspotConfigured, upsertContact, addNote, addTask } from "@/lib/residential/hubspot";
 import { sendEmail } from "@/lib/residential/email";
+import { tooMany } from "@/lib/residential/rate-limit";
 import { isEmail, str } from "@/lib/residential/request";
 
 // Apartment-community quote form on the homepage (components/QuoteForm.tsx). This replaced a
@@ -23,6 +24,9 @@ async function handle(req: NextRequest) {
   if (!firstname || !isEmail(email) || !address) {
     return NextResponse.json({ error: "Please enter your first name, a valid email and the property address." }, { status: 400 });
   }
+
+  const limited = tooMany(req, "quote", email);
+  if (limited) return limited;
 
   const name = lastname ? `${firstname} ${lastname}` : firstname;
   const localRef = `quote:${crypto.randomUUID()}`;

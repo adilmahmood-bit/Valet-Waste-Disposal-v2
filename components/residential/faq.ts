@@ -26,7 +26,7 @@ export const reliableFaq: Faq = {
 export const faqs: Faq[] = [
   {
     q: "Is there a service in San Diego that takes my trash cans to the curb?",
-    a: `Yes. Doorstep Disposal is a weekly trash can valet for homes in San Diego and North County. The evening before trash day we take your trash, recycling and green waste cans to the curb, and after pickup we bring them back. ${fromPrice}`,
+    a: `Yes. Doorstep Disposal is a weekly trash can valet for homes in San Diego and North County. The evening before trash day we take your cans to the curb, and after pickup we bring them back. ${fromPrice} That's typically trash and recycling. A green waste can counts as an extra can.`,
   },
   {
     q: "Do you serve North County San Diego?",

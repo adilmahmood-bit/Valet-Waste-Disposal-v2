@@ -2,7 +2,8 @@ import { after, NextResponse, type NextRequest } from "next/server";
 import { residential } from "@/config/residential";
 import { EMAIL_CONSENT, MAX_ALERT_PROPERTIES } from "@/components/residential/holidayAlertCopy";
 import { db, must } from "@/lib/residential/db";
-import { alertDays, holidayMoves, isAlertArea, moveLine, propertyLabel, sendWelcome, type AlertRow } from "@/lib/residential/holiday-alerts";
+import { alertDays, holidayMoves, isAlertArea, moveLine, propertyLabel, sendConfirm, sendWelcome, type AlertRow } from "@/lib/residential/holiday-alerts";
+import { tooMany } from "@/lib/residential/rate-limit";
 import { clientIp, isEmail, str } from "@/lib/residential/request";
 
 const bad = (error: string) => NextResponse.json({ error }, { status: 400 });
@@ -27,10 +28,17 @@ async function handle(req: NextRequest) {
   }
   if (!isEmail(email)) return bad("Please enter a valid email.");
 
-  const before = must(await db().from("res_holiday_alerts").select("city, trash_day").eq("email", email).is("unsubscribed_at", null)) as { city: string; trash_day: string }[];
+  const limited = tooMany(req, "holiday-alerts", email);
+  if (limited) return limited;
+
+  const rows = must(await db().from("res_holiday_alerts").select("city, trash_day, unsubscribed_at").eq("email", email)) as { city: string; trash_day: string; unsubscribed_at: string | null }[];
+  const before = rows.filter((r) => !r.unsubscribed_at);
+  // Someone who opted out only gets an email asking whether to turn alerts back on.
+  const confirm = rows.length > 0 && !before.length;
+  const now = new Date().toISOString();
   const added = [...properties.values()].filter((p) => !before.some((x) => x.city === p.city && x.trash_day === p.trash_day));
   if (added.length) {
-    must(
+    const saved = must(
       await db()
         .from("res_holiday_alerts")
         .upsert(
@@ -38,18 +46,20 @@ async function handle(req: NextRequest) {
             ...p,
             email,
             consent_text: EMAIL_CONSENT,
-            consented_at: new Date().toISOString(),
+            consented_at: now,
             ip: clientIp(req),
             user_agent: req.headers.get("user-agent")?.slice(0, 500) ?? null,
-            unsubscribed_at: null,
+            unsubscribed_at: confirm ? now : null,
           })),
           { onConflict: "email,city,trash_day" },
-        ),
-    );
+        )
+        .select("id, email"),
+    ) as Pick<AlertRow, "id" | "email">[];
     // Lists every property they have on file, including ones added before.
     after(async () => {
       try {
-        await sendWelcome(must(await db().from("res_holiday_alerts").select("*").eq("email", email).is("unsubscribed_at", null).order("created_at")) as AlertRow[]);
+        if (confirm) await sendConfirm(saved[0]);
+        else await sendWelcome(must(await db().from("res_holiday_alerts").select("*").eq("email", email).is("unsubscribed_at", null).order("created_at")) as AlertRow[]);
       } catch (e) {
         console.error("[holiday-alerts] welcome", e);
       }
@@ -57,6 +67,7 @@ async function handle(req: NextRequest) {
   }
   return NextResponse.json({
     ok: true,
+    confirm,
     properties: [...properties.values()].map((p) => ({ label: propertyLabel(p), moves: holidayMoves(p.city, p.trash_day).map(moveLine) })),
   });
 }

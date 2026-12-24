@@ -1,4 +1,4 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { residential } from "@/config/residential";
@@ -17,13 +17,22 @@ const LINK_HOURS = 24; // also stated in app/account/(public)/login/SignInForm.t
 const SESSION_DAYS = 60;
 const MAX_LINKS_PER_HOUR = 5;
 
+// The password a new customer typed at sign-up, kept in their own browser until they prove the email is
+// theirs by opening the emailed link. Never stored on the account before that.
+const HELD_COOKIE = "vwd_newpass";
+const signHeld = (value: string) => {
+  const s = process.env.ADMIN_SESSION_SECRET;
+  if (!s) throw new Error("ADMIN_SESSION_SECRET is not set in .env.local");
+  return createHmac("sha256", s).update(`held-password:${value}`).digest("base64url");
+};
+
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 const newToken = () => randomBytes(32).toString("base64url");
 const minutesFromNow = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 
 // Always resolves the same way whether or not the email has an account, so the form can't
 // be used to find out who our customers are.
-export async function requestSignInLink(rawEmail: string) {
+export async function requestSignInLink(rawEmail: string, { signup = false } = {}) {
   const email = rawEmail.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
 
@@ -54,7 +63,7 @@ export async function requestSignInLink(rawEmail: string) {
     [
       `Hi ${first},`,
       "",
-      "Here's your link to sign in to your Doorstep Disposal account:",
+      signup ? "Thanks for signing up. Open this link to confirm your email and see your Doorstep Disposal account:" : "Here's your link to sign in to your Doorstep Disposal account:",
       url,
       "",
       `It works once and expires in ${LINK_HOURS} hours.`,
@@ -65,16 +74,17 @@ export async function requestSignInLink(rawEmail: string) {
   // The email log keeps a copy without the working link.
   await sendEmail(
     customer.email,
-    "Your Doorstep Disposal sign-in link",
+    signup ? "Confirm your email - Doorstep Disposal" : "Your Doorstep Disposal sign-in link",
     body(`${base}/account/verify?t=${token}`),
     undefined,
     body(`${base}/account/verify?t=[removed]`),
   );
 }
 
-// Uses up a link token and starts a session. False if the link is unknown, used or expired.
-export async function signInWithToken(token: string) {
-  if (!token || token.length > 100) return false;
+// Uses up a link token and starts a session. Null if the link is unknown, used or expired; otherwise
+// whether the account already had a password, which means they asked for the link because they forgot it.
+export async function signInWithToken(token: string): Promise<{ hadPassword: boolean } | null> {
+  if (!token || token.length > 100) return null;
   // Claim the token in one update so two clicks can't both use it.
   const claimed = must(
     await db()
@@ -85,9 +95,40 @@ export async function signInWithToken(token: string) {
       .gt("expires_at", new Date().toISOString())
       .select("customer_id"),
   ) as { customer_id: string }[];
-  if (!claimed.length) return false;
-  await startSession(claimed[0].customer_id);
-  return true;
+  if (!claimed.length) return null;
+  const id = claimed[0].customer_id;
+  const c = must(await db().from("res_customers").select("password_set_at").eq("id", id).single()) as { password_set_at: string | null };
+  await applyHeldPassword(id);
+  await startSession(id);
+  return { hadPassword: !!c.password_set_at };
+}
+
+export async function holdPassword(customerId: string, passwordHash: string) {
+  const value = Buffer.from(JSON.stringify({ c: customerId, h: passwordHash })).toString("base64url");
+  (await cookies()).set(HELD_COOKIE, `${value}.${signHeld(value)}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/account",
+    maxAge: 7 * 86_400,
+  });
+}
+
+// Only in the browser that signed up, only for that account, and only if it has no password yet.
+// Anyone else who opens a link creates a password on /account/welcome.
+async function applyHeldPassword(customerId: string) {
+  const jar = await cookies();
+  const [value, sig] = (jar.get(HELD_COOKIE)?.value ?? "").split(".");
+  if (!value || !sig) return;
+  const x = Buffer.from(sig);
+  const y = Buffer.from(signHeld(value));
+  if (x.length !== y.length || !timingSafeEqual(x, y)) return;
+  const held = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as { c: string; h: string };
+  if (held.c !== customerId) return;
+  must(
+    await db().from("res_customers").update({ password_hash: held.h, password_set_at: new Date().toISOString() }).eq("id", customerId).is("password_set_at", null).select("id"),
+  );
+  jar.delete({ name: HELD_COOKIE, path: "/account" });
 }
 
 async function startSession(customerId: string) {
@@ -146,7 +187,7 @@ export function passwordProblem(password: string, confirm: string, email: string
   return null;
 }
 
-// The stored form of a password chosen at sign-up (a brand-new account only).
+// The stored form of a password chosen at sign-up (see holdPassword).
 export const hashNewPassword = (password: string) => hashPassword(password);
 
 // Also used by the admin site's per-person logins (lib/residential/admin-auth.ts).
@@ -193,6 +234,9 @@ export async function setPassword(customer: CustomerRow, password: string) {
       .eq("id", customer.id),
   );
   await endOtherSessions(customer.id);
+  // Links emailed before this stop working too.
+  const now = new Date().toISOString();
+  must(await db().from("res_portal_tokens").update({ expires_at: now }).eq("customer_id", customer.id).is("used_at", null).gt("expires_at", now));
   await sendEmail(
     customer.email,
     "Your Doorstep Disposal password was set",

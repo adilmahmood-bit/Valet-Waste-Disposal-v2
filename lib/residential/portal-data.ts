@@ -43,6 +43,11 @@ export type PortalProperty = {
   pauses: PauseRow[]; // current and future
 };
 
+// Signed up online and sent to Stripe, but no card saved yet. Properties Adil bills by hand were never
+// sent to that page, so they don't count.
+export const signupUnfinished = (address: Pick<AddressRow, "status">, sub: SubscriptionRow | null) =>
+  address.status === "signed_up" && sub?.status === "pending_billing" && !!sub.stripe_checkout_session_id;
+
 const HISTORY_DAYS = 70;
 const UPCOMING = 4;
 
@@ -82,21 +87,32 @@ export async function loadPortal(customerId: string): Promise<PortalProperty[]> 
   // Stored photos are private; swap in signed links that last an hour.
   const photoLinks = await resolvePhotoUrls((visits as { photo_url: string | null }[]).map((v) => v.photo_url));
 
-  return addresses.map((address) => {
+  // An unfinished sign-up stops counting once they signed up again after it (as in unfinished.ts), so a
+  // customer who went back and finished doesn't see the first try.
+  const tried = subs as (SubscriptionRow & { created_at: string })[];
+  const replaced = (address: AddressRow) => {
+    const sub = tried.find((s) => s.address_id === address.id);
+    return !!sub && signupUnfinished(address, sub) &&
+      tried.some((s) => s.stripe_checkout_session_id && s.stripe_checkout_session_id !== sub.stripe_checkout_session_id && s.created_at > sub.created_at);
+  };
+
+  return addresses.filter((a) => !replaced(a)).map((address) => {
     const sub = (subs as SubscriptionRow[]).find((s) => s.address_id === address.id) ?? null;
     const myPauses = (pauses as PauseRow[]).filter((p) => p.address_id === address.id);
     const isPaused = (d: string) => myPauses.some((p) => p.start_date <= d && p.end_date >= d);
 
     // Next pickups from today on, after holiday shifts, inside the plan's dates.
     const upcoming: UpcomingPickup[] = [];
-    // A signed-up property only has pickups once its start date is set.
-    const active = address.status === "active" || address.status === "paused" || (address.status === "signed_up" && !!sub?.start_date && !["awaiting_approval", "approving"].includes(sub.status));
+    // A signed-up property only has pickups once its card is saved, it's approved and its start date is set.
+    const active = address.status === "active" || address.status === "paused" || (address.status === "signed_up" && !!sub?.start_date && !signupUnfinished(address, sub) && !["awaiting_approval", "approving"].includes(sub.status));
     if (active) {
       for (let w = 0; upcoming.length < UPCOMING && w < UPCOMING + 10; w++) {
         const week = addDays(weekStart(today), 7 * w);
         const pickup = effectivePickup(address.trash_day, address.zip, week, shiftsFor(address.city, address.zip, shifts as ShiftRow[], Number(week.slice(0, 4))));
         const nominal = effectivePickup(address.trash_day, address.zip, week, []);
         if (pickup < today) continue;
+        // Today's cans are already back in: the next pickup is the following one.
+        if (pickup === today && visits.some((v) => v.address_id === address.id && v.type === "back" && v.date === today && v.status === "done")) continue;
         if (sub?.start_date && pickup < sub.start_date) continue;
         if (sub?.plan === "one_time" && sub.start_date && pickup !== sub.start_date) continue;
         const o = orderFor(address.id, pickup);

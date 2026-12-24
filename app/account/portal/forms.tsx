@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useRef, useState } from "react";
+import { planById } from "@/config/residential";
 import { shrinkPhoto } from "@/lib/client/shrink-photo";
 import {
   addTeamMemberAction,
@@ -197,7 +198,7 @@ export function AddPropertyForm() {
       </label>
       <label className="text-sm font-semibold">
         Number of cans
-        <input name="bins" type="number" min={1} max={8} defaultValue={3} className={`${input} mt-1`} style={{ borderColor: C.border }} />
+        <input name="bins" type="number" min={1} max={8} defaultValue={planById("weekly")!.includedBins} className={`${input} mt-1`} style={{ borderColor: C.border }} />
       </label>
       <label className="text-sm font-semibold sm:col-span-2">
         Where the cans are, and access notes
