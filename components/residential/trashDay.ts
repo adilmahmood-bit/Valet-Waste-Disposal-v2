@@ -241,6 +241,14 @@ export const trashCollectors: Record<string, TrashCollector> = {
   // Source: poway.edcodisposal.com/service-schedules (checked 2026-11-20; link sent by Adil). Same
   // EDCO holiday rule. Used for holiday weeks on routes; no Poway city page yet.
   poway: edco("Poway", "poway"),
+  // Customer cities without a page of their own, here so routes and the portal follow EDCO's holidays.
+  // Each city's EDCO service-schedules page (checked 2026-12-24) lists the same six holidays; El Cajon's
+  // was checked 2026-11-16.
+  "el-cajon": edco("El Cajon", "city-of-el-cajon"),
+  "imperial-beach": edco("Imperial Beach", "imperial-beach"),
+  "la-mesa": edco("La Mesa", "la-mesa-city"),
+  "lemon-grove": edco("Lemon Grove", "lemon-grove"),
+  "spring-valley": edco("Spring Valley", "spring-valley"),
   // Source: escondidodisposal.com/service-schedules (checked 2026-12-01): holiday list and shifts.
   // Bulky pricing matches the Escondido entry that was in trashDayLookup.ts. The page states no
   // set-out or bring-in time, so none is listed. Map sent by Adil 2026-12-01.

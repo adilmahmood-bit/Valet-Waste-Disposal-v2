@@ -3,25 +3,29 @@ import { requireAdmin } from "@/lib/residential/admin-auth";
 import { db, must, type ShiftRow } from "@/lib/residential/db";
 import { formatLong, todaySD, addDays } from "@/lib/residential/schedule";
 import { collectorFor, cityHolidayShifts } from "@/lib/residential/holidays";
+import { checkAddresses, type AddressCheck } from "@/lib/residential/holiday-check";
 import { addShift, deleteShift } from "../actions";
-import { btn, card, field, SetupNotice } from "../ui";
+import { Badge, btn, card, field, SetupNotice } from "../ui";
 
 export default async function ShiftsPage() {
   await requireAdmin();
   let shifts: ShiftRow[];
   let cities: string[];
+  let checks: AddressCheck[];
   try {
     shifts = must(await db().from("res_service_shifts").select("*").gte("date", addDays(todaySD(), -30)).order("date")) as ShiftRow[];
     const addrs = must(await db().from("res_addresses").select("city").in("status", ["active", "signed_up", "paused"])) as { city: string }[];
+    checks = await checkAddresses();
     cities = [...new Set(addrs.map((a) => a.city.trim()))].sort();
   } catch (e) {
     return <SetupNotice error={e} />;
   }
   const today = todaySD();
   const horizon = addDays(today, 120);
+  const through = Number(today.slice(0, 4)) + 1;
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6 max-w-5xl">
       <div>
         <h1 className="text-2xl font-bold">Holiday shifts</h1>
         <p className="text-sm text-slate-600 mt-1">
@@ -91,6 +95,59 @@ export default async function ShiftsPage() {
           </li>
         ))}
       </ul>
+
+      <section id="addresses" className={`${card} p-4`}>
+        <h2 className="font-semibold">Every address, checked through {through}</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          New addresses are checked as soon as they&apos;re added. These are the pickups that move because of a holiday; routes already use the new day. Holidays on a weekend don&apos;t move pickup.
+        </p>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-slate-500">
+              <tr>
+                <th className="p-2">Property</th>
+                <th className="p-2">Trash day</th>
+                <th className="p-2">Hauler</th>
+                <th className="p-2">Pickups that move</th>
+              </tr>
+            </thead>
+            <tbody>
+              {checks.map((a) => (
+                <tr key={a.id} className="border-t border-slate-100 align-top">
+                  <td className="p-2">
+                    <span className="font-medium">{a.street}</span>, {a.city} {a.zip}
+                    <span className="block text-xs text-slate-500">
+                      {a.customer} {a.status !== "active" && <Badge value={a.status} />}
+                    </span>
+                    {a.problem && <span className="block text-xs font-semibold text-amber-800">{a.problem}</span>}
+                  </td>
+                  <td className="p-2">{a.trashDay}</td>
+                  <td className="p-2">
+                    {a.hauler ? (
+                      <a href={a.hauler.url} target="_blank" rel="noopener noreferrer" className="underline">{a.hauler.name}</a>
+                    ) : (
+                      <span className="font-semibold text-amber-800">Unknown</span>
+                    )}
+                  </td>
+                  <td className="p-2">
+                    {a.moves.length === 0 ? (
+                      <span className="text-slate-500">{a.hauler ? "None" : "Can't tell"}</span>
+                    ) : (
+                      <ul>
+                        {a.moves.map((m) => (
+                          <li key={m.from}>
+                            {m.name}: {formatLong(m.from)} → <strong>{formatLong(m.to)}</strong>, {m.to.slice(0, 4)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }
