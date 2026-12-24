@@ -3,6 +3,7 @@ import { IconChevronRight, IconGift, IconTrashX } from "@tabler/icons-react";
 import type { PortalProperty } from "@/lib/residential/portal-data";
 import { timeSD } from "@/lib/residential/portal-data";
 import type { PortalRequest } from "@/lib/residential/portal-requests";
+import { residential } from "@/config/residential";
 import { REQUEST_LABEL } from "@/lib/residential/portal-requests";
 import { Card, P, Pill } from "./Shell";
 import { latestPhotoOf, photoTime, STATUS, statusOf, timelineOf } from "./status";
@@ -23,7 +24,7 @@ export function Home({
   offer: string; // referral reward for this kind of customer
 }) {
   const statuses = properties.map(statusOf);
-  const live = statuses.filter((s) => !["cancelled", "quote"].includes(s));
+  const live = statuses.filter((s) => !["cancelled", "quote", "unfinished", "review"].includes(s));
   const count = (k: string) => statuses.filter((s) => s === k).length;
   const chips = [
     `${properties.length} ${properties.length === 1 ? "property" : "properties"}`,
@@ -31,6 +32,8 @@ export function Home({
     count("in") ? `${count("in")} back in` : null,
     count("scheduled") ? `${count("scheduled")} scheduled` : null,
     count("starting") ? `${count("starting")} starting soon` : null,
+    count("review") ? `${count("review")} in review` : null,
+    count("unfinished") ? `${count("unfinished")} not finished` : null,
     count("paused") ? `${count("paused")} paused` : null,
     count("issue") ? `${count("issue")} need attention` : null,
   ].filter((c): c is string => !!c);
@@ -53,6 +56,16 @@ export function Home({
           ))}
         </div>
       </div>
+
+      {count("unfinished") > 0 && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4" role="status">
+          <p className="font-semibold">Your sign-up isn&apos;t finished</p>
+          <p className="mt-1 text-sm">
+            We don&apos;t have a card saved for {count("unfinished") === 1 ? "one property" : `${count("unfinished")} properties`} yet, so service isn&apos;t scheduled. Call or text us at{" "}
+            <a href={`tel:${residential.contact.phoneHref}`} className="font-semibold underline whitespace-nowrap">{residential.contact.phone}</a> and we&apos;ll help you finish.
+          </p>
+        </div>
+      )}
 
       {pending.length > 0 && (
         <Card>

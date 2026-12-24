@@ -24,7 +24,7 @@ export default function TrashDayFinder() {
     setResult(m ?? "none");
   }
 
-  const zip = q.match(/\b9[12]\d{3}\b/)?.[0];
+  const zip = q.match(/\b9[12]\d{3}\b/g)?.pop();
   const served = zip && isServiceZip(zip);
 
   return (

@@ -1,9 +1,9 @@
 import type { PortalProperty, PortalVisit } from "@/lib/residential/portal-data";
-import { shortDate, timeSD } from "@/lib/residential/portal-data";
+import { shortDate, signupUnfinished, timeSD } from "@/lib/residential/portal-data";
 import { addDays } from "@/lib/residential/schedule";
 import { P } from "./Shell";
 
-export type StatusKey = "scheduled" | "out" | "in" | "issue" | "paused" | "starting" | "review" | "quote" | "cancelled";
+export type StatusKey = "scheduled" | "out" | "in" | "issue" | "paused" | "starting" | "unfinished" | "review" | "quote" | "cancelled";
 
 export const STATUS: Record<StatusKey, { label: string; color: string; bg: string }> = {
   scheduled: { label: "Scheduled", color: P.navy, bg: "#e0eef7" },
@@ -12,6 +12,7 @@ export const STATUS: Record<StatusKey, { label: string; color: string; bg: strin
   issue: { label: "Needs attention", color: P.red, bg: "#fee2e2" },
   paused: { label: "Paused", color: "#4b5563", bg: "#f3f4f6" },
   starting: { label: "Starting soon", color: P.navy, bg: "#e0eef7" },
+  unfinished: { label: "Sign-up not finished", color: P.amber, bg: "#fef3c7" },
   review: { label: "In review", color: P.amber, bg: "#fef3c7" },
   quote: { label: "Waiting on your price", color: P.amber, bg: "#fef3c7" },
   cancelled: { label: "Cancelled", color: "#4b5563", bg: "#f3f4f6" },
@@ -24,6 +25,7 @@ export function statusOf(p: PortalProperty): StatusKey {
   const s = p.address.status;
   if (s === "cancelled") return "cancelled";
   if (s === "quote_needed") return "quote";
+  if (signupUnfinished(p.address, p.sub)) return "unfinished";
   if (s === "signed_up") return ["awaiting_approval", "approving"].includes(p.sub?.status ?? "") ? "review" : "starting";
   if (s === "paused") return "paused";
   const w = p.thisWeek;
@@ -43,6 +45,7 @@ export function timelineOf(p: PortalProperty): string {
   const next = p.upcoming.find((u) => !u.paused);
   const w = p.thisWeek;
   if (st === "starting") return next ? `First service: out ${shortDate(addDays(next.pickup, -1))} evening, back in ${shortDate(next.pickup)}` : "We'll confirm your first service day";
+  if (st === "unfinished") return "No card saved yet, so service isn't scheduled";
   if (st === "review") return "We're reviewing your property. Your card hasn't been charged";
   if (st === "quote") return "We'll text you a custom price";
   if (st === "paused") return next ? `Service paused · next pickup ${shortDate(next.pickup)}` : "Service paused";

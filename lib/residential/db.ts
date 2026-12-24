@@ -57,7 +57,9 @@ export type SubscriptionRow = {
   first_month_charge?: number | null;
   autopay_from?: string | null;
   prepay_month?: string | null;
+  billing_interval?: string | null; // "month" or "quarter"
   stripe_subscription_id?: string | null;
+  stripe_checkout_session_id?: string | null;
 };
 
 export type ShiftRow = { id: string; date: string; zips: string[]; shift_days: number; note: string | null };

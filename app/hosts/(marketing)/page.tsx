@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 
 const steps = [
   { title: "Sign up each property", text: "Tell us the address, trash day, where the cans are kept and any gate code. Add up to 4 properties in one sign-up." },
-  { title: "Cans out the evening before", text: "We roll the trash, recycling and green waste cans to the curb the evening before pickup, whoever is staying." },
+  { title: "Cans out the evening before", text: "We roll the cans to the curb the evening before pickup, whoever is staying." },
   { title: "Cans back after pickup", text: "After the truck comes, the cans go back to their spot. You get a GPS-logged photo of each step." },
 ];
 
@@ -54,7 +54,7 @@ function hostFaqs(weekly: Plan, annual: Plan): { q: string; a: string; node?: Re
     },
     {
       q: "What services do you provide?",
-      a: "Every week we take the trash, recycling and green waste cans to the curb the evening before pickup and bring them back after, with a photo each time. Trash can cleaning is available as an add-on.",
+      a: "Every week we take the cans to the curb the evening before pickup and bring them back after, with a photo each time. Trash can cleaning is available as an add-on.",
     },
     {
       q: "Do you clean trash cans?",

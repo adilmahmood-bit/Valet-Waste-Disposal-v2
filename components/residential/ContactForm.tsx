@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { IconCircleCheck } from "@tabler/icons-react";
 import { residential } from "@/config/residential";
+import DraftNotice from "@/components/DraftNotice";
+import { createDraft } from "@/lib/client/form-draft";
 import { trackEvent } from "@/lib/client/gtag";
 
 const input = "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base focus:border-res-teal focus:outline-none";
@@ -14,6 +16,7 @@ const label = "block text-sm font-semibold mb-1.5";
 export default function ContactForm({ place, message }: { place?: string; message?: string }) {
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
+  const [draft] = useState(() => createDraft("contact"));
   const { contact } = residential;
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -26,6 +29,7 @@ export default function ContactForm({ place, message }: { place?: string; messag
       body: JSON.stringify({ ...data, place }),
     }).catch(() => null);
     if (res?.ok) {
+      draft.done({ email: data.email, phone: data.phone });
       trackEvent("contact_form");
       return setState("done");
     }
@@ -44,7 +48,8 @@ export default function ContactForm({ place, message }: { place?: string; messag
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-5">
+    <form onSubmit={submit} onInput={draft.onInput} className="grid gap-5">
+      <DraftNotice />
       <div>
         <label htmlFor="email" className={label}>Email</label>
         <input id="email" name="email" type="email" required maxLength={200} autoComplete="email" className={input} />

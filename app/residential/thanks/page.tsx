@@ -4,11 +4,12 @@ import { residential } from "@/config/residential";
 import { addDays, formatLong } from "@/lib/residential/schedule";
 import { GOOGLE_REVIEW } from "@/components/residential/schema";
 import TrackEvent from "@/components/TrackEvent";
+import ClearCart from "@/components/residential/ClearCart";
 
 export const metadata: Metadata = { title: "Thank you", robots: { index: false } };
 
 export default async function ThanksPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const { status, start, name, saved, n, quotes } = await searchParams;
+  const { status, start, name, saved, n, quotes, new: isNew } = await searchParams;
   const { contact, payments } = residential;
   const quote = status === "quote_needed";
   const unpaid = status === "unpaid";
@@ -20,12 +21,15 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
     <div className="max-w-xl mx-auto px-4 py-12 md:py-16">
       {/* Counts a finished sign-up (not the unpaid case, where the person still has to pay). */}
       {!unpaid && <TrackEvent name={quote ? "quote_request" : "sign_up"} />}
+      {/* Someone who backed out of the card page keeps their cart. */}
+      {!unpaid && <ClearCart />}
       <h1 className="text-3xl md:text-4xl font-bold">{name ? `Thank you, ${name}!` : "Thank you!"}</h1>
 
       {unpaid ? (
         <div className="mt-6 space-y-4 text-lg text-slate-700">
           <p>We saved your sign-up, but your card wasn&apos;t saved.</p>
           <p>No charge was made. We&apos;ll text you to finish setting up billing, or you can call or text us anytime.</p>
+          <p><Link href="/residential/cart" className="font-semibold text-res-teal-dark underline">Go back to your cart</Link></p>
         </div>
       ) : quote ? (
         <div className="mt-6 space-y-4 text-lg text-slate-700">
@@ -62,10 +66,19 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
             </p>
           )}
           <p className="text-slate-700">A confirmation email is on its way.</p>
-          <p className="text-slate-700">
-            You can check your schedule and visit photos anytime in{" "}
-            <Link href="/account" className="font-semibold text-res-teal-dark underline">your account</Link>.
-          </p>
+          {!isNew && (
+            <p className="text-slate-700">
+              You already had an account with this email, so your password didn&apos;t change. Check your schedule and visit photos anytime in{" "}
+              <Link href="/account" className="font-semibold text-res-teal-dark underline">your account</Link>.
+            </p>
+          )}
+        </div>
+      )}
+
+      {isNew && (
+        <div className="mt-8 rounded-2xl bg-res-mist p-5">
+          <p className="font-semibold">Open your account</p>
+          <p className="mt-1 text-slate-700">We emailed you a link to confirm your email. Open it to see your schedule and visit photos. After that, you can sign in with your password.</p>
         </div>
       )}
 

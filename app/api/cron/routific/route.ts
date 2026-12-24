@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/residential/db";
 import { syncRoutific } from "@/lib/residential/routific-sync";
-import { fillMissingPhotos } from "@/lib/residential/routific-webhook";
+import { catchUpVisits, fillMissingPhotos } from "@/lib/residential/routific-webhook";
 import { alertMissingHaulers } from "@/lib/residential/holiday-check";
 import { catchUpRouteMileage, syncRollinTrips } from "@/lib/residential/mileage";
 
@@ -34,6 +34,9 @@ export async function POST(req: Request) {
     if (!dryRun) {
       // New addresses whose hauler we don't know, so their holidays can't be applied.
       await alertMissingHaulers().catch((e) => console.error("[cron:routific] hauler check failed", e));
+      // Stops finished in Routific that we never heard about.
+      const late = await catchUpVisits().catch((e) => (console.error("[cron:routific] visit catch-up failed", e), 0));
+      if (late) console.log(`[cron:routific] recorded ${late} missed visit updates`);
       // Proof photos that reached Routific after their stop was marked done.
       const photos = await fillMissingPhotos().catch((e) => (console.error("[cron:routific] photo catch-up failed", e), 0));
       if (photos) console.log(`[cron:routific] added ${photos} late proof photos`);

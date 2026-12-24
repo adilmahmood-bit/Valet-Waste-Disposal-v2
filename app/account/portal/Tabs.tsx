@@ -4,6 +4,7 @@ import { PASSWORD_MIN } from "@/lib/residential/portal-auth";
 import type { PortalProperty } from "@/lib/residential/portal-data";
 import type { PortalRequest, TeamMember } from "@/lib/residential/portal-requests";
 import { todaySD } from "@/lib/residential/schedule";
+import { liveStripeSub } from "@/lib/residential/stripe-sub";
 import AlertSettings from "../AlertSettings";
 import PasswordSettings from "../PasswordSettings";
 import { signOutAction, startAutopay } from "../actions";
@@ -50,9 +51,9 @@ export function OverflowTab({ customer, properties, requests, initial, preview }
               const where = properties.find((p) => p.address.id === r.address_id)?.address.street ?? "";
               return (
                 <li key={r.id} className="py-2 flex flex-wrap justify-between gap-2">
-                  <span>{where} · {d.bags} bags · {date(r.created_at)}{r.admin_note && r.status !== "open" ? <span className="block" style={{ color: P.muted }}>{r.admin_note}</span> : null}</span>
+                  <span>{where} · {d.bags} bags · {date(r.created_at)}{r.admin_note && r.status !== "open" && !d.done_at ? <span className="block" style={{ color: P.muted }}>{r.admin_note}</span> : null}{r.donePhotoUrl ? <a href={r.donePhotoUrl} target="_blank" rel="noopener noreferrer" className="block underline" style={{ color: P.teal }}>See the photo</a> : null}</span>
                   <Pill
-                    label={r.status === "open" ? "Waiting on us" : r.status === "accepted" ? "Scheduled" : "Not done"}
+                    label={r.status === "open" ? "Waiting on us" : d.done_at ? `Done ${date(String(d.done_at))}` : r.status === "accepted" ? "Scheduled" : "Not done"}
                     color={r.status === "declined" ? "#4b5563" : r.status === "accepted" ? P.green : P.navy}
                     bg={r.status === "declined" ? "#f3f4f6" : r.status === "accepted" ? "#dcfce7" : "#e0eef7"}
                   />
@@ -107,7 +108,7 @@ export function ReferTab({ offer, link, referrals }: { offer: string; link: stri
   );
 }
 
-const stripeSubOf = (p: PortalProperty) => (p.sub as (PortalProperty["sub"] & { stripe_subscription_id?: string | null }) | null)?.stripe_subscription_id ?? null;
+const stripeSubOf = (p: PortalProperty) => liveStripeSub(p.sub);
 
 const groupOf = (p: PortalProperty) => p.sub?.billing_group ?? null;
 
@@ -207,12 +208,21 @@ export function BillingTab({ customer, properties, autopay, preview }: { custome
           const later = a.unbilled.map((p) => p.sub?.autopay_from).filter((d): d is string => !!d && d >= nextFirst).sort().pop();
           // Paying a coming month early: that full month now, autopay from the 1st after it.
           const prepay = a.unbilled.map((p) => p.sub?.prepay_month).find((d): d is string => !!d && d.slice(0, 7) >= todaySD().slice(0, 7));
+          // Billed quarterly: the checkout takes three months now, then every three months.
+          // Nothing has started yet: the first charge waits for the month it does.
+          const starts = a.unbilled.map((p) => p.sub?.start_date ?? "").sort()[0];
+          const quarterly = a.unbilled.some((p) => p.sub?.billing_interval === "quarter");
           return (
           <Card key={a.group ?? ""}>
             <h2 className="font-semibold">Set up autopay{a.name ? `: ${a.name}` : ""}</h2>
             <p className="mt-1 text-sm">
-              Add a card or bank account once for {a.unbilled.length === 1 ? a.unbilled[0].address.street : a.unbilled.map((p) => p.address.street).join(", ")} ({money(a.unbilledTotal)}/month).{" "}
-              {prepay ? (
+              Add a card or bank account once for {a.unbilled.length === 1 ? a.unbilled[0].address.street : a.unbilled.map((p) => p.address.street).join(", ")} ({money(a.unbilledTotal)}/month{quarterly && ", billed every 3 months"}).{" "}
+              {quarterly ? (
+                <>
+                  You&apos;ll pay {money(a.unbilledTotal * 3)} for 3 months of service now, then it&apos;s charged automatically every 3 months. Payments are
+                  handled securely by Stripe.
+                </>
+              ) : prepay ? (
                 <>
                   You&apos;ll pay for {new Date(`${prepay}T00:00:00Z`).toLocaleString("en-US", { month: "long", timeZone: "UTC" })} now, then it&apos;s charged
                   automatically on the 1st of each month after that. Payments are handled securely by Stripe.
@@ -221,6 +231,11 @@ export function BillingTab({ customer, properties, autopay, preview }: { custome
                 <>
                   Nothing is charged today. Autopay starts {longDate(later)}, then runs on the 1st of each month. Service before then is invoiced separately, as in
                   your agreement. Payments are handled securely by Stripe.
+                </>
+              ) : starts >= nextFirst ? (
+                <>
+                  Nothing is charged today. Your first charge is on {longDate(`${starts.slice(0, 7)}-01`)} and only covers pickups from your first service day.
+                  After that, it&apos;s charged on the 1st of each month. Payments are handled securely by Stripe.
                 </>
               ) : (
                 <>
@@ -246,10 +261,10 @@ export function BillingTab({ customer, properties, autopay, preview }: { custome
         <h2 className="font-semibold">Payments</h2>
         {onAutopay.length > 0 ? (
           <p className="mt-1 text-sm">
-            {onAutopay.length === billed.length ? "Your properties are" : `${onAutopay.length} of your properties are`} on autopay, charged on the 1st of each month. Stripe emails each receipt.
+            {onAutopay.length === billed.length ? "Your properties are" : `${onAutopay.length} of your properties are`} on autopay{onAutopay.some((p) => p.sub?.billing_interval === "quarter") ? "" : ", charged each month"}. Stripe emails each receipt.
             {payments.portalUrl && customer.stripe_customer_id && (
               <>
-                {" "}Update your card or see past invoices in <a href={portalUrlFor(onAutopay.map((p) => p.sub!.plan))} className="underline font-semibold" style={{ color: P.tealDark }}>billing settings</a> (sign in with this same email).
+                {" "}Update your card or see past invoices in <a href={portalUrlFor(properties.filter((p) => stripeSubOf(p)).map((p) => p.sub!.plan))} className="underline font-semibold" style={{ color: P.tealDark }}>billing settings</a> (sign in with this same email).
               </>
             )}
           </p>

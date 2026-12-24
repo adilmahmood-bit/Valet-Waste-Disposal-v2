@@ -1,7 +1,8 @@
 import { holidayDate } from "@/components/residential/holidayDates";
 import { holidayNames, sixHolidays, trashCollectors, type Holiday, type TrashCollector } from "@/components/residential/trashDay";
 import { findTrashDay } from "@/components/residential/trashDayLookup";
-import type { Shift } from "./schedule";
+import { addDays, firstServiceDate, todaySD, type Shift } from "./schedule";
+import { db, must } from "./db";
 
 // Holiday weeks worked out from the trash-day guide (components/residential/trashDay.ts), so
 // every city follows its own hauler: City of San Diego, EDCO, Republic, WM. A holiday on a
@@ -79,6 +80,16 @@ export function cityHolidayShifts(city: string, year = new Date().getUTCFullYear
 export function shiftsFor(city: string, zip: string, manual: Shift[], year: number): Shift[] {
   const mine = manual.filter((m) => m.zips.length === 0 || m.zips.includes(zip));
   return [...mine, ...cityHolidayShifts(city, year).filter((h) => !mine.some((m) => m.date === h.date))];
+}
+
+// An address's first pickup at least `leadDays` from now, moved for holidays and one-off shifts the same
+// way the routes and the portal move it.
+export async function firstServiceFor(a: { trashDay: string; city: string; zip: string }, leadDays: number) {
+  const today = todaySD();
+  const manual = must(
+    await db().from("res_service_shifts").select("date, zips, shift_days").gte("date", addDays(today, -7)).lte("date", addDays(today, leadDays + 28)),
+  ) as Shift[];
+  return firstServiceDate(a.trashDay, leadDays, a.zip, (year) => shiftsFor(a.city, a.zip, manual, year), today);
 }
 
 // The holiday that moves a pickup, if any: the latest observed weekday holiday in the same

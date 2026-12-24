@@ -178,6 +178,16 @@ export const residential = {
   // How many properties one sign-up (and one card checkout) can hold. More than this goes to call/text.
   maxPropertiesPerSignup: 4,
 
+  // Set by Adil 2026-12-24. Shown on /residential/free-trial; Adil sets each trial up by phone, and it then
+  // rolls into a paid plan. The card is saved through the normal sign-up and charged only on approval.
+  freeTrial: "two weeks",
+  // The same length in days: "Approve as a free trial" makes the first charge this long after the first service.
+  freeTrialDays: 14,
+
+  // The AI chat assistant (lib/residential/chatbot.ts). Adil turned it on 2026-12-24. It needs ANTHROPIC_API_KEY on
+  // Hostinger; without it the chat only gives the phone number and email. While false it shows only on the local preview.
+  chatbot: true,
+
   bins: { min: 1, max: 8 },
 
   // Launch ZIPs, set by Adil 2026-10-26 (San Diego and North County). Others go to the waitlist.
@@ -266,6 +276,8 @@ export const residential = {
 };
 
 export type ResidentialConfig = typeof residential;
+
+export const chatbotOn = residential.chatbot || process.env.NODE_ENV !== "production";
 
 export const enabledPlans = () => residential.plans.filter((p) => p.enabled);
 

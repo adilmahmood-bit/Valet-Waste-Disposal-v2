@@ -1,8 +1,11 @@
 import type Stripe from "stripe";
+import { after } from "next/server";
 import { residential, money, planById, portalUrlFor } from "@/config/residential";
 import { db, must } from "@/lib/residential/db";
 import { startClientSubscription, stripe } from "@/lib/residential/stripe";
-import { linesForAddresses } from "@/lib/residential/client-billing";
+import { linesForAddresses, livePlans } from "@/lib/residential/client-billing";
+import { routificConfigured } from "@/lib/residential/routific";
+import { syncRoutific } from "@/lib/residential/routific-sync";
 import { sendEmail } from "@/lib/residential/email";
 import { addNote } from "@/lib/residential/hubspot";
 import { addDays, formatLong } from "@/lib/residential/schedule";
@@ -79,8 +82,9 @@ async function checkoutPaid(session: Stripe.Checkout.Session) {
       ].join("\n"),
     )
     .join("\n\n");
+  const plans = [...rows.map((r) => r.plan), ...(await livePlans(customer.id))];
   const portal = residential.payments.portalUrl
-    ? `To update your card${rows[0].plan === "annual" ? "" : " or cancel"}, use ${portalUrlFor(rows.map((r) => r.plan))} and sign in with this email address.\n`
+    ? `To update your card${plans.includes("annual") ? "" : " or cancel"}, use ${portalUrlFor(plans)} and sign in with this email address.\n`
     : "";
   const where = many ? `${props.length} properties` : fullOf(props[0].a);
 
@@ -119,7 +123,8 @@ async function clientCheckoutPaid(session: Stripe.Checkout.Session) {
         .from("res_subscriptions")
         .select("id, stripe_checkout_session_id")
         .in("address_id", addressIds)
-        .not("stripe_subscription_id", "is", null),
+        .not("stripe_subscription_id", "is", null)
+        .not("status", "in", "(canceled,incomplete_expired)"), // a returning customer's old subscription
     ) as { id: string; stripe_checkout_session_id: string | null }[];
     // This same checkout already started their autopay: a bank payment clearing days after
     // checkout.session.completed. Nothing to do, and it is not a double payment.
@@ -139,7 +144,7 @@ async function clientCheckoutPaid(session: Stripe.Checkout.Session) {
       return;
     }
     const sub = await startClientSubscription(session, await linesForAddresses(customerId, addressIds));
-    if (!sub) return;
+    if (!sub) return session.mode === "setup" ? bankNotReady(session, customerId) : undefined;
     stripeSubscriptionId = sub.id;
   }
   const clearing = session.mode === "payment" && session.payment_status !== "paid";
@@ -159,6 +164,31 @@ async function clientCheckoutPaid(session: Stripe.Checkout.Session) {
   );
 }
 
+// Nothing was due at checkout and the bank account they typed in still has to be verified. No payment
+// will come along to try again with, so this remembers the checkout for setupSucceeded and tells Adil.
+const bankWaitKey = (setupIntentId: string) => `bank_wait_${setupIntentId}`;
+const idOf = (x: string | { id: string } | null) => (typeof x === "string" ? x : x?.id ?? null);
+
+async function bankNotReady(session: Stripe.Checkout.Session, customerId: string) {
+  const setupId = idOf(session.setup_intent);
+  if (setupId) must(await db().from("res_app_state").upsert({ key: bankWaitKey(setupId), value: { session: session.id }, updated_at: new Date().toISOString() }));
+  const c = must(await db().from("res_customers").select("name").eq("id", customerId).single()) as { name: string };
+  await moneyAlert(
+    `Autopay not started yet: ${c.name}`,
+    `${c.name} entered a bank account for autopay, but the bank hasn't verified it yet, so nothing is set to charge. It usually takes 1 to 2 business days, and Stripe emails them what to do. You'll get an "Autopay set up" email when it starts. If you don't, check with them or make a new link on the Billing tab.`,
+    `customers/${idOf(session.customer)}`,
+  );
+}
+
+// The bank account was verified: start the autopay that was waiting for it.
+async function setupSucceeded(intent: Stripe.SetupIntent) {
+  const key = bankWaitKey(intent.id);
+  const wait = must(await db().from("res_app_state").select("value").eq("key", key).maybeSingle()) as { value: { session: string } } | null;
+  if (!wait) return; // a card, or a bank verified on the spot: checkout.session.completed handled it
+  await clientCheckoutPaid(await stripe().checkout.sessions.retrieve(wait.value.session));
+  must(await db().from("res_app_state").delete().eq("key", key));
+}
+
 // All local rows on one Stripe subscription (a client's subscription covers several properties).
 async function subRowsFor(stripeSubscriptionId: string | null) {
   if (!stripeSubscriptionId) return [] as SubRow[];
@@ -170,9 +200,13 @@ async function subscriptionChanged(sub: Stripe.Subscription) {
   if (!rows.length) return;
   // Client subscriptions sit in "trialing" until the 1st (this month is paid up front), which is active here.
   const status = sub.status === "trialing" ? "active" : sub.status;
+  const ended = sub.status === "canceled" && rows.some((r) => r.status !== "canceled");
+  // Addresses first: if this fails partway, the rows still say it hasn't ended, so Stripe's retry does it all.
+  if (ended) must(await db().from("res_addresses").update({ status: "cancelled" }).in("id", rows.map((r) => r.address_id)));
   must(await db().from("res_subscriptions").update({ status }).eq("stripe_subscription_id", sub.id));
-  if (sub.status === "canceled" && rows.some((r) => r.status !== "canceled")) {
-    must(await db().from("res_addresses").update({ status: "cancelled" }).in("id", rows.map((r) => r.address_id)));
+  if (ended) {
+    // Takes tonight's stops off the driver's route.
+    if (routificConfigured()) after(() => syncRoutific().catch((e) => console.error("[stripe:webhook] Routific sync failed", e)));
     const a = await addressAndCustomer(rows[0].address_id);
     const where = rows.length === 1 ? `${a.street}, ${a.city} ${a.zip}` : `${rows.length} properties`;
     await sendEmail(
@@ -243,6 +277,8 @@ async function handle(event: Stripe.Event) {
       return event.data.object.metadata?.res_kind === "client"
         ? moneyAlert("Client bank payment failed", "A client's bank payment for this month failed. Their autopay is set up, but this month's charge didn't go through; check the bank account with them.", `checkout/sessions/${event.data.object.id}`)
         : moneyAlert("Sign-up payment failed", "A bank payment from Checkout failed, so the sign-up is still unpaid.", `checkout/sessions/${event.data.object.id}`);
+    case "setup_intent.succeeded":
+      return setupSucceeded(event.data.object);
     case "customer.subscription.updated":
       await subscriptionChanged(event.data.object);
       return cancelScheduleChanged(event.data.object, event.data.previous_attributes);

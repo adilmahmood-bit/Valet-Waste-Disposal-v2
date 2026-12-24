@@ -4,6 +4,7 @@ import { db, must } from "@/lib/residential/db";
 import { syncWaitlist, submitForm } from "@/lib/residential/hubspot";
 import { sendEmail } from "@/lib/residential/email";
 import { SOURCE_COOKIE, REFERRAL_COOKIE, cleanCode, normalizeSource } from "@/lib/residential/tracking";
+import { tooMany } from "@/lib/residential/rate-limit";
 import { formContext, isEmail, splitName, str } from "@/lib/residential/request";
 
 async function handle(req: NextRequest) {
@@ -14,6 +15,9 @@ async function handle(req: NextRequest) {
   if (!name || !isEmail(email) || zip.length !== 5) {
     return NextResponse.json({ error: "Please enter your name, a valid email and a 5-digit ZIP." }, { status: 400 });
   }
+
+  const limited = tooMany(req, "waitlist", email);
+  if (limited) return limited;
 
   const row = must(
     await db()

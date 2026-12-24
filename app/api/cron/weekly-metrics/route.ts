@@ -49,12 +49,23 @@ export async function POST(req: Request) {
     must(await db().from("res_metrics_weekly").upsert({ ...toWeekRow(metrics, week, "snapshot"), emailed_at: existing?.emailed_at ?? null }));
 
     let sent = 0;
+    const failed: string[] = [];
     if (!existing?.emailed_at || params.get("resend") === "1") {
       for (const to of residential.metricsEmails) {
-        await sendEmail(to, email.subject, email.text, residential.notifyEmail, undefined, email.html);
-        sent += 1;
+        // Someone who already got this week's email (another address failed) isn't sent it twice.
+        const got = params.get("resend") === "1" ? [] : (must(await db().from("res_email_log").select("id").eq("to", to).eq("status", "sent").like("subject", `${email.subject.split(":")[0]}:%`).gte("at", week).limit(1)) as unknown[]);
+        if (got.length) continue;
+        const send = () => sendEmail(to, email.subject, email.text, residential.notifyEmail, undefined, email.html);
+        const ok = (await send()) || (await new Promise((r) => setTimeout(r, 3000)).then(send));
+        if (ok) sent += 1;
+        else failed.push(to);
       }
-      must(await db().from("res_metrics_weekly").update({ emailed_at: new Date().toISOString() }).eq("week_start", week));
+      // Only marked as sent when everyone got it, so running this again reaches the rest.
+      if (!failed.length) must(await db().from("res_metrics_weekly").update({ emailed_at: new Date().toISOString() }).eq("week_start", week));
+    }
+    if (failed.length) {
+      console.error(`[cron:weekly-metrics] week=${week} email failed for ${failed.length} of ${residential.metricsEmails.length}`);
+      return NextResponse.json({ week, metrics, sent, failed: failed.length }, { status: 502 });
     }
     console.log(`[cron:weekly-metrics] week=${week} customers=${metrics.customers} properties=${metrics.properties} sent=${sent}`);
     return NextResponse.json({ week, metrics, sent });

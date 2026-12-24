@@ -2,11 +2,12 @@
 import { useState } from "react";
 import { IconBellRinging } from "@tabler/icons-react";
 import { trackEvent } from "@/lib/client/gtag";
-import { EMAIL_CONSENT, MAX_ALERT_PROPERTIES } from "./holidayAlertCopy";
+import { ALERTS_THROUGH, EMAIL_CONSENT, MAX_ALERT_PROPERTIES } from "./holidayAlertCopy";
 
 const DAYS = [["Mon", "Monday"], ["Tue", "Tuesday"], ["Wed", "Wednesday"], ["Thu", "Thursday"], ["Fri", "Friday"]];
 
 type Property = { id: number; city: string; trashDay: string };
+const through = ALERTS_THROUGH.slice(0, 4);
 type Result = { label: string; moves: string[] };
 
 // "Tell me when a holiday moves trash day" sign-up, by email, for one or more properties.
@@ -14,6 +15,7 @@ export default function HolidayAlertForm({ groups }: { groups: { label: string; 
   const [properties, setProperties] = useState<Property[]>([{ id: 0, city: "", trashDay: "" }]);
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [results, setResults] = useState<Result[]>([]);
+  const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
   const many = properties.length > 1;
 
@@ -33,6 +35,7 @@ export default function HolidayAlertForm({ groups }: { groups: { label: string; 
     const body = await res?.json().catch(() => null);
     if (res?.ok) {
       setResults(body?.properties ?? []);
+      setConfirm(!!body?.confirm);
       trackEvent("holiday_alert_signup");
       setState("done");
       return;
@@ -53,7 +56,9 @@ export default function HolidayAlertForm({ groups }: { groups: { label: string; 
       {state === "done" ? (
         <div role="status">
           <p className="mt-2 font-semibold">
-            {results.some((r) => r.moves.length) ? "You're on the list. We'll email you a few days before each of these changes:" : "Good news: no holiday moves your pickup through 2027. Set your cans out as usual."}
+            {confirm
+              ? "Check your email. You unsubscribed before, so open the link we just sent to turn alerts back on."
+              : results.some((r) => r.moves.length) ? "You're on the list. We'll email you a few days before each of these changes:" : `Good news: no holiday moves your pickup through ${through}. Set your cans out as usual.`}
           </p>
           {results.some((r) => r.moves.length) && (
             <>
@@ -63,7 +68,7 @@ export default function HolidayAlertForm({ groups }: { groups: { label: string; 
                   {r.moves.length ? (
                     <ul className="mt-1 list-disc space-y-1 pl-5 text-slate-700">{r.moves.map((m) => <li key={m}>{m}</li>)}</ul>
                   ) : (
-                    <p className="mt-1 text-slate-700">No holiday moves this pickup through 2027.</p>
+                    <p className="mt-1 text-slate-700">No holiday moves this pickup through {through}.</p>
                   )}
                 </div>
               ))}

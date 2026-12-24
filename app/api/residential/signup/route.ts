@@ -12,15 +12,17 @@ import {
 } from "@/config/residential";
 import { db, must, type CustomerRow } from "@/lib/residential/db";
 import { encryptGateCode } from "@/lib/residential/crypto";
-import { firstServiceDate, addDays, formatLong, fullDayName } from "@/lib/residential/schedule";
+import { firstServiceFor } from "@/lib/residential/holidays";
+import { addDays, formatLong, fullDayName } from "@/lib/residential/schedule";
 import { syncCustomer, addNote, addTask, submitForm } from "@/lib/residential/hubspot";
 import { sendEmail } from "@/lib/residential/email";
-import { ensureStripeCustomer, createCheckout, signupLineItems } from "@/lib/residential/stripe";
+import { closeCheckout, ensureStripeCustomer, createCheckout, signupLineItems } from "@/lib/residential/stripe";
 import { cleanCode, normalizeSource } from "@/lib/residential/tracking";
+import { tooMany } from "@/lib/residential/rate-limit";
 import { clientIp, formContext, isEmail, publicOrigin, splitName, str } from "@/lib/residential/request";
-import { hashNewPassword, passwordProblem } from "@/lib/residential/portal-auth";
+import { hashNewPassword, holdPassword, passwordProblem, requestSignInLink } from "@/lib/residential/portal-auth";
 
-const bad =(error: string) => NextResponse.json({ error }, { status: 400 });
+const bad = (error: string) => NextResponse.json({ error }, { status: 400 });
 
 type Property = {
   street: string;
@@ -84,8 +86,10 @@ async function handle(req: NextRequest) {
   if (!name || !mobile || !isEmail(email)) return bad("Please enter your name, mobile number and a valid email.");
   if (b.termsAccepted !== true) return bad("Please accept the Residential Service Terms.");
   if (b.termsVersion !== residential.terms.version) return bad("The terms have changed. Please reload the page and review them again.");
+  const limited = tooMany(req, "signup", email);
+  if (limited) return limited;
 
-  const items = properties.map((p) => {
+  const items = await Promise.all(properties.map(async (p) => {
     const quoteFor = quoteRequiredFlags(p.accessFlags);
     const status = quoteFor.length ? ("quote_needed" as const) : ("signed_up" as const);
     return {
@@ -93,10 +97,10 @@ async function handle(req: NextRequest) {
       status,
       reason: quoteFor.map((f) => f.label).join(", "),
       price: planPrice(plan, p.bins),
-      startDate: status === "signed_up" ? firstServiceDate(p.trashDay, residential.startLeadDays) : null,
+      startDate: status === "signed_up" ? await firstServiceFor(p, residential.startLeadDays) : null,
       full: `${p.street}, ${p.city} ${p.zip}`,
     };
-  });
+  }));
   const ready = items.filter((i) => i.status === "signed_up");
   const quotes = items.filter((i) => i.status === "quote_needed");
   const status = ready.length ? "signed_up" : "quote_needed";
@@ -108,11 +112,12 @@ async function handle(req: NextRequest) {
 
   // One customer per email; a host adding a second property reuses it. First-touch source wins.
   const existing = must(await db().from("res_customers").select("*").eq("email", email).maybeSingle()) as CustomerRow | null;
-  // A new account picks its password here. An existing email keeps its own: the sign-up form
-  // can't prove who's typing, so it never sets or changes the password of an account that
-  // already exists (they sign in by emailed link and create one there if they have none).
+  // A new customer picks a password here, but the form can't prove the email is theirs. So the account
+  // gets no password yet: this browser holds it (holdPassword) until they open the link we email them.
+  // Opened anywhere else, the link asks for a new password. An existing email keeps its own password.
   let passwordHash: string | null = null;
-  if (!existing) {
+  const newAccount = !(existing as { password_set_at?: string | null } | null)?.password_set_at;
+  if (newAccount && (!existing || b.password)) {
     const password = typeof b.password === "string" ? b.password : "";
     const problem = passwordProblem(password, typeof b.confirm === "string" ? b.confirm : "", email);
     if (problem) return bad(problem);
@@ -154,21 +159,50 @@ async function handle(req: NextRequest) {
           property_type: propertyType,
           source: source || null,
           referral_code: referralCode || null,
-          password_hash: passwordHash,
-          password_set_at: new Date().toISOString(),
         })
         .select("id")
         .single(),
     ) as { id: string };
     customerId = row.id;
   }
+  if (passwordHash) await holdPassword(customerId, passwordHash);
+
+  // A sign-up they started for the same address but never saved a card for is used again, so trying
+  // twice doesn't leave a second copy of the property. Only website sign-ups that reached the card page:
+  // never a client Adil loaded, or a property with a price he quoted.
+  const tried = !existing
+    ? []
+    : (must(
+        await db()
+          .from("res_subscriptions")
+          .select("id, stripe_checkout_session_id, address:res_addresses!inner(id, street, zip, customer_id, status)")
+          .eq("status", "pending_billing")
+          .is("stripe_subscription_id", null)
+          .not("stripe_checkout_session_id", "is", null)
+          .eq("address.customer_id", customerId)
+          .eq("address.status", "signed_up"),
+      ) as unknown as { id: string; stripe_checkout_session_id: string; address: { id: string; street: string; zip: string } }[]
+      ).filter((u) => properties.some((p) => key({ ...p, street: u.address.street, zip: u.address.zip }) === key(p)));
+  const quoted = tried.length
+    ? (must(await db().from("res_quote_requests").select("address_id").in("address_id", tried.map((u) => u.address.id))) as { address_id: string }[]).map((q) => q.address_id)
+    : [];
+  // Their old card page is closed first, so it can't be finished later as well.
+  const closed = new Map(
+    await Promise.all([...new Set(tried.map((u) => u.stripe_checkout_session_id))].map(async (id) => [id, await closeCheckout(id)] as const)),
+  );
+  const unfinished = tried.filter((u) => !quoted.includes(u.address.id) && closed.get(u.stripe_checkout_session_id));
+  const again = (p: Property) => unfinished.find((u) => key({ ...p, street: u.address.street, zip: u.address.zip }) === key(p));
 
   // Ids are made here so each address, subscription and quote can be saved in one insert per table.
-  const rows = items.map((i) => ({ ...i, addressId: crypto.randomUUID(), subscriptionRowId: crypto.randomUUID() }));
+  const rows = items.map((i) => {
+    const u = again(i);
+    return { ...i, addressId: u?.address.id ?? crypto.randomUUID(), subscriptionRowId: u?.id ?? crypto.randomUUID() };
+  });
+  const savedAt = new Date().toISOString();
   must(
     await db()
       .from("res_addresses")
-      .insert(
+      .upsert(
         rows.map((i) => ({
           id: i.addressId,
           customer_id: customerId,
@@ -187,7 +221,7 @@ async function handle(req: NextRequest) {
   must(
     await db()
       .from("res_subscriptions")
-      .insert(rows.map((i) => ({ id: i.subscriptionRowId, address_id: i.addressId, plan: plan.id, price: i.price, start_date: i.startDate }))),
+      .upsert(rows.map((i) => ({ id: i.subscriptionRowId, address_id: i.addressId, plan: plan.id, price: i.price, start_date: i.startDate, status: "pending_billing", stripe_checkout_session_id: null, created_at: savedAt }))),
   );
   const quoteRows = rows.filter((i) => i.status === "quote_needed");
   const readyRows = rows.filter((i) => i.status === "signed_up");
@@ -230,6 +264,7 @@ async function handle(req: NextRequest) {
     }
     const thanks = new URLSearchParams({ status, name: name.split(" ")[0] });
     if (startDate) thanks.set("start", startDate);
+    if (newAccount) thanks.set("new", "1");
     if (rows.length > 1) thanks.set("n", String(readyRows.length));
     if (quoteRows.length) thanks.set("quotes", String(quoteRows.length));
     const session = await createCheckout({
@@ -279,6 +314,8 @@ async function handle(req: NextRequest) {
   const callFor = `Call ${name} at ${mobile} to introduce yourself. Ask about special instructions, and confirm whether they're a homeowner or a property manager (they picked: ${propertyTypeLabel(propertyType) || "nothing"}).`;
 
   after(async () => {
+    // Opening this link proves the email is theirs and turns their password on.
+    if (newAccount) await requestSignInLink(email, { signup: true }).catch((e) => console.error("[residential:signup] account link", e));
     const contactId = await syncCustomer(customerId);
     if (contactId) {
       await addTask(contactId, `Welcome call: ${name}`, `${callFor}\n\n${summary}`, `address:${rows[0].addressId}`).catch(() => {});
@@ -305,7 +342,6 @@ async function handle(req: NextRequest) {
     const serviceLines = readyRows
       .map((i) => `${i.full}\nCans out the evening of ${formatLong(addDays(i.startDate!, -1))}, back after pickup on ${formatLong(i.startDate!)}. ${i.bins} cans, ${money(i.price)}${per}.`)
       .join("\n\n");
-    const quoteLines = quoteRows.map((i) => i.full).join("\n");
     // Card sign-ups get their email from the Stripe webhook once the card is saved.
     if (!payNow && ready.length) {
       await sendEmail(
@@ -315,10 +351,12 @@ async function handle(req: NextRequest) {
       );
     }
     if (quoteRows.length) {
+      // Goes to whatever email was typed, so it repeats none of the free text, only how many and the ZIPs.
+      const which = `${quoteRows.length === 1 ? "your property" : `your ${quoteRows.length} properties`} in ${[...new Set(quoteRows.map((i) => i.zip))].join(", ")}`;
       await sendEmail(
         email,
         "We got your request - Doorstep Disposal",
-        `Hi ${first},\n\nThanks for your request for:\n${quoteLines}\n\nWe'll look at your access notes and text you a custom price. Service there starts once you approve it.\n\n${bye}`,
+        `Hi,\n\nThanks for your request for ${which}.\n\nWe'll look at your access notes and text you a custom price. Service there starts once you approve it.\n\n${bye}`,
       );
     }
     const what = many ? `${rows.length} properties (${name})` : rows[0].full;
@@ -330,7 +368,7 @@ async function handle(req: NextRequest) {
     );
   });
 
-  return NextResponse.json({ ok: true, status, startDate, checkoutUrl, properties: ready.length, quotes: quotes.length });
+  return NextResponse.json({ ok: true, status, startDate, checkoutUrl, properties: ready.length, quotes: quotes.length, newAccount });
 }
 
 export async function POST(req: NextRequest) {

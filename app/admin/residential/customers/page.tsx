@@ -3,9 +3,12 @@ import { after } from "next/server";
 import { requireAdmin } from "@/lib/residential/admin-auth";
 import { loadCustomers, type CustomerFilters, type CustomerLine } from "@/lib/residential/admin-data";
 import { db } from "@/lib/residential/db";
+import { todaySD } from "@/lib/residential/schedule";
 import { hubspotConfigured, hubspotRecordUrl, pullContacts } from "@/lib/residential/hubspot";
 import { residential, planById, sourceLabel, propertyTypeLabel, accessFlagLabel } from "@/config/residential";
-import { setAddressStatus, addPause, deletePause } from "../actions";
+import { liveStripeSub, stripeSubUrl } from "@/lib/residential/stripe-sub";
+import { signupBilled } from "@/lib/residential/client-billing";
+import { setAddressStatus, setServiceTerms, addPause, deletePause } from "../actions";
 import { Badge, btn, btnGhost, card, field, SetupNotice } from "../ui";
 
 const STATUSES = ["quote_needed", "signed_up", "active", "paused", "cancelled"];
@@ -146,6 +149,13 @@ function CustomerCard({ g }: { g: CustomerGroup }) {
 }
 
 function Property({ r }: { r: CustomerLine }) {
+  // Changing a status or adding a pause here never touches Stripe.
+  const live = liveStripeSub(r.sub);
+  // Editable until Stripe bills it. Sign-ups in Approvals keep the price the customer agreed to.
+  const terms = !!r.sub && !live && !signupBilled(r.sub.status);
+  const stopped = r.status === "cancelled" || r.status === "paused";
+  const today = todaySD();
+  const pausing = r.pauses.some((p) => p.end_date >= today);
   return (
     <li className="border-t border-slate-100 py-2 text-sm">
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_auto] items-center">
@@ -169,8 +179,20 @@ function Property({ r }: { r: CustomerLine }) {
           <button className={btnGhost}>Set</button>
         </form>
       </div>
+      {["awaiting_approval", "approving"].includes(r.sub?.status ?? "") && (
+        <p className="mt-2 text-amber-800">Card saved, not charged. <Link href="/admin/residential/approvals" className="font-semibold underline">Approve or decline it</Link></p>
+      )}
+      {live && (stopped || pausing) && (
+        <p role="alert" className="mt-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-red-900">
+          <strong>Stripe is still charging for this property.</strong>{" "}
+          {r.status === "cancelled"
+            ? "Cancel it in Stripe. If the subscription covers other properties, remove only this one's line."
+            : `We tell customers there's no charge while paused${stopped ? "" : ` (${r.pauses.filter((p) => p.end_date >= today).map((p) => `${p.start_date} to ${p.end_date}`).join(", ")})`}. Pause it in Stripe, or credit the paused pickups.`}{" "}
+          <a href={stripeSubUrl(live)} target="_blank" rel="noreferrer" className="font-semibold underline">Open in Stripe</a>
+        </p>
+      )}
       <details className="mt-1">
-        <summary className="cursor-pointer text-xs text-slate-600">Pauses ({r.pauses.length}) and notes</summary>
+        <summary className="cursor-pointer text-xs text-slate-600">Pauses ({r.pauses.length}), notes{terms && ", price and start date"}</summary>
         {r.access_notes && <p className="mt-2 text-slate-700">Notes: {r.access_notes}</p>}
         <ul className="mt-2 space-y-1">
           {r.pauses.map((p) => (
@@ -190,6 +212,18 @@ function Property({ r }: { r: CustomerLine }) {
           <input type="date" name="end_date" required className={field} aria-label={`Pause end for ${r.street}`} />
           <button className={btnGhost}>Add pause</button>
         </form>
+        {terms && (
+          <form action={setServiceTerms} className="mt-2 flex flex-wrap items-center gap-2">
+            <input type="hidden" name="address_id" value={r.id} />
+            <label className="flex items-center gap-2">Price a month $
+              <input type="number" name="price" min="0.01" step="0.01" required defaultValue={r.sub?.price ? Number(r.sub.price) : ""} className={`${field} w-28`} />
+            </label>
+            <label className="flex items-center gap-2">Starts
+              <input type="date" name="start_date" defaultValue={r.sub?.start_date ?? ""} className={field} />
+            </label>
+            <button className={btnGhost}>Save</button>
+          </form>
+        )}
       </details>
     </li>
   );

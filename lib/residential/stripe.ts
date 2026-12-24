@@ -88,11 +88,12 @@ export async function createCheckout(o: {
   };
   const success = new URLSearchParams(o.successQuery);
   success.set("saved", "1");
-  // Leaving Checkout keeps the saved sign-up (no duplicate on retry); Adil follows up by text.
+  // Leaving Checkout keeps the saved sign-up; signing up again for the same address reuses it.
   const cancel = new URLSearchParams(o.successQuery);
   cancel.set("status", "unpaid");
   const term = plan.id === "annual" ? " The Annual Agreement is a 12-month term." : "";
 
+  // No fixed idempotency key: a customer who signs up again for the same property reuses its row, with a new page.
   return stripe().checkout.sessions.create(
     {
       mode: "setup",
@@ -101,13 +102,19 @@ export async function createCheckout(o: {
       client_reference_id: first.subscriptionRowId,
       metadata,
       setup_intent_data: { metadata },
-      custom_text: { submit: { message: `No charge today. We charge this card ${money(o.total)} once we approve your ${properties.length > 1 ? "properties" : "property"}${plan.billing === "monthly" ? ", then every month" : ""}.${term}` } },
+      custom_text: { submit: { message: `No charge today. We charge this card ${money(o.total)} once we approve your ${properties.length > 1 ? "properties" : "property"}${plan.billing === "monthly" ? ", then every month" : ""}.${plan.id === "weekly" ? " If we agreed on a free trial, the first charge comes after it." : ""}${term}` } },
       integration_identifier: `res-signup-${randomLetters(8)}`,
       success_url: `${o.origin}/residential/thanks?${success}`,
       cancel_url: `${o.origin}/residential/thanks?${cancel}`,
     },
-    { idempotencyKey: `res-checkout-${first.subscriptionRowId}` },
   );
+}
+
+// Closes a card page the customer left, so the same sign-up can't be finished twice. False when they did
+// save a card on it (our webhook is just behind).
+export async function closeCheckout(sessionId: string) {
+  await stripe().checkout.sessions.expire(sessionId).catch(() => {});
+  return (await stripe().checkout.sessions.retrieve(sessionId)).status !== "complete";
 }
 
 // The customer and card a sign-up checkout saved. If that card was refused and the customer has since
@@ -122,6 +129,19 @@ export async function savedCard(sessionId: string) {
   return { customer: customer.id, card: newer && typeof newer !== "string" && newer.type === "card" && newer.created > session.created ? newer.id : card };
 }
 
+// Properties Adil gave a custom price aren't in the Stripe catalog, so each gets its own line at its price.
+async function quotedLineItems(properties: { rowId: string; addressId: string; price: number; quoted?: string }[]) {
+  const items = [];
+  for (const p of properties) {
+    const product = await stripe().products.create(
+      { name: `Trash can valet${p.quoted ? ` for ${p.quoted}` : ""}`, metadata: { res_address_id: p.addressId } },
+      { idempotencyKey: `res-quote-product-${p.rowId}` },
+    );
+    items.push({ quantity: 1, price_data: { currency: "usd", product: product.id, unit_amount: Math.round(p.price * 100), recurring: { interval: "month" as const } } });
+  }
+  return items;
+}
+
 const rowsKey = (ids: string[]) => [...ids].sort().join(",");
 
 // The first charge for approved properties: a subscription for monthly plans, one payment for the
@@ -131,8 +151,11 @@ export async function chargeSignup(o: {
   customer: string;
   card: string;
   plan: Plan;
-  properties: { rowId: string; addressId: string; bins: number; price: number }[];
+  // `street` is set when Adil quoted this property its own price.
+  properties: { rowId: string; addressId: string; bins: number; price: number; quoted?: string }[];
   receiptEmail: string;
+  // Free trial: the first charge waits until this day (YYYY-MM-DD). Monthly plans only.
+  firstCharge?: string | null;
 }) {
   const { properties } = o;
   const cents = (n: number) => Math.round(n * 100);
@@ -141,8 +164,9 @@ export async function chargeSignup(o: {
     properties.every((p) => cents(p.price) === cents(o.plan.basePrice + Math.max(0, p.bins - included) * o.plan.extraBinPrice));
   const plan = { ...o.plan, includedBins: [o.plan.includedBins, 3].find(pricedWith) ?? o.plan.includedBins };
   const extraOf = (bins: number) => Math.max(0, bins - plan.includedBins) * plan.extraBinPrice;
+  const quoted = properties.some((p) => p.quoted);
   const bases = new Set(properties.map((p) => cents(p.price - extraOf(p.bins))));
-  if (bases.size !== 1) throw new Error("No active Stripe price matches these properties; the can count or price changed since sign-up.");
+  if (bases.size !== 1 && !quoted) throw new Error("No active Stripe price matches these properties; the can count or price changed since sign-up.");
   const basePrice = [...bases][0] / 100;
   const metadata = {
     res_address_id: properties[0].addressId,
@@ -170,7 +194,8 @@ export async function chargeSignup(o: {
   }
   const sub = await stripe().subscriptions.create({
     customer: o.customer,
-    items: await signupLineItems({ ...plan, basePrice }, properties.map((p) => p.bins)),
+    items: quoted ? await quotedLineItems(properties) : await signupLineItems({ ...plan, basePrice }, properties.map((p) => p.bins)),
+    ...(o.firstCharge ? { trial_end: midnightPacific(o.firstCharge) } : {}),
     default_payment_method: o.card,
     off_session: true,
     // A refused card throws and leaves no subscription behind.
@@ -189,8 +214,12 @@ export async function findSignupCharges(customer: string, rowIds: string[]) {
     stripe().paymentIntents.list({ customer, limit: 100 }),
   ]);
   return [
-    ...subs.data.filter((x) => ["active", "trialing", "past_due"].includes(x.status)).map((x) => ({ subscriptionId: x.id as string | null, rowIds: covers(x.metadata) })),
-    ...payments.data.filter((x) => ["succeeded", "processing"].includes(x.status)).map((x) => ({ subscriptionId: null, rowIds: covers(x.metadata) })),
+    ...subs.data.filter((x) => ["active", "trialing", "past_due"].includes(x.status)).map((x) => ({
+      subscriptionId: x.id as string | null,
+      rowIds: covers(x.metadata),
+      firstCharge: x.status === "trialing" && x.trial_end ? new Date(x.trial_end * 1000).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }) : null,
+    })),
+    ...payments.data.filter((x) => ["succeeded", "processing"].includes(x.status)).map((x) => ({ subscriptionId: null, rowIds: covers(x.metadata), firstCharge: null })),
   ].filter((c) => c.rowIds.length);
 }
 
@@ -255,8 +284,11 @@ export function clientCheckoutPlan(lines: ClientLine[], now = new Date()) {
   }
   // Properties billed in arrears push autopay's first charge to their date and pay nothing now.
   const deferred = deferredLines(lines, now);
+  // If every property starts in a later month, autopay waits for the first of those months.
+  const starts = lines.map((l) => l.startDate ?? "").sort();
+  const firstStart = !deferred.length && starts[0] ? midnightPacific(`${starts[0].slice(0, 7)}-01`) : 0;
   return {
-    anchor: Math.max(nextFirstOfMonth(now), ...deferred.map((l) => midnightPacific(l.autopayFrom!))),
+    anchor: Math.max(nextFirstOfMonth(now), firstStart, ...deferred.map((l) => midnightPacific(l.autopayFrom!))),
     charges: firstMonthCharges(lines.filter((l) => !deferred.includes(l)), now),
     prepaidMonth: null as string | null,
   };
@@ -325,21 +357,36 @@ export function firstMonthCharges(lines: ClientLine[], now = new Date()) {
   return lines.flatMap((l) => {
     const from = l.startDate ?? today;
     if (from.slice(0, 7) > month) return [];
-    if (l.firstMonthCharge != null) {
-      const cents = Math.round(l.firstMonthCharge * 100);
-      return cents > 0 ? [{ line: l, cents, label: serviceLabel(monthName, l) }] : [];
-    }
-    const shifts = cityHolidayShifts(l.city, Number(month.slice(0, 4)));
-    // Every week whose regular trash day falls in this month, and where that week's pickup lands.
-    const pickups: { nominal: string; actual: string }[] = [];
-    for (let w = weekStart(`${month}-01`); w.slice(0, 7) <= month; w = addDays(w, 7)) {
-      const nominal = effectivePickup(l.trashDay, l.zip, w, []);
-      if (nominal.slice(0, 7) === month) pickups.push({ nominal, actual: effectivePickup(l.trashDay, l.zip, w, shifts) });
-    }
-    const served = pickups.filter((p) => p.actual >= from);
-    if (!pickups.length || !served.length) return [];
-    const cents = Math.round((l.monthly * 100 * served.length) / pickups.length);
-    return [{ line: l, cents, label: serviceLabel(monthName, l) }];
+    // The custom amount is for the month service starts, not for whichever month the link gets paid.
+    const custom = l.firstMonthCharge != null && from.slice(0, 7) === month;
+    const cents = custom ? Math.round(l.firstMonthCharge! * 100) : monthShare(l, month, from);
+    return cents > 0 ? [{ line: l, cents, label: serviceLabel(monthName, l) }] : [];
+  });
+}
+
+// One property's share of a month (YYYY-MM), in cents, by its pickups on or after `from`.
+function monthShare(l: ClientLine, month: string, from: string) {
+  const shifts = cityHolidayShifts(l.city, Number(month.slice(0, 4)));
+  // Every week whose regular trash day falls in this month, and where that week's pickup lands.
+  const pickups: string[] = [];
+  for (let w = weekStart(`${month}-01`); w.slice(0, 7) <= month; w = addDays(w, 7)) {
+    if (effectivePickup(l.trashDay, l.zip, w, []).slice(0, 7) === month) pickups.push(effectivePickup(l.trashDay, l.zip, w, shifts));
+  }
+  return pickups.length ? Math.round((l.monthly * 100 * pickups.filter((p) => p >= from).length) / pickups.length) : 0;
+}
+
+// Autopay bills every property in full from its first charge. A property whose service starts after
+// that gets back the pickups it won't have: any whole months before it starts, and the first part of
+// the month it starts in (or, with a custom first month, the difference).
+export function startCredits(lines: ClientLine[], anchor: number) {
+  const first = new Date(anchor * 1000).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+  return lines.flatMap((l) => {
+    if (!l.startDate || l.startDate <= first) return [];
+    const full = Math.round(l.monthly * 100);
+    const startMonth = l.startDate.slice(0, 7);
+    let cents = full - (l.firstMonthCharge != null ? Math.round(l.firstMonthCharge * 100) : monthShare(l, startMonth, l.startDate));
+    for (let m = first; m.slice(0, 7) < startMonth; m = addMonthsISO(m, 1)) cents += full;
+    return cents ? [{ line: l, cents }] : [];
   });
 }
 
@@ -383,7 +430,7 @@ export async function createClientCheckout(o: {
     metadata,
     customer_update: { address: "auto" as const, name: "auto" as const },
     custom_text: {
-      submit: { message: `Autopay: ${usd(monthly)} a month for ${what} is charged on the 1st of each month to the bank account or card you use here, starting ${first}.` },
+      submit: { message: `Autopay: ${usd(monthly)} a month for ${what} is charged on the 1st of each month to the bank account or card you use here, starting ${first}.${startCredits(o.lines, anchor).length ? " Your first charge only covers pickups from your first service day." : ""}` },
     },
     success_url: `${o.returnUrl}${o.returnUrl.includes("?") ? "&" : "?"}autopay=done`,
     cancel_url: o.returnUrl,
@@ -510,17 +557,39 @@ export async function startClientSubscription(session: Stripe.Checkout.Session, 
       ? firstChargeTiming(onTime ? anchor : quarterAnchor(), quarterly ? 3 : 1, session.created)
       : { billing_cycle_anchor: nextFirstOfMonth() };
   const trial = "trial_end" in timing;
-  return stripe().subscriptions.create(
+  // Paid late, and a property hasn't started yet: prorating by days would bill it before it starts,
+  // so the rest of this month is added by pickups instead.
+  const byPickups = !onTime && !quarterly && lines.some((l) => l.startDate && l.startDate > todaySD());
+  const sub = await stripe().subscriptions.create(
     {
       customer,
       items,
       default_payment_method: pmId,
       ...timing,
-      proration_behavior: onTime || quarterly ? "none" : "create_prorations",
+      proration_behavior: onTime || quarterly || byPickups ? "none" : "create_prorations",
       description: `Valet Trash service, ${lines.length} ${lines.length === 1 ? "property" : "properties"}${quarterly ? ", billed quarterly" : ""}`,
       metadata: { res_kind: "client", res_customer_id: session.metadata?.res_customer_id ?? "", res_address_ids: lines.map((l) => l.addressId).join(",") },
     },
     // Its own key for the free-period form: Stripe refuses a key reused with different parameters.
     { idempotencyKey: `res-clientsub-${trial ? "trial-" : ""}${session.id}` },
   );
+  if (quarterly) return sub;
+  // These wait for the subscription's next invoice. If they come to more than it, Stripe keeps the
+  // rest as credit for the one after.
+  const adjust = [
+    ...(byPickups ? firstMonthCharges(lines).map((c) => ({ kind: "share", line: c.line, amount: c.cents, description: c.label })) : []),
+    ...startCredits(lines, "trial_end" in timing ? timing.trial_end! : timing.billing_cycle_anchor!).map((c) => ({
+      kind: "credit",
+      line: c.line,
+      amount: -c.cents,
+      description: `${c.line.street}, ${c.line.city}: service starts ${shortDate(c.line.startDate!)}`,
+    })),
+  ];
+  for (const a of adjust) {
+    await stripe().invoiceItems.create(
+      { customer, subscription: sub.id, currency: "usd", amount: a.amount, description: a.description },
+      { idempotencyKey: `res-${a.kind}-${session.id}-${a.line.addressId}` },
+    );
+  }
+  return sub;
 }

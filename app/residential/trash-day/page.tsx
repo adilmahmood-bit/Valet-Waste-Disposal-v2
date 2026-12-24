@@ -131,10 +131,13 @@ const extraHolidayRows: HolidayRow[] = otherAreas
 
 // One question per holiday ("Is there trash pickup on Christmas in San Diego?"), built from the same
 // data as the table. Shown collapsed on the page and included in the FAQ markup for search and AI.
-function holidayFaqs(year: number) {
+function holidayFaqs(today: Date) {
   const all = [...holidayRows, ...extraHolidayRows];
   return holidays.map((h) => {
     const name = holidayNames[h];
+    // The next one: in late December, "New Year's Day" means the one coming up.
+    const thisYear = today.getUTCFullYear();
+    const year = holidayDate(h, thisYear) < today ? thisYear + 1 : thisYear;
     const date = holidayDate(h, year);
     const when = `In ${year}, ${name} is ${formatHolidayDate(date)}.`;
     const off = all.filter((r) => r.observed.includes(h)).map((r) => r.label);
@@ -239,7 +242,7 @@ function AreaRow({ a }: { a: OtherArea }) {
 
 export default function TrashDayPage() {
   const year = currentYear();
-  const perHoliday = holidayFaqs(year);
+  const perHoliday = holidayFaqs(sanDiegoToday());
   const updated = trashDayUpdated();
   const delay = delayFaq(sanDiegoToday());
   const sd = trashCollectors["san-diego"];
@@ -272,7 +275,7 @@ export default function TrashDayPage() {
           src="/residential/trash-day-san-diego.jpg"
           alt="San Diego skyline at night across the bay"
           fill
-          priority
+          preload
           sizes="100vw"
           className="object-cover object-[50%_55%]"
         />

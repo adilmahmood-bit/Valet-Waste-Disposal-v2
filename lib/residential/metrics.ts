@@ -3,8 +3,8 @@ import { addDays, todaySD, weekdayIndex } from "./schedule";
 
 // Weekly business numbers for Admin > Metrics and the Monday email.
 //
-// A property counts once its address is active, its subscription is active with a monthly
-// rate, and its start date has arrived. A customer counts when at least one of their
+// A property counts once its address is active, its subscription is active (or late on a payment, since
+// we still service it) with a monthly rate, and its start date has arrived. A customer counts when at least one of their
 // properties does. Signed properties whose start date is still ahead are "starting soon".
 // Prices are monthly rates (quarterly clients included, at their monthly rate).
 
@@ -74,7 +74,7 @@ export async function billableRows(): Promise<MetricsRow[]> {
   ) as unknown as Raw[];
   return rows.flatMap((r) => {
     const s = r.sub?.[0];
-    if (!r.customer || !s || s.status !== "active" || !(Number(s.price) > 0)) return [];
+    if (!r.customer || !s || !["active", "past_due"].includes(s.status) || !(Number(s.price) > 0)) return [];
     return [{ addressId: r.id, street: r.street, customerId: r.customer.id, customerName: r.customer.name, propertyType: r.customer.property_type, price: Number(s.price), startDate: s.start_date }];
   });
 }

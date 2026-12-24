@@ -1,9 +1,12 @@
 "use client";
 import { useState } from "react";
+import DraftNotice from "@/components/DraftNotice";
+import { createDraft } from "@/lib/client/form-draft";
 
 export default function WaitlistForm({ zip, dark = false }: { zip: string; dark?: boolean }) {
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
+  const [draft] = useState(() => createDraft("waitlist"));
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -14,7 +17,10 @@ export default function WaitlistForm({ zip, dark = false }: { zip: string; dark?
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...data, zip, pageUri: location.href }),
     }).catch(() => null);
-    if (res?.ok) return setState("done");
+    if (res?.ok) {
+      draft.done({ email: data.email, phone: data.mobile });
+      return setState("done");
+    }
     setError((await res?.json().catch(() => null))?.error ?? "Something went wrong. Please call or text us.");
     setState("error");
   }
@@ -23,7 +29,8 @@ export default function WaitlistForm({ zip, dark = false }: { zip: string; dark?
 
   const input = `w-full rounded-xl border px-4 py-3 text-base text-res-navy bg-white ${dark ? "border-white/30" : "border-slate-300"} focus:border-res-teal focus:outline-none`;
   return (
-    <form onSubmit={submit} className="mt-3 grid gap-2">
+    <form onSubmit={submit} onInput={draft.onInput} className="mt-3 grid gap-2">
+      <DraftNotice className={`text-xs ${dark ? "text-white/75" : "text-slate-600"}`} />
       <input name="name" required placeholder="Name" autoComplete="name" className={input} aria-label="Name" />
       <input name="email" type="email" required placeholder="Email" autoComplete="email" className={input} aria-label="Email" />
       <input name="mobile" type="tel" placeholder="Mobile (optional)" autoComplete="tel" className={input} aria-label="Mobile" />

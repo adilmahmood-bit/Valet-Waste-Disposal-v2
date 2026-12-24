@@ -44,7 +44,7 @@ function northCountyFaqs(): Faq[] {
   return [
     {
       q: "Is there a trash can curb service in North County San Diego?",
-      a: `Yes. Doorstep Disposal takes your trash, recycling and green waste cans to the curb the evening before trash day and brings them back after pickup, every week, in ${northCountyNames()}.`,
+      a: `Yes. Doorstep Disposal takes your cans to the curb the evening before trash day and brings them back after pickup, every week, in ${northCountyNames()}.`,
     },
     {
       q: "How much does it cost in North County?",
@@ -98,7 +98,7 @@ export default function NorthCountyPage() {
           src="/residential/cities/carlsbad.jpg"
           alt="Carlsbad, in North County San Diego"
           fill
-          priority
+          preload
           sizes="100vw"
           className="object-cover"
           style={{ objectPosition: "50% 45%" }}
@@ -113,7 +113,7 @@ export default function NorthCountyPage() {
           <h1 className="mt-3 text-[2rem] md:text-5xl font-bold leading-[1.15]">Trash can valet in North County San Diego</h1>
           <p className="mt-2 text-[#7FDDE6] font-semibold">Trash cans to the curb and back, every week</p>
           <p className="mt-3 md:mt-4 md:text-lg text-white/85 max-w-2xl">
-            The evening before trash day, we roll your trash, recycling and green waste cans to the curb. After pickup, we bring them back. We do this
+            The evening before trash day, we roll your cans to the curb. After pickup, we bring them back. We do this
             every week in Oceanside, Carlsbad, Encinitas, Vista, San Marcos, Escondido and the rest of North County.
           </p>
           <div className="mt-6 max-w-md">

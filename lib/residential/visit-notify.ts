@@ -6,13 +6,13 @@ import { sendEmail } from "./email";
 // Tells people about a finished visit. Customers hear about it only when
 // residential.notifications.visitEmails is on; missed visits and problems always alert Adil.
 
-export async function notifyVisit(addressId: string, type: "out" | "back", status: string, note: string | null) {
+export async function notifyVisit(addressId: string, type: "out" | "back" | "extra", status: string, note: string | null) {
   try {
     const a = must(
       await db().from("res_addresses").select("*, customer:res_customers(*)").eq("id", addressId).single(),
     ) as AddressRow & { customer: CustomerRow };
     const where = `${a.street}, ${a.city}`;
-    const what = type === "out" ? "Cans out" : "Cans back in";
+    const what = type === "extra" ? "Extra trash pickup" : type === "out" ? "Cans out" : "Cans back in";
 
     if (status === "missed" || status === "issue") {
       await sendEmail(
@@ -24,7 +24,7 @@ export async function notifyVisit(addressId: string, type: "out" | "back", statu
       );
     }
 
-    if (!residential.notifications.visitEmails || status !== "done") return;
+    if (!residential.notifications.visitEmails || status !== "done" || type === "extra") return;
     const prefs = a.customer as CustomerRow & { alert_out?: boolean; alert_back?: boolean };
     if ((type === "out" ? prefs.alert_out : prefs.alert_back) === false) return;
     const first = a.customer.name.split(" ")[0] || "there";

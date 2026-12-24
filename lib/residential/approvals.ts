@@ -2,8 +2,10 @@ import Stripe from "stripe";
 import { money, planById, portalUrlFor, residential } from "@/config/residential";
 import { db, must } from "./db";
 import { sendEmail } from "./email";
+import { livePlans } from "./client-billing";
 import { addNote } from "./hubspot";
-import { addDays, firstServiceDate, formatLong } from "./schedule";
+import { firstServiceFor } from "./holidays";
+import { addDays, formatLong } from "./schedule";
 import { chargeSignup, findSignupCharges, savedCard } from "./stripe";
 
 // Sign-ups wait here until Adil approves them. Checkout only saves the card; the first charge is
@@ -90,7 +92,7 @@ export async function cardSaved(session: Stripe.Checkout.Session, rowIds: string
   await sendEmail(
     customer.email,
     "We got your sign-up - Doorstep Disposal",
-    `Hi ${firstName(items[0])},\n\nThanks for signing up for ${plan}. Your card is saved and hasn't been charged.\n\n${list}\n\nWe review every property before service starts. Once we approve yours, we'll charge your card ${money(totalOf(items))}${perOf(items[0].row.plan)} and email you your first service date.\n\n${bye}`,
+    `Hi ${firstName(items[0])},\n\nThanks for signing up for ${plan}. Your card is saved and hasn't been charged.\n\n${list}\n\nWe review every property before service starts. Once we approve yours, we'll charge your card ${money(totalOf(items))}${perOf(items[0].row.plan)} and email you your first service date.${items[0].row.plan === "weekly" ? " If we agreed on a free trial, the first charge comes after it." : ""}\n\n${bye}`,
   );
   await sendEmail(
     residential.notifyEmail,
@@ -109,9 +111,19 @@ const setStatus = async (ids: string[], from: string, to: string) =>
 
 export type Outcome = { ok: boolean; message: string; customerId?: string };
 
+// The first service: the date from sign-up, or the next pickup we can still make if the approval is late.
+const withStart = (items: ApprovalItem[]) =>
+  Promise.all(
+    items.map(async (i) => {
+      const earliest = await firstServiceFor({ trashDay: i.a.trash_day, city: i.a.city, zip: i.a.zip }, residential.startLeadDays);
+      return { ...i, start: i.row.start_date && i.row.start_date > earliest ? i.row.start_date : earliest };
+    }),
+  );
+
 // Charges the saved card for these properties and puts them on the route. The rows are claimed
-// first, so a double click or two admins can't charge twice.
-export async function approveSignups(ids: string[]): Promise<Outcome> {
+// first, so a double click or two admins can't charge twice. With `trial`, service starts now and
+// Stripe makes the first charge residential.freeTrialDays after the first service.
+export async function approveSignups(ids: string[], { trial = false } = {}): Promise<Outcome> {
   const items = await itemsById(ids);
   if (!items.length || items.length !== ids.length) return { ok: false, message: "Pick at least one property." };
   const [first] = items;
@@ -121,6 +133,7 @@ export async function approveSignups(ids: string[]): Promise<Outcome> {
   if (!session || !plan || items.some((i) => i.row.stripe_checkout_session_id !== session || i.row.plan !== plan.id)) {
     return { ok: false, message: "Those properties aren't from the same sign-up. Nothing was charged." };
   }
+  if (trial && plan.id !== "weekly") return { ok: false, message: "The free trial is only for the month-to-month plan. Nothing was charged." };
   if (items.some((i) => i.a.status !== "signed_up")) {
     return { ok: false, message: "One of those properties is no longer marked signed up. Check it on the Customers tab. Nothing was charged." };
   }
@@ -132,6 +145,10 @@ export async function approveSignups(ids: string[]): Promise<Outcome> {
   } catch (e) {
     return { ok: false, message: `Couldn't read the saved card: ${(e as Error).message} Nothing was charged.` };
   }
+  // Prices Adil quoted aren't in the Stripe price list.
+  const quotes = must(await db().from("res_quote_requests").select("address_id").eq("status", "accepted").in("address_id", items.map((i) => i.a.id))) as { address_id: string }[];
+  // The whole trial is free for every property, so it runs from the last one to start.
+  const firstCharge = trial ? addDays((await withStart(items)).map((i) => i.start).sort().at(-1)!, residential.freeTrialDays) : null;
 
   const claimed = await setStatus(ids, AWAITING, APPROVING);
   if (claimed.length !== ids.length) {
@@ -147,8 +164,9 @@ export async function approveSignups(ids: string[]): Promise<Outcome> {
     charge = await chargeSignup({
       ...card,
       plan,
-      properties: items.map((i) => ({ rowId: i.row.id, addressId: i.a.id, bins: i.a.bins, price: Number(i.row.price) })),
+      properties: items.map((i) => ({ rowId: i.row.id, addressId: i.a.id, bins: i.a.bins, price: Number(i.row.price), quoted: quotes.some((q) => q.address_id === i.a.id) ? `${i.a.street}, ${i.a.city}` : undefined })),
       receiptEmail: first.a.customer.email,
+      firstCharge,
     });
   } catch (e) {
     // Stripe answered with a refusal: definitely not charged, so it can be approved again. Anything
@@ -159,49 +177,51 @@ export async function approveSignups(ids: string[]): Promise<Outcome> {
       return { ok: false, message: "Stripe didn't answer, so the charge may or may not have gone through. Wait a few minutes, then press Check with Stripe." };
     }
     await setStatus(ids, APPROVING, AWAITING);
-    return { ok: false, message: `Not charged. ${(e as Error).message}${e instanceof Stripe.errors.StripeCardError && residential.payments.portalUrl ? ` The customer can add another card at ${portalUrlFor([plan.id])}, then approve again.` : ""}` };
+    return { ok: false, message: `Not charged. ${(e as Error).message}${e instanceof Stripe.errors.StripeCardError && residential.payments.portalUrl ? ` The customer can add another card at ${portalUrlFor([plan.id, ...(await livePlans(first.a.customer.id))])}, then approve again.` : ""}` };
   }
-  return finish(items, charge.subscriptionId);
+  return finish(items, charge.subscriptionId, firstCharge);
 }
 
-// The money is in: mark the rows, put the addresses on the route and tell the customer.
-async function finish(items: ApprovalItem[], subscriptionId: string | null): Promise<Outcome> {
+// The money is in (or, for a free trial, set to be charged on `firstCharge`): mark the rows, put the addresses on the route and tell the customer.
+async function finish(items: ApprovalItem[], subscriptionId: string | null, firstCharge: string | null): Promise<Outcome> {
   const [first] = items;
   const { customer } = first.a;
   const monthly = planById(first.row.plan)?.billing === "monthly";
-  // A late approval moves the first service to the next pickup we can still make.
-  const dated = items.map((i) => {
-    const earliest = firstServiceDate(i.a.trash_day, residential.startLeadDays);
-    return { ...i, start: i.row.start_date && i.row.start_date > earliest ? i.row.start_date : earliest };
-  });
-  for (const i of dated) {
-    must(
-      await db()
-        .from("res_subscriptions")
-        .update({ status: monthly ? "active" : "paid", stripe_subscription_id: subscriptionId, start_date: i.start })
-        .eq("id", i.row.id),
-    );
-  }
+  const dated = await withStart(items);
+  // The rows leave "approving" last and all at once: if anything before that fails, the whole sign-up
+  // is still on the Approvals tab and Check with Stripe finishes it.
+  for (const i of dated) must(await db().from("res_subscriptions").update({ stripe_subscription_id: subscriptionId, start_date: i.start }).eq("id", i.row.id));
   must(await db().from("res_addresses").update({ status: "active" }).in("id", items.map((i) => i.a.id)));
+  must(await db().from("res_subscriptions").update({ status: monthly ? "active" : "paid" }).in("id", items.map((i) => i.row.id)));
 
   const plan = planById(first.row.plan)?.name ?? first.row.plan;
   const paid = `${money(totalOf(items))}${monthly ? " for your first month" : ""}`;
   const service = dated
     .map((i) => `${full(i.a)}\nCans out the evening of ${formatLong(addDays(i.start, -1))}, back after pickup on ${formatLong(i.start)}. Cans: ${i.a.bins}.`)
     .join("\n\n");
-  const annual = first.row.plan === "annual";
+  const plans = [first.row.plan, ...(await livePlans(customer.id).catch(() => []))];
+  const annual = plans.includes("annual");
   const portal = residential.payments.portalUrl && monthly
-    ? `To update your card${annual ? "" : " or cancel"}, use ${portalUrlFor([first.row.plan])} and sign in with this email address.\n`
+    ? `To update your card${annual ? "" : " or cancel"}, use ${portalUrlFor(plans)} and sign in with this email address.\n`
     : "";
+  const charged = firstCharge
+    ? `. Your free trial is set up, and we haven't charged your card. On ${formatLong(firstCharge)} we'll charge it ${money(totalOf(items))}, then every month until you cancel. To cancel before then, call or text ${residential.contact.phone} and you won't be charged.`
+    : `, and we charged your card ${paid}.`;
   await sendEmail(
     customer.email,
     "You're approved - Doorstep Disposal",
-    `Hi ${firstName(first)},\n\nWe approved your ${items.length > 1 ? `${items.length} properties` : "property"} for ${plan}, and we charged your card ${paid}.\n\n${service}\n\n${portal}\n${bye}`,
+    `Hi ${firstName(first)},\n\nWe approved your ${items.length > 1 ? `${items.length} properties` : "property"} for ${plan}${charged}\n\n${service}\n\n${portal}\n${bye}`,
   );
   if (customer.hubspot_contact_id) {
-    await addNote(customer.hubspot_contact_id, `Approved and charged ${paid} for ${plan} at ${items.map((i) => full(i.a)).join("; ")}${subscriptionId ? ` (Stripe ${subscriptionId})` : ""}.`, `address:${first.a.id}`).catch(() => {});
+    await addNote(customer.hubspot_contact_id, `${firstCharge ? `Approved as a free trial. First charge ${money(totalOf(items))} on ${firstCharge}` : `Approved and charged ${paid}`} for ${plan} at ${items.map((i) => full(i.a)).join("; ")}${subscriptionId ? ` (Stripe ${subscriptionId})` : ""}.`, `address:${first.a.id}`).catch(() => {});
   }
-  return { ok: true, message: `Approved. Charged ${customer.name} ${paid}.`, customerId: customer.id };
+  return {
+    ok: true,
+    message: firstCharge
+      ? `Approved as a free trial. Nothing was charged. Stripe charges ${customer.name} ${money(totalOf(items))} on ${formatLong(firstCharge)}; if they cancel before then, cancel their subscription in Stripe.`
+      : `Approved. Charged ${customer.name} ${paid}.`,
+    customerId: customer.id,
+  };
 }
 
 // For a charge whose result never came back: asks Stripe, then finishes the approval or puts the
@@ -218,7 +238,7 @@ export async function checkApproval(ids: string[]): Promise<Outcome> {
   const charges = await findSignupCharges(row.stripe_customer_id, ids);
   const charged = new Set(charges.flatMap((c) => c.rowIds));
   let last: Outcome | null = null;
-  for (const c of charges) last = await finish(items.filter((i) => c.rowIds.includes(i.row.id)), c.subscriptionId);
+  for (const c of charges) last = await finish(items.filter((i) => c.rowIds.includes(i.row.id)), c.subscriptionId, c.firstCharge);
   const back = ids.filter((id) => !charged.has(id));
   if (back.length) await setStatus(back, APPROVING, AWAITING);
   return last ?? { ok: true, message: "Stripe has no charge for it, so it's back in the queue. Nothing was charged." };

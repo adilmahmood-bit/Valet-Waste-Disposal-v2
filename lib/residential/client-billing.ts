@@ -1,8 +1,9 @@
 import { db, must, type CustomerRow } from "./db";
+import { liveStripeSub } from "./stripe-sub";
 import { createClientCheckout, ensureStripeCustomer, type ClientLine } from "./stripe";
 
 // Stripe autopay for agreement clients (custom monthly rates per property, billed on the 1st).
-// A property is "billed" once its res_subscriptions row has a stripe_subscription_id.
+// A property is "billed" while its res_subscriptions row has a Stripe subscription that hasn't ended.
 // A client can split properties into separately billed accounts (res_subscriptions.billing_group);
 // each group gets its own checkout link and its own Stripe subscription. Null = main account.
 
@@ -43,6 +44,9 @@ async function propertiesOf(customerId: string) {
   ) as unknown as Row[];
 }
 
+// Plans this customer is being billed for in Stripe. One Stripe page covers them all, so portalUrlFor needs every one.
+export const livePlans = async (customerId: string) => (await propertiesOf(customerId)).filter((r) => liveStripeSub(subOf(r))).map((r) => subOf(r)!.plan);
+
 const subOf = (r: Row) => r.sub?.[0] ?? null;
 const groupOf = (r: Row) => subOf(r)?.billing_group ?? null;
 
@@ -70,7 +74,7 @@ const lineOf = (r: Row): ClientLine => {
 // (null = main account), only that account's properties.
 export async function unbilledLines(customerId: string, group?: string | null): Promise<ClientLine[]> {
   return (await propertiesOf(customerId))
-    .filter((r) => r.status === "active" && Number(subOf(r)?.price) > 0 && !subOf(r)?.stripe_subscription_id && !signupBilled(subOf(r)?.status))
+    .filter((r) => r.status === "active" && Number(subOf(r)?.price) > 0 && !liveStripeSub(subOf(r)) && !signupBilled(subOf(r)?.status))
     .filter((r) => group === undefined || groupOf(r) === group)
     .map(lineOf);
 }
@@ -121,7 +125,7 @@ export function accountsOf(props: Row[]): BillingAccount[] {
       .filter((r) => groupOf(r) === group)
       .map((r) => {
         const s = subOf(r);
-        return { id: r.id, street: r.street, city: r.city, status: r.status, price: s ? Number(s.price) : 0, plan: s?.plan ?? null, billing: s?.status ?? null, stripeSub: s?.stripe_subscription_id ?? null, quarterly: s?.billing_interval === "quarter" };
+        return { id: r.id, street: r.street, city: r.city, status: r.status, price: s ? Number(s.price) : 0, plan: s?.plan ?? null, billing: s?.status ?? null, stripeSub: liveStripeSub(s), quarterly: s?.billing_interval === "quarter" };
       });
     const active = rows.filter((r) => r.status === "active");
     return { group, rows, monthly: active.reduce((n, r) => n + r.price, 0), unbilled: active.filter((r) => r.price > 0 && !r.stripeSub && !signupBilled(r.billing)).length };

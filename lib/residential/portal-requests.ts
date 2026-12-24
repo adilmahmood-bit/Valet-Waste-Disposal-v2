@@ -1,11 +1,12 @@
 import { randomBytes } from "node:crypto";
-import { residential } from "@/config/residential";
+import { money, planById, planPrice, residential } from "@/config/residential";
 import { SITE } from "@/lib/blog";
 import { encryptGateCode } from "./crypto";
 import { db, must, type AddressRow, type CustomerRow } from "./db";
 import { sendEmail } from "./email";
-import { saveVisitPhoto } from "./photos";
+import { resolvePhotoUrls, saveVisitPhoto } from "./photos";
 import { addOneOff, syncRoutific } from "./routific-sync";
+import { liveStripeSub } from "./stripe-sub";
 
 // Requests customers make in the portal. Nothing changes routes until Adil accepts one in
 // the admin Requests tab; then it's applied (extra pickup -> Routific stop, access -> the
@@ -23,6 +24,7 @@ export type PortalRequest = {
   admin_note: string | null;
   created_at: string;
   decided_at: string | null;
+  donePhotoUrl?: string | null; // customerRequests only
 };
 
 export const REQUEST_LABEL: Record<RequestKind, string> = {
@@ -79,28 +81,28 @@ export async function createRequest(
   );
 }
 
+// With a link (good for an hour) to the photo of each finished extra pickup.
 export async function customerRequests(customerId: string) {
-  return must(
+  const rows = must(
     await db().from("res_portal_requests").select("*").eq("customer_id", customerId).order("created_at", { ascending: false }).limit(30),
   ) as PortalRequest[];
+  const photo = (r: PortalRequest) => (typeof r.details.done_photo === "string" ? r.details.done_photo : null);
+  const links = await resolvePhotoUrls(rows.map(photo));
+  return rows.map((r) => ({ ...r, donePhotoUrl: links.get(photo(r) ?? "") ?? null }));
 }
 
+// Every request waiting on Adil, then the last 20 handled ones.
 export async function openRequests() {
-  return must(
-    await db()
-      .from("res_portal_requests")
-      .select("*, customer:res_customers(name, email, mobile), address:res_addresses(street, city, zip)")
-      .order("status")
-      .order("created_at", { ascending: false })
-      .limit(100),
-  ) as (PortalRequest & { customer: { name: string; email: string; mobile: string }; address: { street: string; city: string; zip: string } | null })[];
+  const all = () => db().from("res_portal_requests").select("*, customer:res_customers(name, email, mobile), address:res_addresses(street, city, zip)").order("created_at", { ascending: false });
+  const [open, handled] = await Promise.all([all().eq("status", "open").then(must), all().neq("status", "open").limit(20).then(must)]);
+  return [...(open as unknown[]), ...(handled as unknown[])] as (PortalRequest & { customer: { name: string; email: string; mobile: string }; address: { street: string; city: string; zip: string } | null })[];
 }
 
 async function decide(id: string, status: "accepted" | "declined", note: string | null) {
   must(await db().from("res_portal_requests").update({ status, admin_note: note, decided_at: new Date().toISOString() }).eq("id", id).eq("status", "open"));
 }
 
-// Applies an open request. `stop` is needed for extra pickups: the day and window Adil picked.
+// Applies an open request. Returns something Adil still has to do, if anything. `stop` is needed for extra pickups: the day and window Adil picked.
 export async function acceptRequest(id: string, stop?: { date: string; start: string; end: string }) {
   const r = must(await db().from("res_portal_requests").select("*").eq("id", id).single()) as PortalRequest;
   if (r.status !== "open") throw new Error("That request was already handled.");
@@ -112,21 +114,22 @@ export async function acceptRequest(id: string, stop?: { date: string; start: st
   ) as { id: string }[];
   if (!claimed.length) throw new Error("That request was already handled.");
   try {
-    await applyRequest(r, stop);
+    return await applyRequest(r, stop);
   } catch (e) {
     await db().from("res_portal_requests").update({ status: "open", decided_at: null }).eq("id", id);
     throw e;
   }
 }
 
-async function applyRequest(r: PortalRequest, stop?: { date: string; start: string; end: string }) {
+async function applyRequest(r: PortalRequest, stop?: { date: string; start: string; end: string }): Promise<string | null> {
+  let todo: string | null = null;
   const id = r.id;
   const d = r.details as Record<string, string | number | undefined>;
   let note: string | null = null;
 
   if (r.kind === "overflow") {
     if (!r.address_id || !stop) throw new Error("Pick a day and time window for the pickup.");
-    const num = await addOneOff({
+    const { num, problem } = await addOneOff({
       addressId: r.address_id,
       date: stop.date,
       kind: "extra",
@@ -135,6 +138,7 @@ async function applyRequest(r: PortalRequest, stop?: { date: string; start: stri
       notes: [`${d.bags ?? "?"} bags`, d.notes ? String(d.notes) : null].filter(Boolean).join(". "),
     });
     note = `Scheduled as ${num} on ${stop.date}`;
+    todo = problem;
   } else if (r.kind === "access") {
     if (!r.address_id) throw new Error("No property on this request.");
     const update: Record<string, string | null> = {};
@@ -144,6 +148,8 @@ async function applyRequest(r: PortalRequest, stop?: { date: string; start: stri
   } else if (r.kind === "pause") {
     if (!r.address_id || !d.start_date || !d.end_date) throw new Error("The pause dates are missing.");
     must(await db().from("res_pauses").insert({ address_id: r.address_id, start_date: d.start_date, end_date: d.end_date }));
+    const subs = must(await db().from("res_subscriptions").select("status, stripe_subscription_id").eq("address_id", r.address_id)) as { status: string; stripe_subscription_id: string | null }[];
+    if (subs.some((x) => liveStripeSub(x))) todo = "Stripe doesn't pause on its own, and we tell customers there's no charge while paused. Pause or credit it in Stripe; the link is on the Customers tab.";
   } else if (r.kind === "add_property") {
     const ins = must(
       await db()
@@ -154,7 +160,7 @@ async function applyRequest(r: PortalRequest, stop?: { date: string; start: stri
           city: String(d.city ?? "San Diego"),
           zip: String(d.zip ?? ""),
           trash_day: String(d.trash_day ?? "Mon"),
-          bins: Number(d.bins ?? 3),
+          bins: Number(d.bins ?? planById("weekly")!.includedBins),
           access_notes: d.access_notes ? String(d.access_notes) : null,
           gate_code_encrypted: typeof d.gate_code_encrypted === "string" ? d.gate_code_encrypted : null,
           status: "signed_up",
@@ -162,14 +168,19 @@ async function applyRequest(r: PortalRequest, stop?: { date: string; start: stri
         .select("id")
         .single(),
     ) as { id: string };
-    // Same plan and price as the customer's other properties, until Adil sets otherwise.
-    const prev = must(
-      await db().from("res_subscriptions").select("plan, price, address:res_addresses!inner(customer_id)").eq("address.customer_id", r.customer_id).limit(1),
-    ) as { plan: string; price: number }[];
-    must(
-      await db().from("res_subscriptions").insert({ address_id: ins.id, plan: prev[0]?.plan ?? "weekly", price: prev[0]?.price ?? 0, status: "pending_billing" }),
-    );
-    note = "Added as signed up. Set a start date and make it active on the Customers tab.";
+    // The plan of the customer's newest running property, at that plan's price for this one's cans. If
+    // they pay a rate Adil agreed with them, that rate is copied instead and he's told to check it.
+    const prev = (
+      must(
+        await db().from("res_subscriptions").select("plan, price, address:res_addresses!inner(customer_id, bins, status)").eq("address.customer_id", r.customer_id).eq("address.status", "active").order("created_at", { ascending: false }),
+      ) as unknown as { plan: string; price: number; address: { bins: number } }[]
+    ).find((x) => planById(x.plan)?.billing === "monthly" && Number(x.price) > 0);
+    const plan = planById(prev?.plan ?? "weekly")!;
+    const custom = !!prev && Math.abs(Number(prev.price) - planPrice(plan, prev.address.bins)) > 0.001;
+    const price = custom ? Number(prev.price) : planPrice(plan, Number(d.bins ?? plan.includedBins));
+    must(await db().from("res_subscriptions").insert({ address_id: ins.id, plan: plan.id, price, status: "pending_billing" }));
+    note = `Added as signed up, ${plan.name} at ${money(price)} a month${custom ? " (copied from another of their properties, so check it)" : ""}. On the Customers tab, set the price and start date, then make it active.`;
+    todo = note;
   }
 
   if (note) must(await db().from("res_portal_requests").update({ admin_note: note }).eq("id", id));
@@ -181,6 +192,7 @@ async function applyRequest(r: PortalRequest, stop?: { date: string; start: stri
       console.error("[requests] Routific sync after accept failed", e);
     }
   }
+  return todo;
 }
 
 export async function declineRequest(id: string, note: string | null) {

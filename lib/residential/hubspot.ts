@@ -183,6 +183,14 @@ export async function upsertContact(c: ContactInput, localRef: string, knownId?:
     : writeAndVerify(ctx, "POST", "/crm/v3/objects/contacts", { properties: props }, verify, (j) => String(j.id));
 }
 
+const CONTACT_FIELDS = ["email", "firstname", "lastname", "mobilephone"];
+
+// HubSpot's contact details, as our own fields. Blank ones are left out.
+function contactPatch(p: Record<string, string | null>) {
+  const name = [p.firstname, p.lastname].filter(Boolean).join(" ");
+  return { ...(name && { name }), ...(p.mobilephone && { mobile: p.mobilephone }), ...(p.email && { email: p.email.toLowerCase() }) };
+}
+
 // Pull contact edits made in HubSpot (the master) back into the site database.
 export async function pullContacts() {
   const rows = must(await db().from("res_customers").select("id, hubspot_contact_id").not("hubspot_contact_id", "is", null)) as Pick<CustomerRow, "id" | "hubspot_contact_id">[];
@@ -190,18 +198,13 @@ export async function pullContacts() {
   for (let i = 0; i < rows.length; i += 100) {
     const batch = rows.slice(i, i + 100);
     const { json } = await call<{ results: HsObject[] }>("POST", "/crm/v3/objects/contacts/batch/read", {
-      properties: ["email", "firstname", "lastname", "mobilephone"],
+      properties: CONTACT_FIELDS,
       inputs: batch.map((r) => ({ id: r.hubspot_contact_id })),
     });
     for (const hs of json.results) {
       const row = batch.find((r) => r.hubspot_contact_id === hs.id);
       if (!row) continue;
-      const p = hs.properties;
-      const name = [p.firstname, p.lastname].filter(Boolean).join(" ");
-      const patch: Record<string, string> = {};
-      if (name) patch.name = name;
-      if (p.mobilephone) patch.mobile = p.mobilephone;
-      if (p.email) patch.email = p.email.toLowerCase();
+      const patch = contactPatch(hs.properties);
       if (Object.keys(patch).length) {
         const { error } = await db().from("res_customers").update(patch).eq("id", row.id);
         if (!error) updated++;
@@ -328,11 +331,22 @@ export async function syncCustomer(customerId: string) {
     const subs = must(await db().from("res_subscriptions").select("address_id, plan, price").in("address_id", addresses.map((a) => a.id))) as { address_id: string; plan: string; price: number }[];
     const first = addresses[0];
 
+    // HubSpot is the master for contact details: take what's there now, so an edit made since the last
+    // pull isn't overwritten with our older copy.
+    const hub = customer.hubspot_contact_id ? (await getObject("contacts", customer.hubspot_contact_id, CONTACT_FIELDS)).properties : null;
+    const patch = hub ? contactPatch(hub) : {};
+    if (Object.entries(patch).some(([k, v]) => customer[k as keyof CustomerRow] !== v)) {
+      const { error } = await db().from("res_customers").update(patch).eq("id", customerId);
+      if (error) console.error(`[hubspot] ${localRef}: couldn't save HubSpot's contact details`, error);
+    }
+
     const contactId = await upsertContact(
       {
         email: customer.email,
         name: customer.name,
         mobile: customer.mobile,
+        ...patch,
+        ...(hub && patch.name ? { firstname: hub.firstname ?? "", lastname: hub.lastname ?? "" } : {}),
         street: first?.street,
         city: first?.city,
         zip: first?.zip,

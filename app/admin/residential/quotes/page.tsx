@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/residential/admin-auth";
 import { db, must, type AddressRow, type CustomerRow } from "@/lib/residential/db";
 import { planById, planPrice, residential } from "@/config/residential";
+import { cardLinkUrl } from "@/lib/residential/quote-card";
 import { setQuotePrice, acceptQuote, declineQuote } from "../actions";
 import { Badge, btn, btnGhost, card, field, SetupNotice } from "../ui";
 
@@ -14,9 +15,10 @@ type QuoteLine = {
   address: AddressRow & { customer: CustomerRow };
 };
 
-export default async function QuotesPage({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
+export default async function QuotesPage({ searchParams }: { searchParams: Promise<{ all?: string; accepted?: string; row?: string }> }) {
   await requireAdmin();
-  const { all } = await searchParams;
+  const { all, accepted, row } = await searchParams;
+  const cardLink = row && /^[0-9a-f-]{36}$/i.test(row) ? cardLinkUrl(row) : null;
   let quotes: QuoteLine[];
   try {
     let q = db().from("res_quote_requests").select("*, address:res_addresses(*, customer:res_customers(*))").order("created_at", { ascending: false });
@@ -35,6 +37,20 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
         </div>
         <a href={all ? "?" : "?all=1"} className={btnGhost}>{all ? "Open only" : "Show all"}</a>
       </div>
+      {accepted && (
+        <div role="status" className={`rounded-xl px-4 py-3 text-sm ${accepted === "sent" ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}`}>
+          {accepted === "off" ? (
+            <p>Accepted. This customer isn&apos;t billed by saved card, so set the property to active on the Customers tab when service should start.</p>
+          ) : (
+            <>
+              <p>
+                {accepted === "sent" ? "Accepted. We emailed the customer a link to save a card." : "Accepted, but the email with their card link didn't send. Text them the link below."} Once they do, approve the property on the Approvals tab. It isn&apos;t on a route until then.
+              </p>
+              {cardLink && <p className="mt-1 break-all">Their link: <span className="font-mono text-xs">{cardLink}</span></p>}
+            </>
+          )}
+        </div>
+      )}
       {quotes.length === 0 && <p className={`${card} p-4 text-slate-500`}>No open quote requests.</p>}
       <ul className="space-y-3">
         {quotes.map((q) => {

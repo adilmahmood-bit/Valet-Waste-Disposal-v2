@@ -20,7 +20,7 @@ const points: { icon: typeof IconUsers; title: string; text: string; wide?: bool
   {
     icon: IconCalendarRepeat,
     title: "Every week, on trash day",
-    text: "The evening before pickup, we roll the trash, recycling and green waste cans to the curb. After the truck comes, we put them back.",
+    text: "The evening before pickup, we roll the cans to the curb. After the truck comes, we put them back.",
   },
   {
     icon: IconUserCheck,
@@ -51,7 +51,7 @@ const shared = ["Can I sign up for my parent?", "Do I need to be home?", "Can yo
 const seniorFaqs: Faq[] = [
   {
     q: "Who can take out trash cans for seniors in San Diego?",
-    a: "Family, a neighbor or a weekly trash can valet. Doorstep Disposal takes the trash, recycling and green waste cans to the curb the evening before trash day and brings them back after pickup, every week, in San Diego and North County. Nobody needs to be home, and a family member can set it up and get the texts about billing.",
+    a: "Family, a neighbor or a weekly trash can valet. Doorstep Disposal takes the cans to the curb the evening before trash day and brings them back after pickup, every week, in San Diego and North County. Nobody needs to be home, and a family member can set it up and get the texts about billing.",
   },
   ...shared.map((q) => faqs.find((f) => f.q === q)).filter((f): f is Faq => Boolean(f)),
 ];
@@ -71,7 +71,7 @@ export default function SeniorsPage() {
               name: "Trash-to-curb service for seniors",
               serviceType: "Curbside trash can service",
               url: `${SITE}/residential/seniors`,
-              description: "Weekly trash can valet for older adults: we take the trash, recycling and green waste cans to the curb and bring them back. Family members can sign up for a parent.",
+              description: "Weekly trash can valet for older adults: we take the cans to the curb and bring them back. Family members can sign up for a parent.",
               audience: { "@type": "PeopleAudience", audienceType: "Seniors and their families" },
               provider: businessRef(),
               areaServed: areaServed(),

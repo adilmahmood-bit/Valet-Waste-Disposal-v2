@@ -1,20 +1,23 @@
 "use client";
 import { useId, useState } from "react";
 import Link from "next/link";
-import { residential } from "@/config/residential";
+import { residential, enabledPlans, chatbotOn } from "@/config/residential";
 import { trackEvent } from "@/lib/client/gtag";
 import { cityPages } from "./cities";
 import { checkPlace, type PlaceCheck } from "./servedPlaces";
 import WaitlistForm from "./WaitlistForm";
+import AddToCart from "./AddToCart";
+import { OPEN_CHAT } from "./ChatWidget";
 
 // "Do we serve you?" box: takes a 5-digit ZIP code or a city / neighborhood name. When we do, the
-// visitor picks between signing up online and sending us a message (Adnan, 2026-12-23).
+// visitor picks between adding a plan to the cart, sending us a message and the chat assistant (Adnan, 2026-12-24).
 // `bar` is the copy in the bar that follows the page (StickyCta); #check stays on the main one.
+// `onServed` (the cart) takes over from the buttons when we serve the area.
 
 // Suggestions shown as you type.
 const suggestions = Array.from(new Set([...cityPages.map((c) => c.name), ...residential.serviceCities])).sort();
 
-export default function ZipCheck({ plan, dark = false, bar = false }: { plan?: string; dark?: boolean; bar?: boolean }) {
+export default function ZipCheck({ plan, dark = false, bar = false, onServed }: { plan?: string; dark?: boolean; bar?: boolean; onServed?: (area: string) => void }) {
   const [value, setValue] = useState("");
   // What was checked: a ZIP code, a place we serve, or a place we couldn't match.
   const [checked, setChecked] = useState<PlaceCheck | null>(null);
@@ -32,9 +35,10 @@ export default function ZipCheck({ plan, dark = false, bar = false }: { plan?: s
           const result = checkPlace(value);
           // Every check, plus one event for where it was: in our area, outside it, or not recognized.
           // Separate names show up in Google Analytics without setting up a custom dimension.
-          const area = result.kind === "city" || (result.kind === "zip" && result.served) ? "in_area" : result.kind === "zip" ? "out_of_area" : "unknown";
+          const area = result.kind === "city" || (result.kind === "zip" && result.served) ? "in_area" : result.kind === "zip" ? "out_of_area" : result.kind === "partial" ? "needs_zip" : "unknown";
           trackEvent("check_address", { service_area: area });
           trackEvent(`check_address_${area}`);
+          if (onServed && area === "in_area") return onServed(result.kind === "city" ? result.match.name : result.kind === "zip" ? result.zip : "");
           setHint(result.kind === "invalid");
           setChecked(result.kind === "invalid" ? null : result);
         }}
@@ -46,7 +50,7 @@ export default function ZipCheck({ plan, dark = false, bar = false }: { plan?: s
           name="place"
           list={`${id}-places`}
           autoComplete="off"
-          maxLength={60}
+          maxLength={120}
           placeholder="ZIP code or city"
           value={value}
           onChange={(e) => {
@@ -105,6 +109,13 @@ export default function ZipCheck({ plan, dark = false, bar = false }: { plan?: s
         </div>
       )}
 
+      {checked?.kind === "partial" && (
+        <div className={box} role="status">
+          <p className="font-semibold">We serve parts of {checked.name}.</p>
+          <p className="text-sm mt-1 opacity-90">Enter your 5-digit ZIP code above to check yours.</p>
+        </div>
+      )}
+
       {checked?.kind === "unknown" && (
         <div className={box} role="status">
           <p className="font-semibold">We don&apos;t serve &ldquo;{checked.text}&rdquo; yet, or we couldn&apos;t find it.</p>
@@ -115,33 +126,34 @@ export default function ZipCheck({ plan, dark = false, bar = false }: { plan?: s
   );
 }
 
-// The two ways forward once we know we serve them.
+// The ways forward once we know we serve them.
 function NextSteps({ zip, place, plan, dark, bar }: { zip?: string; place?: string; plan?: string; dark: boolean; bar: boolean }) {
-  const signup = new URLSearchParams({ ...(zip && { zip }), ...(plan && { plan }) }).toString();
   const contact = new URLSearchParams({ place: zip ?? place ?? "" }).toString();
-  const button = "block rounded-full border-2 px-5 py-3 text-center font-semibold transition-colors";
+  const button = "block w-full rounded-full border-2 px-5 py-3 text-center font-semibold transition-colors";
   const note = `mt-1.5 text-center text-xs ${dark ? "text-white/80" : "text-slate-600"}`;
+  const outline = `${button} ${bar ? "border-white/70 text-white hover:border-white hover:bg-white hover:text-res-navy" : dark ? "border-white/70 text-white hover:border-res-teal hover:text-res-teal" : "border-res-navy text-res-navy hover:bg-res-navy hover:text-white"}`;
   return (
-    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+    <div className="mt-3 grid gap-3">
       <div>
-        <Link
-          href={`/residential/signup/full${signup ? `?${signup}` : ""}`}
-          onClick={() => trackEvent("choose_signup")}
+        {/* Keeps a plan already in the cart. With none yet this adds the first one; the cart lets them change it. */}
+        <AddToCart
+          plan={plan && enabledPlans().some((p) => p.id === plan) ? plan : undefined}
+          area={zip ?? place}
           className={`${button} border-res-teal-dark bg-res-teal-dark text-white ${dark ? "hover:border-res-teal hover:bg-res-teal" : "hover:border-res-navy hover:bg-res-navy"}`}
-        >
-          Sign up online
-        </Link>
-        <p className={note}>Pick a plan and check out yourself.</p>
+        />
+        <p className={note}>Pick your plan and check out yourself.</p>
       </div>
-      <div>
+      <div className={chatbotOn ? "grid grid-cols-2 gap-3" : ""}>
         <Link
           href={`/contact?${contact}`}
           onClick={() => trackEvent("choose_contact")}
-          className={`${button} ${bar ? "border-white/70 text-white hover:border-white hover:bg-white hover:text-res-navy" : dark ? "border-white/70 text-white hover:border-res-teal hover:text-res-teal" : "border-res-navy text-res-navy hover:bg-res-navy hover:text-white"}`}
+          className={outline}
         >
           Contact us
         </Link>
-        <p className={note}>Ask a question first.</p>
+        {chatbotOn && (
+          <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_CHAT))} className={outline}>Chat with us</button>
+        )}
       </div>
     </div>
   );

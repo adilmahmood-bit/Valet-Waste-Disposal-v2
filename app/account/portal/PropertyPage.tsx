@@ -1,4 +1,4 @@
-import { accessFlagLabel, planById } from "@/config/residential";
+import { accessFlagLabel, planById, residential } from "@/config/residential";
 import { collectorFor } from "@/lib/residential/holidays";
 import type {
   PortalProperty,
@@ -122,7 +122,11 @@ export function PropertyPage({
               )}
             </>
           ) : (
-            <p className="mt-1">No upcoming pickups scheduled.</p>
+            <p className="mt-1">
+              {statusOf(p) === "unfinished"
+                ? `Your sign-up isn't finished. We don't have a card saved yet, so service isn't scheduled. Call or text us at ${residential.contact.phone} and we'll help you finish.`
+                : "No upcoming pickups scheduled."}
+            </p>
           )}
           {p.pauses.length > 0 && (
             <p className="mt-2 text-sm">
