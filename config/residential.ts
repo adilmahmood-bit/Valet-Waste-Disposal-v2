@@ -48,7 +48,7 @@ export const residential = {
   // 2026-11-19). Roll-ins are not sent. Times are 24-hour, San Diego time.
   routific: {
     rollOutWindow: { start: "16:00", end: "21:00" },
-    // Roll-ins on pickup day, after the hauler has been. Ends at 6 p.m. because the City of
+    // Roll-ins on pickup day, after the hauler has been (Saturday pickups on Sunday). Ends at 6 p.m. because the City of
     // San Diego requires carts back in by then (the strictest bring-in rule we serve).
     rollInWindow: { start: "12:00", end: "18:00" },
     // Time at each stop, in seconds: a base plus a little per can.
@@ -92,6 +92,33 @@ export const residential = {
         { latitude: 33.15, longitude: -117.335 }, // Carlsbad
         { latitude: 33.045, longitude: -117.28 }, // Encinitas
         { latitude: 33.018, longitude: -117.26 }, // Cardiff, back toward the start
+      ],
+      // Sundays (Adil, 2026-12-25): start in Oceanside, then Vista, Escondido, down inland to San
+      // Diego, and back up the coast.
+      sundayLoop: [
+        { latitude: 33.24, longitude: -117.29 }, // Oceanside, inland
+        { latitude: 33.2, longitude: -117.37 }, // Oceanside, coast
+        { latitude: 33.15, longitude: -117.335 }, // Carlsbad
+        { latitude: 33.2, longitude: -117.24 }, // Vista
+        { latitude: 33.143, longitude: -117.17 }, // San Marcos
+        { latitude: 33.115, longitude: -117.08 }, // Escondido
+        { latitude: 32.96, longitude: -117.04 }, // Poway
+        { latitude: 32.84, longitude: -117.02 }, // Santee
+        { latitude: 32.765, longitude: -117.03 }, // La Mesa
+        { latitude: 32.72, longitude: -117.01 }, // Spring Valley
+        { latitude: 32.66, longitude: -117.02 }, // Bonita
+        { latitude: 32.57, longitude: -117.06 }, // San Ysidro, the turn back north
+        { latitude: 32.578, longitude: -117.1 }, // Imperial Beach
+        { latitude: 32.63, longitude: -117.085 }, // Chula Vista
+        { latitude: 32.675, longitude: -117.1 }, // National City
+        { latitude: 32.715, longitude: -117.15 }, // downtown San Diego
+        { latitude: 32.75, longitude: -117.185 }, // Old Town, Mission Hills
+        { latitude: 32.797, longitude: -117.24 }, // Pacific Beach
+        { latitude: 32.84, longitude: -117.24 }, // La Jolla
+        { latitude: 32.9, longitude: -117.225 }, // Sorrento Valley
+        { latitude: 32.955, longitude: -117.26 }, // Del Mar
+        { latitude: 32.991, longitude: -117.271 }, // Solana Beach
+        { latitude: 33.045, longitude: -117.28 }, // Encinitas
       ],
       // How far back along the loop a stop may go when that makes the drive shorter.
       loopSlackKm: 5,

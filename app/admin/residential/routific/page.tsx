@@ -161,7 +161,7 @@ export default async function RoutificPage({ searchParams }: { searchParams: Pro
           Stops for {formatLong(date)} ({counts.rollin} roll-in{counts.rollin === 1 ? "" : "s"}, {counts.rollout} roll-out{counts.rollout === 1 ? "" : "s"})
         </h2>
         <p className="text-sm text-slate-600">
-          Roll-ins bring cans back after that day&apos;s pickup ({rollInWindow.start}–{rollInWindow.end}). Roll-outs put cans out that evening ({rollOutWindow.start}–{rollOutWindow.end}) for the next morning. Holidays and pauses are already applied.
+          Roll-ins bring cans back after that day&apos;s pickup, or on Sunday after a Saturday pickup ({rollInWindow.start}–{rollInWindow.end}). Roll-outs put cans out that evening ({rollOutWindow.start}–{rollOutWindow.end}) for the next morning. Holidays and pauses are already applied.
           {counts.notRouted > 0 && <span className="font-semibold text-amber-800"> {counts.notRouted} not on the driver&apos;s route yet.</span>}
         </p>
         {rows.length === 0 ? (
@@ -211,7 +211,7 @@ export default async function RoutificPage({ searchParams }: { searchParams: Pro
                         </td>
                         <td className="p-2 whitespace-nowrap">
                           {r.window || "—"}
-                          {r.kind === "rollout" && r.pickupDate && <span className="block text-xs text-slate-500">Pickup {formatLong(r.pickupDate)}</span>}
+                          {r.pickupDate && r.pickupDate !== (r.kind === "rollin" ? date : null) && <span className="block text-xs text-slate-500">Pickup {formatLong(r.pickupDate)}</span>}
                         </td>
                         <td className="p-2">
                           {!r.city ? (

@@ -1,6 +1,6 @@
 import { db, must } from "./db";
 import { getRoute } from "./routific";
-import { addDays, todaySD } from "./schedule";
+import { addDays, pickupOfRollIn, todaySD } from "./schedule";
 
 // Business mileage log (Admin > Mileage), kept for tax and accounting.
 // - Roll-outs: each completed Routific route is logged with Routific's planned driving distance
@@ -134,7 +134,7 @@ export async function syncRollinTrips(days = 14) {
     const addressIds = [...new Set(list.map((v) => v.address_id))];
     // The roll-out route(s) that put these properties' cans out for this pickup day.
     const orders = must(
-      await db().from("res_routific_orders").select("route_uuid").eq("pickup_date", date).eq("kind", "rollout").in("address_id", addressIds).not("route_uuid", "is", null),
+      await db().from("res_routific_orders").select("route_uuid").eq("pickup_date", pickupOfRollIn(date)).eq("kind", "rollout").in("address_id", addressIds).not("route_uuid", "is", null),
     ) as { route_uuid: string }[];
     const routeUuids = [...new Set(orders.map((o) => o.route_uuid))];
     const routes = routeUuids.length

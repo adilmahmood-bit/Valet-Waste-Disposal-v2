@@ -25,7 +25,7 @@ export default async function CrewPage({ searchParams }: { searchParams: Promise
     stops = (await buildRoute(date)).back.filter((s) => !s.paused);
     const ids = stops.map((s) => s.address.id);
     const outs = ids.length
-      ? (must(await db().from("res_visits").select("address_id, completed_at").eq("type", "out").eq("date", addDays(date, -1)).in("address_id", ids)) as { address_id: string; completed_at: string }[])
+      ? (must(await db().from("res_visits").select("address_id, completed_at").eq("type", "out").in("date", stops.map((s) => addDays(s.pickupDate, -1))).in("address_id", ids)) as { address_id: string; completed_at: string }[])
       : [];
     outTimes = new Map(outs.map((o) => [o.address_id, o.completed_at]));
     photos = await resolvePhotoUrls(stops.map((s) => s.visit?.photo_url ?? null));

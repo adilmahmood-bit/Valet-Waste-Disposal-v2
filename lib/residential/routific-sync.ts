@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { accessFlagLabel, residential } from "@/config/residential";
 import { db, must, type AddressRow } from "./db";
 import { buildRoute, type Stop } from "./routes";
-import { addDays, formatLong, todaySD } from "./schedule";
+import { addDays, dayName, formatLong, pickupOfRollIn, rollInDate, todaySD, weekdayIndex } from "./schedule";
 import {
   assignDriver,
   createOrders,
@@ -27,7 +27,7 @@ import { sendEmail } from "./email";
 
 // Keeps Routific in step with our schedule: two orders per property per trash day, the evening
 // roll-out (kind "rollout", the night before) and the roll-in after pickup (kind "rollin", on
-// pickup day). Our route builder (holidays, pauses, plan dates) decides who is due; this creates
+// pickup day, or Sunday after a Saturday pickup). Our route builder (holidays, pauses, plan dates) decides who is due; this creates
 // missing orders, updates changed ones and deletes ones no longer due. Safe to run any number of
 // times. Never touches dates before today.
 
@@ -85,7 +85,7 @@ export function orderFor(stop: Stop): RoutificOrderInput {
   const b = stopBasics(stop);
   const lines = [
     `ROLL OUT ${b.cans} for trash pickup ${formatLong(stop.pickupDate)}.`,
-    stop.sub?.plan === "push_out" ? "Roll-out only plan: we do NOT bring these back." : "Roll-in after pickup is a separate stop tomorrow.",
+    stop.sub?.plan === "push_out" ? "Roll-out only plan: we do NOT bring these back." : `Roll-in after pickup is a separate stop ${rollInDate(stop.pickupDate) === stop.pickupDate ? "tomorrow" : `on ${dayName(rollInDate(stop.pickupDate))}`}.`,
     ...b.extra,
   ];
   return {
@@ -99,12 +99,12 @@ export function orderFor(stop: Stop): RoutificOrderInput {
   };
 }
 
-// The roll-in on pickup day. Same external ID format as a roll-in added by hand on the dashboard,
+// The roll-in on pickup day (Sunday after a Saturday pickup). Same external ID format as a roll-in added by hand on the dashboard,
 // so the two can't both exist (the unique index on address, pickup date and kind).
 export function rollInOrderFor(stop: Stop): RoutificOrderInput {
   const b = stopBasics(stop);
   const lines = [
-    `ROLL IN ${b.cans}: bring them back from the curb to their spot after today's trash pickup.`,
+    `ROLL IN ${b.cans}: bring them back from the curb to their spot after ${stop.pickupDate === stop.visitDate ? "today" : dayName(stop.pickupDate)}'s trash pickup.`,
     "If the cans haven't been emptied yet, mark this stop missed and note it.",
     ...b.extra,
   ];
@@ -159,7 +159,9 @@ async function syncDay(date: string, dryRun: boolean, { only, remove = true, kin
   if (kinds.includes("rollin")) {
     // Today's roll-ins only while their window is still open; after it, a new stop would be stale.
     const open = date > todaySD() || nowTimeSD() < residential.routific.rollInWindow.end;
-    if (open) await syncKind(day, "rollin", date, date, route.back.filter(pick), dryRun, remove);
+    // Each pickup whose cans come back today: none on a Saturday, and Saturday's on a Sunday.
+    const pickups = [addDays(date, -1), date].filter((p) => rollInDate(p) === date);
+    for (const p of open ? pickups : []) await syncKind(day, "rollin", p, date, route.back.filter((s) => s.pickupDate === p && pick(s)), dryRun, remove);
   }
   return day;
 }
@@ -506,11 +508,13 @@ async function driveLoop(date: string, route: RoutificRouteSummary, notes: strin
         return { uuid, latitude, longitude };
       }),
     );
-    const wanted = loopOrder(places).map((p) => p.uuid);
+    const { loop, sundayLoop } = residential.routific.route;
+    const sunday = weekdayIndex(date) === 0;
+    const wanted = loopOrder(places, sunday ? sundayLoop : loop).map((p) => p.uuid);
     if (wanted.every((uuid, i) => uuid === orders[i].uuid)) return;
     const res = await sequenceRoute(route.uuid, wanted);
     if (res.status !== "finished") throw new Error(res.error ?? `re-ordering is ${res.status}`);
-    notes.push("Stops put in loop order (south from Solana Beach, back up inland).");
+    notes.push(`Stops put in loop order (${sunday ? "Sunday: Oceanside, Vista, Escondido, San Diego and back" : "south from Solana Beach, back up inland"}).`);
     const late = res.actionSummary?.lateOrdersCount ?? 0;
     if (late) notes.push(`In loop order, Routific expects ${late} ${late === 1 ? "stop" : "stops"} after the time window.`);
   } catch (e) {
@@ -602,7 +606,8 @@ export async function addOneOff(o: { addressId: string; date: string; kind: OneO
   const unit = a.street.match(/\(([^)]*)\)/)?.[1];
   const street = a.street.replace(/\s*\([^)]*\)\s*/g, " ").trim();
   const { stopSeconds } = residential.routific;
-  const pickupDate = o.kind === "rollout" ? addDays(o.date, 1) : o.date;
+  // Stored under the pickup it belongs to, so the sync sees a roll-in added by hand and doesn't add another.
+  const pickupDate = o.kind === "rollout" ? addDays(o.date, 1) : o.kind === "rollin" ? pickupOfRollIn(o.date) : o.date;
   const order: RoutificOrderInput = {
     name: a.customer.name,
     locations: [{ address: `${street}, ${a.city}, CA ${a.zip}` }],
@@ -618,7 +623,7 @@ export async function addOneOff(o: { addressId: string; date: string; kind: OneO
       .filter(Boolean)
       .join("\n"),
     timeWindows: [{ startTime: o.start, endTime: o.end }],
-    customerOrderNumber: o.kind === "rollout" ? `${a.id}:${pickupDate}` : `${a.id}:${o.date}:${o.kind}`,
+    customerOrderNumber: o.kind === "rollout" ? `${a.id}:${pickupDate}` : `${a.id}:${pickupDate}:${o.kind}`,
     deliveryDate: o.date,
   };
 
