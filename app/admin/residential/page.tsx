@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/residential/admin-auth";
 import { buildRoute, groupByZip, mapLink, type RouteList, type Stop } from "@/lib/residential/routes";
 import { addressesToCheck } from "@/lib/residential/holiday-check";
-import { addDays, formatLong, todaySD } from "@/lib/residential/schedule";
+import { addDays, formatLong, pickupOfRollIn, todaySD, weekdayIndex } from "@/lib/residential/schedule";
 import { accessFlagLabel, planById } from "@/config/residential";
 import { markVisit } from "./actions";
 import { Badge, btn, btnGhost, card, field, SetupNotice } from "./ui";
@@ -58,7 +58,7 @@ export default async function RoutesPage({ searchParams }: { searchParams: Promi
       )}
 
       <Section title={`Bins out tonight`} subtitle={`For pickup ${formatLong(addDays(date, 1))}`} stops={route.out} />
-      <Section title="Bins back today" subtitle={`After pickup ${formatLong(date)}`} stops={route.back} />
+      <Section title="Bins back today" subtitle={weekdayIndex(date) === 6 ? "Saturday's pickups come back on Sunday's route" : `After pickup ${formatLong(pickupOfRollIn(date))}`} stops={route.back} />
     </div>
   );
 }

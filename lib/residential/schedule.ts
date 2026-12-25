@@ -26,6 +26,13 @@ export function formatLong(d: string) {
   return toUTC(d).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
 }
 
+// The day the cans come back in: pickup day, except that a Saturday pickup (a Friday one moved by a
+// holiday) is rolled in on Sunday, on the same route as Sunday's roll-outs (Adil, 2026-12-25).
+export const rollInDate = (pickup: string) => (weekdayIndex(pickup) === 6 ? addDays(pickup, 1) : pickup);
+
+// The pickup a roll-in done on `date` was for. No customer has a Sunday pickup, so Sunday means Saturday's.
+export const pickupOfRollIn = (date: string) => (weekdayIndex(date) === 0 ? addDays(date, -1) : date);
+
 export const dayName = (d: string) => DAY_NAMES[weekdayIndex(d)];
 
 export const fullDayName = (trashDay: string) => DAY_NAMES[DAY_INDEX[trashDay]];

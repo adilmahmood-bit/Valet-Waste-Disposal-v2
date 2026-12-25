@@ -1,6 +1,6 @@
 import type { PortalProperty, PortalVisit } from "@/lib/residential/portal-data";
 import { shortDate, signupUnfinished, timeSD } from "@/lib/residential/portal-data";
-import { addDays } from "@/lib/residential/schedule";
+import { addDays, rollInDate } from "@/lib/residential/schedule";
 import { P } from "./Shell";
 
 export type StatusKey = "scheduled" | "out" | "in" | "issue" | "paused" | "starting" | "unfinished" | "review" | "quote" | "cancelled";
@@ -44,15 +44,15 @@ export function timelineOf(p: PortalProperty): string {
   const st = statusOf(p);
   const next = p.upcoming.find((u) => !u.paused);
   const w = p.thisWeek;
-  if (st === "starting") return next ? `First service: out ${shortDate(addDays(next.pickup, -1))} evening, back in ${shortDate(next.pickup)}` : "We'll confirm your first service day";
+  if (st === "starting") return next ? `First service: out ${shortDate(addDays(next.pickup, -1))} evening, back in ${shortDate(rollInDate(next.pickup))}` : "We'll confirm your first service day";
   if (st === "unfinished") return "No card saved yet, so service isn't scheduled";
   if (st === "review") return "We're reviewing your property. Your card hasn't been charged";
   if (st === "quote") return "We'll text you a custom price";
   if (st === "paused") return next ? `Service paused · next pickup ${shortDate(next.pickup)}` : "Service paused";
   if (st === "cancelled") return "Service cancelled";
   if (w?.out?.status === "done" && w.back?.status === "done") return `Out ${dayTime(w.out.completedAt)} → Back in ${dayTime(w.back.completedAt)}`;
-  if (w?.out?.status === "done") return `Out ${dayTime(w.out.completedAt)} → back in after pickup ${shortDate(w.pickup)}`;
-  if (next) return `Out ${shortDate(addDays(next.pickup, -1))} evening → back in ${shortDate(next.pickup)} after pickup`;
+  if (w?.out?.status === "done") return `Out ${dayTime(w.out.completedAt)} → back in ${rollInDate(w.pickup) === w.pickup ? "after pickup " : ""}${shortDate(rollInDate(w.pickup))}`;
+  if (next) return `Out ${shortDate(addDays(next.pickup, -1))} evening → back in ${shortDate(rollInDate(next.pickup))}${rollInDate(next.pickup) === next.pickup ? " after pickup" : ""}`;
   return "No pickups scheduled";
 }
 

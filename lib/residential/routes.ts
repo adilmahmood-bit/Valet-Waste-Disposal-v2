@@ -1,5 +1,5 @@
 import { db, must, type AddressRow, type CustomerRow, type PauseRow, type ShiftRow, type SubscriptionRow } from "./db";
-import { addDays, pickupsNear } from "./schedule";
+import { addDays, pickupsNear, rollInDate } from "./schedule";
 import { shiftsFor } from "./holidays";
 import { decryptGateCode } from "./crypto";
 
@@ -7,7 +7,7 @@ export type VisitRow = { id: string; address_id: string; date: string; type: "ou
 
 export type Stop = {
   type: "out" | "back";
-  // The evening bins go out (out) or the pickup day they come back (back).
+  // The evening bins go out (out) or the day they come back (back): pickup day, or Sunday after a Saturday pickup.
   visitDate: string;
   pickupDate: string;
   address: AddressRow;
@@ -27,7 +27,7 @@ export type RouteList = {
 };
 
 // Who gets serviced on `date`: bins out tonight for tomorrow's pickup, and bins back today
-// after today's pickup. Holiday shifts and pauses are applied.
+// after today's pickup (Saturday's pickups come back on Sunday). Holiday shifts and pauses are applied.
 export async function buildRoute(date: string): Promise<RouteList> {
   const addresses = must(
     await db().from("res_addresses").select("*, customer:res_customers(*)").eq("status", "active"),
@@ -37,7 +37,7 @@ export async function buildRoute(date: string): Promise<RouteList> {
   const [subs, shifts, pauses, visits, notActive] = await Promise.all([
     ids.length ? db().from("res_subscriptions").select("*").in("address_id", ids).then(must) : [],
     db().from("res_service_shifts").select("*").gte("date", addDays(date, -14)).lte("date", addDays(date, 14)).then(must),
-    ids.length ? db().from("res_pauses").select("*").in("address_id", ids).lte("start_date", addDays(date, 1)).gte("end_date", date).then(must) : [],
+    ids.length ? db().from("res_pauses").select("*").in("address_id", ids).lte("start_date", addDays(date, 1)).gte("end_date", addDays(date, -1)).then(must) : [],
     db().from("res_visits").select("*").eq("date", date).then(must),
     db().from("res_addresses").select("id", { count: "exact", head: true }).eq("status", "signed_up"),
   ]);
@@ -62,8 +62,9 @@ export async function buildRoute(date: string): Promise<RouteList> {
     if (pickups.includes(tomorrow) && inService(tomorrow)) {
       out.push({ ...base, type: "out", visitDate: date, pickupDate: tomorrow, paused: isPaused(tomorrow), visit: visitFor("out") });
     }
-    if (pickups.includes(date) && inService(date) && sub?.plan !== "push_out") {
-      back.push({ ...base, type: "back", visitDate: date, pickupDate: date, paused: isPaused(date), visit: visitFor("back") });
+    const backFrom = [date, addDays(date, -1)].find((p) => rollInDate(p) === date && pickups.includes(p) && inService(p));
+    if (backFrom && sub?.plan !== "push_out") {
+      back.push({ ...base, type: "back", visitDate: date, pickupDate: backFrom, paused: isPaused(backFrom), visit: visitFor("back") });
     }
   }
 

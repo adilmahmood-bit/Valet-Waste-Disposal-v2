@@ -3,7 +3,8 @@ import { residential } from "@/config/residential";
 // Puts a day's stops in Adil's driving order (map drawn 2026-12-24): from Solana Beach down the
 // coast to the South Bay, then back up inland through La Mesa, Poway, Escondido and San Marcos,
 // finishing down the coast to Encinitas. The loop is a line of points in config; each stop goes
-// where it sits along that line, so a day with no South Bay stops simply turns back sooner.
+// where it sits along that line, so a day with no South Bay stops simply turns back sooner. Sundays
+// have their own line (`sundayLoop`), which starts in Oceanside.
 
 export type LatLng = { latitude: number; longitude: number };
 
@@ -18,7 +19,7 @@ export function km(a: LatLng, b: LatLng) {
 }
 
 // How far along the loop (km from its start) the point nearest to `p` is.
-export function loopPosition(p: LatLng, loop: readonly LatLng[] = residential.routific.route.loop) {
+export function loopPosition(p: LatLng, loop: readonly LatLng[]) {
   const [px, py] = xy(p);
   let along = 0;
   let best = { off: Infinity, at: 0 };
@@ -36,9 +37,9 @@ export function loopPosition(p: LatLng, loop: readonly LatLng[] = residential.ro
 
 // The stops in loop order. Neighbors may swap when that shortens the drive, but never so that the
 // route goes back along the loop by more than `loopSlackKm`.
-export function loopOrder<T extends LatLng>(stops: readonly T[]): T[] {
+export function loopOrder<T extends LatLng>(stops: readonly T[], loop: readonly LatLng[] = residential.routific.route.loop): T[] {
   const { depot, loopSlackKm } = residential.routific.route;
-  const items = stops.map((stop) => ({ stop, at: loopPosition(stop) })).sort((a, b) => a.at - b.at);
+  const items = stops.map((stop) => ({ stop, at: loopPosition(stop, loop) })).sort((a, b) => a.at - b.at);
   type Item = (typeof items)[number];
   const drive = (list: Item[]) => {
     let total = 0;

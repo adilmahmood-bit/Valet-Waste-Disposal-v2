@@ -1,7 +1,7 @@
 import { db, must, type AddressRow, type PauseRow, type ShiftRow, type SubscriptionRow } from "./db";
 import { resolvePhotoUrls } from "./photos";
 import { holidayMoving, shiftsFor } from "./holidays";
-import { addDays, effectivePickup, todaySD, weekStart } from "./schedule";
+import { addDays, effectivePickup, pickupOfRollIn, rollInDate, todaySD, weekStart } from "./schedule";
 
 // Everything the customer portal (/account) shows, read from Supabase for one customer.
 // Read-only: changes still go through Adil (call or text) or the admin tool.
@@ -132,14 +132,14 @@ export async function loadPortal(customerId: string): Promise<PortalProperty[]> 
     const byPickup = new Map<string, PortalService>();
     for (const v of visits as (PortalVisit & { address_id: string; photo_url: string | null; completed_at: string })[]) {
       if (v.address_id !== address.id) continue;
-      const pickup = v.type === "out" ? addDays(v.date, 1) : v.date;
+      const pickup = v.type === "out" ? addDays(v.date, 1) : pickupOfRollIn(v.date);
       const entry = byPickup.get(pickup) ?? { pickup, out: null, back: null };
       entry[v.type] = { type: v.type, date: v.date, status: v.status, note: v.note, photoUrl: v.photo_url ? photoLinks.get(v.photo_url) ?? null : null, completedAt: v.completed_at };
       byPickup.set(pickup, entry);
     }
     const services = [...byPickup.values()].sort((a, b) => b.pickup.localeCompare(a.pickup));
     const latest = services[0];
-    const current = latest && latest.pickup >= addDays(today, -1) ? latest : null;
+    const current = latest && rollInDate(latest.pickup) >= addDays(today, -1) ? latest : null;
 
     return {
       address,
