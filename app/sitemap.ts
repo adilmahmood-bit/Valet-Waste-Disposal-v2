@@ -10,12 +10,12 @@ import { siteForHost, siteUrl, type Site } from "@/lib/sites";
 // lastModified is the date each page's content last changed, not the build time (search engines
 // ignore dates that change on every deploy). Bump a date here when you change that page's content.
 const updated = {
-  home: "2026-12-24",
+  home: "2026-12-25",
   pricing: "2026-12-24",
   serviceArea: "2026-12-14",
   northCounty: "2026-12-22",
   seniors: "2026-12-22",
-  faq: "2026-12-23",
+  faq: "2026-12-25",
   partners: "2026-12-22",
   hosts: "2026-12-23",
   blogIndex: "2026-12-22",

@@ -31,7 +31,7 @@ AI apps: a public, read-only MCP server is at ${SITE}/mcp (service details and s
 
 ## Residential trash-to-curb service
 
-- What it is: also called trash can valet, bin valet, can-to-curb or curbside trash can service.
+- What it is: also called trash can valet, bin valet, bin-to-curb, can-to-curb, bin pulling or curbside trash can service.
 - No one needs to be home. Customers tell us where the cans are kept and add a gate code if needed.
 - We follow each city's holiday collection schedule.
 - Staff are background-checked.

@@ -38,8 +38,12 @@ export const faqs: Faq[] = [
     a: `Weekly service is ${money(weekly.basePrice)} a month month-to-month, or ${money(annual.basePrice)} a month with a 12-month agreement, for up to ${weekly.includedBins} cans. Extra cans are ${money(weekly.extraBinPrice)} each per month.`,
   },
   {
-    q: "Is this the same as a bin valet or trash valet service?",
-    a: "Yes. Bin valet, trash valet, trash can valet and can-to-curb service all mean the same thing: we take your trash cans to the curb the evening before pickup and bring them back after.",
+    q: "Is there a bin pulling service in San Diego?",
+    a: "Yes. Doorstep Disposal pulls your bins to the curb the evening before pickup and brings them back to their spot after the truck comes. We do it every week in San Diego and North County, and you get a photo each time.",
+  },
+  {
+    q: "Is bin-to-curb service the same as a bin valet or trash valet?",
+    a: "Yes. Bin-to-curb, can-to-curb, bin pulling, bin valet, trash valet and trash can valet all mean the same thing: we take your trash cans to the curb the evening before pickup and bring them back after.",
   },
   {
     q: "Do I need to be home?",

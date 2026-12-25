@@ -35,6 +35,7 @@ const heading = "text-2xl md:text-3xl font-bold text-center";
 
 // Served at yourdoorstepdisposal.com/ (proxy.ts); /residential redirects there.
 // Title and description use what San Diego searchers type: "trash valet", "trash can valet", "bin valet", "bins".
+// "Bin-to-curb" and "bin pulling" are in How it works and Where we work (added 2026-12-25).
 // The price in the description comes from config, so it changes when the plans do.
 const weeklyPlan = planById("weekly")!;
 export const metadata: Metadata = {
@@ -64,6 +65,7 @@ function serviceJsonLd() {
       {
         "@type": "Service",
         name: "Doorstep Disposal Trash Can Valet",
+        alternateName: ["Bin-to-curb service", "Bin pulling service"],
         serviceType: "Curbside trash can service",
         url: SITE,
         description: "We take trash cans to the curb the evening before pickup and bring them back after.",
@@ -156,7 +158,8 @@ export default function ResidentialHome() {
 
       <section id="how-it-works" className={`scroll-mt-20 bg-slate-50 ${section}`}>
         <div className="max-w-6xl mx-auto px-4">
-          <h2 className={heading}>How it works</h2>
+          <h2 className={heading}>How our bin-to-curb service works</h2>
+          <p className="mt-2 md:mt-3 text-center text-slate-600">We do the bin pulling every week: out to the curb, then back to their spot.</p>
           <ol className="relative mt-6 md:mt-12 grid md:grid-cols-3 gap-6 md:gap-8">
             {/* Line joining the numbers: across on desktop, down on phones. */}
             <div className="hidden md:block absolute top-6 left-[16.67%] right-[16.67%] h-0.5 bg-res-teal/30" aria-hidden="true" />
@@ -223,7 +226,7 @@ export default function ResidentialHome() {
       <section className={`${section} bg-slate-50`}>
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h2 className={heading}>Where we work</h2>
-          <p className="mt-3 text-slate-700">Valet trash, bin-to-curb and can-to-curb service across San Diego and North County.</p>
+          <p className="mt-3 text-slate-700">Valet trash, bin-to-curb, can-to-curb and bin pulling service across San Diego and North County.</p>
           <ul className="mt-5 flex flex-wrap justify-center gap-2">
             {[{ slug: "north-county", name: "North County" }, ...cityPages].map((c) => (
               <li key={c.slug}>
