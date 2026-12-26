@@ -5,11 +5,11 @@ import fs from "node:fs";
 import sharp from "sharp";
 
 const src = fs.readFileSync("components/residential/cities.ts", "utf8");
-const cities = [...src.matchAll(/slug: "([^"]+)",[\s\S]*?photo: \{ position: "\d+% (\d+)%" \}/g)].map((m) => ({ slug: m[1], y: Number(m[2]) / 100 }));
+const cities = [...src.matchAll(/slug: "([^"]+)",[\s\S]*?photo: \{ position: "\d+% (\d+)%"(?:, file: "([^"]+)")? \}/g)].map((m) => ({ slug: m[1], y: Number(m[2]) / 100, file: m[3] ?? m[1] }));
 
 const jobs = [
-  ...cities.map((c) => ({ from: `public/residential/cities/${c.slug}.jpg`, to: `public/residential/og/${c.slug}.jpg`, y: c.y })),
-  { from: "public/residential/trash-day-san-diego.jpg", to: "public/residential/og/trash-day.jpg", y: 0.55 },
+  ...cities.map((c) => ({ from: `public/residential/cities/${c.file}.jpg`, to: `public/residential/og/${c.slug}.jpg`, y: c.y })),
+  { from: "public/residential/cities/san-diego-harbor.jpg", to: "public/residential/og/trash-day.jpg", y: 0.8 },
 ];
 
 fs.mkdirSync("public/residential/og", { recursive: true });

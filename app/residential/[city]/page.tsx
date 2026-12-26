@@ -85,7 +85,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
         {city.photo && (
           <>
             <Image
-              src={`/residential/cities/${city.slug}.jpg`}
+              src={`/residential/cities/${city.photo.file ?? city.slug}.jpg`}
               alt={`${city.name}, California`}
               fill
               preload

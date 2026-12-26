@@ -27,7 +27,7 @@ import { SITE, faqPage, breadcrumbs } from "@/components/residential/schema";
 // Rebuild daily so the holiday schedule year and dates roll over on their own each January.
 export const revalidate = 86400;
 
-const shareImage = { url: "/residential/og/trash-day.jpg", width: 1200, height: 630, alt: "San Diego skyline at night" };
+const shareImage = { url: "/residential/og/trash-day.jpg", width: 1200, height: 630, alt: "Downtown San Diego skyline across the harbor at sunset" };
 
 // The title and heading lead with "San Diego trash pickup schedule", the most-searched wording (about 9,900
 // a month), and keep "trash day". The year matches searches like "trash day San Diego 2026" and rolls
@@ -272,12 +272,12 @@ export default function TrashDayPage() {
 
       <section className="relative overflow-hidden bg-res-navy text-white">
         <Image
-          src="/residential/trash-day-san-diego.jpg"
-          alt="San Diego skyline at night across the bay"
+          src="/residential/cities/san-diego-harbor.jpg"
+          alt="Downtown San Diego skyline across the harbor at sunset"
           fill
           preload
           sizes="100vw"
-          className="object-cover object-[50%_55%]"
+          className="object-cover object-[50%_80%]"
         />
         <div className="absolute inset-0 bg-res-navy/70 md:bg-res-navy/55" aria-hidden="true" />
         <div className="relative max-w-3xl mx-auto px-4 pt-8 pb-10 md:py-20 text-shadow-md text-shadow-black/80">

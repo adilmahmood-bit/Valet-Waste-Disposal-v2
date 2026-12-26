@@ -20,7 +20,8 @@ export type CityPage = {
   // True for areas where vacation rentals are a big share of homes; adds the hosts callout.
   strHeavy: boolean;
   // Banner photo at public/residential/cities/<slug>.jpg; `position` is the CSS object-position.
-  photo?: { position?: string };
+  // `file` is set when the photo isn't named after the slug (a replaced photo needs a new name, see next.config.mjs).
+  photo?: { position?: string; file?: string };
   // Photos under the local section. The note must say whether they're real
   // route photos or example images. Swap in route photos when we have them.
   workPhotos?: { heading: string; note: string; shots: { src: string; alt: string; caption: string }[] };
@@ -65,7 +66,7 @@ export const allCityPages: CityPage[] = [
       },
     ],
     strHeavy: false,
-    photo: { position: "50% 55%" },
+    photo: { position: "50% 80%", file: "san-diego-harbor" },
   },
   // Escondido: only the ZIPs in residential.serviceZips are listed (92025 added by Adil 2026-12-01).
   {
