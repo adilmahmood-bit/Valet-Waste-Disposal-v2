@@ -272,7 +272,7 @@ export default function TrashDayPage() {
 
       <section className="relative overflow-hidden bg-res-navy text-white">
         <Image
-          src="/residential/cities/san-diego-harbor.jpg"
+          src="/residential/cities/san-diego-bay-skyline.jpg"
           alt="Downtown San Diego skyline across the harbor at sunset"
           fill
           preload

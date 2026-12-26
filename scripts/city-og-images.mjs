@@ -9,7 +9,7 @@ const cities = [...src.matchAll(/slug: "([^"]+)",[\s\S]*?photo: \{ position: "\d
 
 const jobs = [
   ...cities.map((c) => ({ from: `public/residential/cities/${c.file}.jpg`, to: `public/residential/og/${c.slug}.jpg`, y: c.y })),
-  { from: "public/residential/cities/san-diego-harbor.jpg", to: "public/residential/og/trash-day.jpg", y: 0.8 },
+  { from: "public/residential/cities/san-diego-bay-skyline.jpg", to: "public/residential/og/trash-day.jpg", y: 0.8 },
 ];
 
 fs.mkdirSync("public/residential/og", { recursive: true });

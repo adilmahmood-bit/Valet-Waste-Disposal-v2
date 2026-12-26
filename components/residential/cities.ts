@@ -66,7 +66,7 @@ export const allCityPages: CityPage[] = [
       },
     ],
     strHeavy: false,
-    photo: { position: "50% 80%", file: "san-diego-harbor" },
+    photo: { position: "50% 80%", file: "san-diego-bay-skyline" },
   },
   // Escondido: only the ZIPs in residential.serviceZips are listed (92025 added by Adil 2026-12-01).
   {
