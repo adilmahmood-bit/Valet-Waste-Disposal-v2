@@ -1,13 +1,20 @@
-// Holiday dates for the trash holiday schedule on /residential/trash-day. Computed for the current
-// year in San Diego time, so the page updates itself each January (the page revalidates daily).
+// Holiday dates for the trash holiday schedule on /residential/trash-day. Computed for guideYear()
+// in San Diego time, so the page updates itself each year (the page revalidates daily).
 import type { Holiday } from "./trashDay";
 
 export const currentYear = () =>
   Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric" }).format(new Date()));
 
+// The year the trash day guide covers. Christmas is the last holiday in it, so from December 26 the
+// guide shows next year's schedule.
+export const guideYear = (today = sanDiegoToday()) => {
+  const year = today.getUTCFullYear();
+  return today > holidayDate("christmas", year) ? year + 1 : year;
+};
+
 // The day someone last checked the trash day data (trashDay.ts, trashDayLookup.ts) against the
 // cities' and haulers' own pages. Change it whenever you re-check or edit that data.
-export const TRASH_DAY_CHECKED = "2026-12-14";
+export const TRASH_DAY_CHECKED = "2026-12-26";
 
 // "Last updated" date for trash day content (ISO): the last check, or January 1 once the year
 // rolls over, since the holiday dates on the pages are recalculated for the new year then.
@@ -43,6 +50,10 @@ export const formatHolidayDate = (d: Date) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" }).format(d);
 
 export const isWeekend = (d: Date) => d.getUTCDay() === 0 || d.getUTCDay() === 6;
+
+// "Fri, Jan 1", for the holiday table's column headings.
+export const shortHolidayDate = (d: Date) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(d);
 
 // "A, B and C"
 export const joinNames = (names: string[]) =>
