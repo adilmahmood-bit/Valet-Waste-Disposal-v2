@@ -11,7 +11,7 @@ import ZipCheck from "@/components/residential/ZipCheck";
 import StickyCta from "@/components/residential/StickyCta";
 import JsonLd from "@/components/JsonLd";
 import { trashCollectors, ruleLabels } from "@/components/residential/trashDay";
-import { currentYear, trashDayUpdated } from "@/components/residential/holidayDates";
+import { guideYear, trashDayUpdated } from "@/components/residential/holidayDates";
 
 
 // One static page per city in cities.ts; any other slug is a 404.
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ city: str
   // Leads with the phrase people search for ("trash can valet <city>").
   const title = `Trash Can Valet ${city.name}, CA | Doorstep Disposal`;
   // Kept under 160 characters (Google cuts longer ones), even for the longest city names.
-  const description = `Trash can valet in ${city.name}: we roll your cans to the curb and back every week. Plus your ${city.name} trash day and ${currentYear()} holidays.`;
+  const description = `Trash can valet in ${city.name}: we roll your cans to the curb and back every week. Plus your ${city.name} trash day and ${guideYear()} holidays.`;
   // Link previews (texts, social posts) show this city's photo. Made by scripts/city-og-images.mjs.
   // Every city page has a banner photo; the fallback only covers a page added before its photo.
   const image = { url: `/residential/og/${city.photo ? city.slug : "san-diego"}.jpg`, width: 1200, height: 630, alt: `Trash can valet in ${city.name}, California` };
@@ -48,7 +48,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
   const { contact } = residential;
   const others = cityPages.filter((c) => c.slug !== city.slug);
   const collector = trashCollectors[city.slug];
-  const year = currentYear();
+  const year = guideYear();
   const updated = trashDayUpdated();
 
   const jsonLd = {

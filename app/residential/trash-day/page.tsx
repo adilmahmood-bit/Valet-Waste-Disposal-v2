@@ -11,20 +11,21 @@ import { otherAreas, type OtherArea } from "@/components/residential/trashDayLoo
 import TrashDayFinder from "@/components/residential/TrashDayFinder";
 import {
   addDays,
-  currentYear,
   formatHolidayDate,
+  guideYear,
   holidayDate,
   isWeekend,
   joinNames,
   nextHolidayDelay,
   sanDiegoToday,
+  shortHolidayDate,
   trashDayUpdated,
 } from "@/components/residential/holidayDates";
 import JsonLd from "@/components/JsonLd";
 import { BulkyTable, perCityBulky } from "@/components/residential/BulkyTable";
 import { SITE, faqPage, breadcrumbs } from "@/components/residential/schema";
 
-// Rebuild daily so the holiday schedule year and dates roll over on their own each January.
+// Rebuild daily so the holiday schedule year and dates roll over on their own after Christmas.
 export const revalidate = 86400;
 
 const shareImage = { url: "/residential/og/trash-day.jpg", width: 1200, height: 630, alt: "Downtown San Diego skyline across the harbor at sunset" };
@@ -33,7 +34,7 @@ const shareImage = { url: "/residential/og/trash-day.jpg", width: 1200, height: 
 // a month), and keep "trash day". The year matches searches like "trash day San Diego 2026" and rolls
 // over on its own (the page rebuilds daily).
 export function generateMetadata(): Metadata {
-  const year = currentYear();
+  const year = guideYear();
   return {
     // Title under 60 and description under 160 characters, so Google doesn't cut them.
     title: { absolute: `San Diego Trash Pickup Schedule ${year}: Trash Day & Holidays` },
@@ -187,10 +188,11 @@ function delayFaq(today: Date) {
   };
 }
 
-function HolidayCells({ observed }: { observed: Holiday[] }) {
+// A check means the holiday moves pickup in the guide's year, so weekend holidays get none.
+function HolidayCells({ observed, year }: { observed: Holiday[]; year: number }) {
   return holidays.map((h) => (
     <td key={h} className="px-1 py-2 text-center">
-      {observed.includes(h) ? (
+      {observed.includes(h) && !isWeekend(holidayDate(h, year)) ? (
         <>
           <IconCheck size={20} stroke={3} className="mx-auto text-green-600" aria-hidden="true" />
           <span className="sr-only">Yes</span>
@@ -241,9 +243,13 @@ function AreaRow({ a }: { a: OtherArea }) {
 }
 
 export default function TrashDayPage() {
-  const year = currentYear();
+  const year = guideYear();
   const perHoliday = holidayFaqs(sanDiegoToday());
   const updated = trashDayUpdated();
+  // Holidays that would move pickup somewhere, but fall on a weekend this time.
+  const weekendHolidays = holidays.filter(
+    (h) => isWeekend(holidayDate(h, year)) && [...holidayRows, ...extraHolidayRows].some((r) => r.observed.includes(h)),
+  );
   const delay = delayFaq(sanDiegoToday());
   const sd = trashCollectors["san-diego"];
   // The holiday chart comes right after the first question (Adil, 2026-11-23); the rest follow it.
@@ -321,7 +327,7 @@ export default function TrashDayPage() {
               ...sanDiegoAtAGlance,
               [
                 "Holidays",
-                `No pickup on ${joinNames(sd.holidaysObserved.map((h) => holidayNames[h]))}. Pickup is one day later for the rest of that week.`,
+                `No pickup on ${joinNames(sd.holidaysObserved.map((h) => holidayNames[h]))}. When one falls on a weekday, pickup is one day later for the rest of that week.`,
               ] as [string, string],
             ].map(([label, value]) => (
               <div key={label} className="grid gap-x-4 gap-y-0.5 px-4 py-2.5 sm:grid-cols-[200px_1fr]">
@@ -417,6 +423,8 @@ export default function TrashDayPage() {
             <p className="mt-1.5 text-slate-700">
               Covers {joinNames(holidays.map((h) => holidayNames[h]))}. A check means the holiday <strong>changes</strong> trash
               pickup that week in that area.
+              {weekendHolidays.length > 0 &&
+                ` In ${year}, ${joinNames(weekendHolidays.map((h) => `${holidayNames[h]} is on a ${weekdayName(holidayDate(h, year))}`))}, so pickup isn't delayed ${weekendHolidays.length > 1 ? "those weeks" : "that week"}.`}
             </p>
             <div className="relative mt-4 overflow-x-auto rounded-xl ring-1 ring-slate-200 lg:-mx-24">
               <table className="min-w-[900px] w-full text-sm table-fixed">
@@ -426,7 +434,10 @@ export default function TrashDayPage() {
                   <tr>
                     <th scope="col" className="sticky left-0 bg-slate-50 px-3 py-2 text-left font-semibold">City</th>
                     {holidays.map((h) => (
-                      <th key={h} scope="col" className="px-1 py-2 text-center text-xs font-semibold leading-tight">{holidayNames[h]}</th>
+                      <th key={h} scope="col" className="px-1 py-2 text-center text-xs font-semibold leading-tight">
+                        {holidayNames[h]}
+                        <span className="mt-0.5 block font-normal text-slate-500">{shortHolidayDate(holidayDate(h, year))}</span>
+                      </th>
                     ))}
                   </tr>
                 </thead>
@@ -446,7 +457,7 @@ export default function TrashDayPage() {
                           </span>
                         )}
                       </th>
-                      <HolidayCells observed={r.observed} />
+                      <HolidayCells observed={r.observed} year={year} />
                     </tr>
                   ))}
                 </tbody>
@@ -464,7 +475,7 @@ export default function TrashDayPage() {
                     {extraHolidayRows.map((r) => (
                       <tr key={r.key}>
                         <th scope="row" className="sticky left-0 bg-white px-3 py-2 text-left font-medium">{r.label}</th>
-                        <HolidayCells observed={r.observed} />
+                        <HolidayCells observed={r.observed} year={year} />
                       </tr>
                     ))}
                   </tbody>
