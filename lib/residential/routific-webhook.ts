@@ -155,12 +155,18 @@ async function onOrderStatus(body: StatusEvent) {
   }
   const type = row.kind === "rollin" ? "back" : "out";
 
-  const note = [o.deliveryNotes, o.deliveryMissedReason].filter(Boolean).join(" · ") || null;
+  // Cans already marked empty on the dashboard stay that way when the stop is finished in Routific.
+  const existing = must(
+    await db().from("res_visits").select("status, note").eq("address_id", row.address_id).eq("date", row.delivery_date).eq("type", type).maybeSingle(),
+  ) as { status: string; note: string | null } | null;
+  const keepEmpty = existing?.status === "cans_empty" && status === "done";
+
+  const note = [o.deliveryNotes, o.deliveryMissedReason].filter(Boolean).join(" · ") || (keepEmpty ? existing.note : null);
   const visit = {
     address_id: row.address_id,
     date: row.delivery_date,
     type,
-    status,
+    status: keepEmpty ? "cans_empty" : status,
     note,
     completed_by: "routific",
     completed_at: o.deliveryTime ?? new Date().toISOString(),
@@ -179,8 +185,8 @@ async function onOrderStatus(body: StatusEvent) {
     }
   }
 
-  await notifyVisit(row.address_id, type, status, note);
-  return `visit ${status}`;
+  await notifyVisit(row.address_id, type, visit.status, note);
+  return `visit ${visit.status}`;
 }
 
 // Stops a driver finished that we never heard about (a lost webhook): asks Routific about recent stops

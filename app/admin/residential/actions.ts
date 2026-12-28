@@ -60,7 +60,7 @@ export async function logout() {
   redirect("/admin/residential/login");
 }
 
-const VISIT_STATUSES = ["done", "missed", "skipped", "issue"];
+const VISIT_STATUSES = ["done", "missed", "skipped", "issue", "cans_empty"];
 
 export async function markVisit(f: FormData) {
   await requireAdmin();
@@ -69,6 +69,7 @@ export async function markVisit(f: FormData) {
   const addressId = s(f, "address_id");
   const date = s(f, "date");
   if (!VISIT_STATUSES.includes(status) || !["out", "back"].includes(type) || !addressId || !DATE_RE.test(date)) return;
+  if (status === "cans_empty" && type !== "out") return; // only a roll-out can find empty cans
   const note = s(f, "note") || null;
   const existing = must(
     await db().from("res_visits").select("id, status").eq("address_id", addressId).eq("date", date).eq("type", type).maybeSingle(),

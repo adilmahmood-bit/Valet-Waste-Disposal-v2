@@ -1,14 +1,15 @@
 import type { PortalProperty, PortalVisit } from "@/lib/residential/portal-data";
-import { shortDate, signupUnfinished, timeSD } from "@/lib/residential/portal-data";
+import { dateSD, shortDate, signupUnfinished, timeSD } from "@/lib/residential/portal-data";
 import { addDays, rollInDate } from "@/lib/residential/schedule";
 import { P } from "./Shell";
 
-export type StatusKey = "scheduled" | "out" | "in" | "issue" | "paused" | "starting" | "unfinished" | "review" | "quote" | "cancelled";
+export type StatusKey = "scheduled" | "out" | "in" | "empty" | "issue" | "paused" | "starting" | "unfinished" | "review" | "quote" | "cancelled";
 
 export const STATUS: Record<StatusKey, { label: string; color: string; bg: string }> = {
   scheduled: { label: "Scheduled", color: P.navy, bg: "#e0eef7" },
   out: { label: "Out at curb", color: P.amber, bg: "#fef3c7" },
   in: { label: "Back in", color: P.green, bg: "#dcfce7" },
+  empty: { label: "Cans empty", color: P.navy, bg: "#e0eef7" },
   issue: { label: "Needs attention", color: P.red, bg: "#fee2e2" },
   paused: { label: "Paused", color: "#4b5563", bg: "#f3f4f6" },
   starting: { label: "Starting soon", color: P.navy, bg: "#e0eef7" },
@@ -31,6 +32,7 @@ export function statusOf(p: PortalProperty): StatusKey {
   const w = p.thisWeek;
   if (w && (bad(w.out) || bad(w.back))) return "issue";
   if (w?.back?.status === "done") return "in";
+  if (w?.out?.status === "cans_empty") return "empty";
   if (w?.out?.status === "done") return "out";
   if (p.upcoming[0]?.rolledOut) return "out";
   if (p.upcoming[0]?.paused) return "paused";
@@ -38,6 +40,10 @@ export function statusOf(p: PortalProperty): StatusKey {
 }
 
 const dayTime = (iso: string) => `${new Date(iso).toLocaleDateString("en-US", { timeZone: "America/Los_Angeles", weekday: "short" })} ${timeSD(iso)}`;
+
+// A visit recorded on a different day than its photo (rolled in Saturday, photographed Sunday) shows
+// just its own day, because the time belongs to the photo.
+const visitTime = (v: PortalVisit) => (dateSD(v.completedAt) === v.date ? dayTime(v.completedAt) : shortDate(v.date));
 
 // "Out Sun 5:42 PM → Back in Mon 11:10 AM", or the plan for the next pickup.
 export function timelineOf(p: PortalProperty): string {
@@ -50,8 +56,9 @@ export function timelineOf(p: PortalProperty): string {
   if (st === "quote") return "We'll text you a custom price";
   if (st === "paused") return next ? `Service paused · next pickup ${shortDate(next.pickup)}` : "Service paused";
   if (st === "cancelled") return "Service cancelled";
-  if (w?.out?.status === "done" && w.back?.status === "done") return `Out ${dayTime(w.out.completedAt)} → Back in ${dayTime(w.back.completedAt)}`;
-  if (w?.out?.status === "done") return `Out ${dayTime(w.out.completedAt)} → back in ${rollInDate(w.pickup) === w.pickup ? "after pickup " : ""}${shortDate(rollInDate(w.pickup))}`;
+  if (w?.out?.status === "done" && w.back?.status === "done") return `Out ${visitTime(w.out)} → Back in ${visitTime(w.back)}`;
+  if (w?.out?.status === "done") return `Out ${visitTime(w.out)} → back in ${rollInDate(w.pickup) === w.pickup ? "after pickup " : ""}${shortDate(rollInDate(w.pickup))}`;
+  if (w?.out?.status === "cans_empty") return `Cans were empty ${visitTime(w.out)}, so we left them in place${next ? ` · next pickup ${shortDate(next.pickup)}` : ""}`;
   if (next) return `Out ${shortDate(addDays(next.pickup, -1))} evening → back in ${shortDate(rollInDate(next.pickup))}${rollInDate(next.pickup) === next.pickup ? " after pickup" : ""}`;
   return "No pickups scheduled";
 }
@@ -59,7 +66,7 @@ export function timelineOf(p: PortalProperty): string {
 // The newest visit photo: this week's, else the latest one in the history.
 export function latestPhotoOf(p: PortalProperty): { url: string; label: string; at: string } | null {
   const visits = [p.thisWeek?.back, p.thisWeek?.out, ...p.history.flatMap((h) => [h.back, h.out])];
-  for (const v of visits) if (v?.photoUrl) return { url: v.photoUrl, label: v.type === "out" ? "Cans out" : "Back in", at: v.completedAt };
+  for (const v of visits) if (v?.photoUrl) return { url: v.photoUrl, label: v.status === "cans_empty" ? "Cans empty" : v.type === "out" ? "Cans out" : "Back in", at: v.completedAt };
   return null;
 }
 

@@ -27,18 +27,20 @@ export type RouteList = {
 };
 
 // Who gets serviced on `date`: bins out tonight for tomorrow's pickup, and bins back today
-// after today's pickup (Saturday's pickups come back on Sunday). Holiday shifts and pauses are applied.
+// after today's pickup (Saturday's pickups come back on Sunday, and cans found empty never went out). Holiday shifts and pauses are applied.
 export async function buildRoute(date: string): Promise<RouteList> {
   const addresses = must(
     await db().from("res_addresses").select("*, customer:res_customers(*)").eq("status", "active"),
   ) as (AddressRow & { customer: CustomerRow })[];
   const ids = addresses.map((a) => a.id);
 
-  const [subs, shifts, pauses, visits, notActive] = await Promise.all([
+  const [subs, shifts, pauses, visits, empties, notActive] = await Promise.all([
     ids.length ? db().from("res_subscriptions").select("*").in("address_id", ids).then(must) : [],
     db().from("res_service_shifts").select("*").gte("date", addDays(date, -14)).lte("date", addDays(date, 14)).then(must),
     ids.length ? db().from("res_pauses").select("*").in("address_id", ids).lte("start_date", addDays(date, 1)).gte("end_date", addDays(date, -1)).then(must) : [],
     db().from("res_visits").select("*").eq("date", date).then(must),
+    // Roll-outs where the cans were empty and stayed in place, so there is nothing to roll back in.
+    db().from("res_visits").select("address_id, date").eq("type", "out").eq("status", "cans_empty").gte("date", addDays(date, -2)).lte("date", date).then(must),
     db().from("res_addresses").select("id", { count: "exact", head: true }).eq("status", "signed_up"),
   ]);
 
@@ -63,7 +65,8 @@ export async function buildRoute(date: string): Promise<RouteList> {
       out.push({ ...base, type: "out", visitDate: date, pickupDate: tomorrow, paused: isPaused(tomorrow), visit: visitFor("out") });
     }
     const backFrom = [date, addDays(date, -1)].find((p) => rollInDate(p) === date && pickups.includes(p) && inService(p));
-    if (backFrom && sub?.plan !== "push_out") {
+    const wasEmpty = !!backFrom && (empties as { address_id: string; date: string }[]).some((v) => v.address_id === address.id && v.date === addDays(backFrom, -1));
+    if (backFrom && !wasEmpty && sub?.plan !== "push_out") {
       back.push({ ...base, type: "back", visitDate: date, pickupDate: backFrom, paused: isPaused(backFrom), visit: visitFor("back") });
     }
   }
