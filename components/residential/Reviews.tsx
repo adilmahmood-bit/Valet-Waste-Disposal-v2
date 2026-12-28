@@ -88,6 +88,27 @@ export function SeniorsReview() {
   );
 }
 
+// Three small cards for the city pages, the homeowner first. Don't say these clients are from that city.
+export function CityReviews() {
+  return (
+    <section className="pt-10 md:pt-16" aria-labelledby="reviews-heading">
+      <div className="max-w-5xl mx-auto px-4">
+        <h2 id="reviews-heading" className="text-2xl md:text-3xl font-bold text-center">What our clients say</h2>
+        <div className="mt-6 md:mt-8 grid gap-4 md:grid-cols-3">
+          {[reviews.dana, reviews.nathaniel, reviews.bailee].map((r) => (
+            <figure key={r.name} className="lift flex flex-col rounded-2xl border border-slate-200 bg-white p-5">
+              <Stars size={16} />
+              <blockquote className="mt-3 grow text-sm text-slate-700 leading-relaxed">“{r.text}”</blockquote>
+              <Byline r={r} />
+            </figure>
+          ))}
+        </div>
+        <GoogleLink />
+      </div>
+    </section>
+  );
+}
+
 // The first review is the featured one: large on the left, the others stacked beside it.
 export default function Reviews({ page = "home", className = "py-10 md:py-16" }: { page?: keyof typeof PAGES; className?: string }) {
   const [featured, ...rest] = PAGES[page];

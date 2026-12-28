@@ -8,6 +8,7 @@ import Reviews from "@/components/residential/Reviews";
 import PhotoProof from "@/components/residential/PhotoProof";
 import StickyCta from "@/components/residential/StickyCta";
 import { cityPages } from "@/components/residential/cities";
+import { isLive } from "@/lib/blog";
 import { reliableFaq } from "@/components/residential/faq";
 import JsonLd from "@/components/JsonLd";
 import { SITE, businessRef, residentialBusiness, offers, faqPage, breadcrumbs } from "@/components/residential/schema";
@@ -189,6 +190,13 @@ export default function HostsPage() {
                 </Link>
               </li>
             ))}
+          </ul>
+          <h2 className="mt-10 text-2xl font-bold">Good to know for hosts</h2>
+          <ul className="mt-4 space-y-2">
+            {isLive("airbnb-checkout-rules-trash") && <li><Link href="/blog/airbnb-checkout-rules-trash" className={link}>Airbnb checkout rules for trash</Link></li>}
+            {isLive("airbnb-vrbo-trash-day-san-diego") && <li><Link href="/blog/airbnb-vrbo-trash-day-san-diego" className={link}>Who handles trash day at a San Diego rental</Link></li>}
+            <li><Link href="/residential/trash-day" className={link}>San Diego trash day and holiday schedule</Link></li>
+            <li><Link href="/residential/partners" className={link}>For property managers and HOAs</Link></li>
           </ul>
         </div>
       </section>

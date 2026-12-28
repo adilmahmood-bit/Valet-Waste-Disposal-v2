@@ -4,6 +4,7 @@ import ResHeader from "@/components/residential/ResHeader";
 import ResFooter from "@/components/residential/ResFooter";
 import DoorstepTools from "@/components/webmcp/DoorstepTools";
 import ChatWidget from "@/components/residential/ChatWidget";
+import TrialOffer from "@/components/residential/TrialOffer";
 import { chatbotOn } from "@/config/residential";
 import PlaceholderBanner from "@/components/residential/PlaceholderBanner";
 
@@ -31,6 +32,7 @@ export default function ResidentialLayout({ children }: { children: React.ReactN
       {children}
       <ResFooter />
       <DoorstepTools />
+      <TrialOffer />
       {chatbotOn && <ChatWidget />}
     </div>
   );

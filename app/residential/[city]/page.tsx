@@ -8,6 +8,8 @@ import { residential } from "@/config/residential";
 import { SITE, residentialBusiness, faqPage, breadcrumbs } from "@/components/residential/schema";
 import { cityPages, cityBySlug } from "@/components/residential/cities";
 import ZipCheck from "@/components/residential/ZipCheck";
+import { CityReviews } from "@/components/residential/Reviews";
+import { cityCostFaq, type Faq } from "@/components/residential/faq";
 import StickyCta from "@/components/residential/StickyCta";
 import JsonLd from "@/components/JsonLd";
 import { trashCollectors, ruleLabels } from "@/components/residential/trashDay";
@@ -48,6 +50,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
   const { contact } = residential;
   const others = cityPages.filter((c) => c.slug !== city.slug);
   const collector = trashCollectors[city.slug];
+  const faqs: Faq[] = [cityCostFaq(city.name), ...city.faqs];
   const year = guideYear();
   const updated = trashDayUpdated();
 
@@ -68,7 +71,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
         areaServed: { "@type": "City", name: `${city.name}, CA` },
         provider: residentialBusiness(),
       },
-      faqPage(city.faqs),
+      faqPage(faqs),
       breadcrumbs([
         { name: "For Homes", path: "/" },
         { name: "Service area", path: "/residential/service-area" },
@@ -173,6 +176,12 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
               </span>
             </Link>
           )}
+          {city.strHeavy && isLive("airbnb-checkout-rules-trash") && (
+            <p className="mt-3 text-sm text-slate-700">
+              Airbnb now limits what hosts can ask of guests. See the{" "}
+              <Link href="/blog/airbnb-checkout-rules-trash" className="font-semibold text-res-teal-dark hover:underline">Airbnb checkout rules for trash</Link>.
+            </p>
+          )}
 
           {collector && (
             <div id="trash-day" className="scroll-mt-4 mt-8 rounded-2xl border border-slate-200 p-5 md:p-6">
@@ -258,6 +267,10 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
                 .
               </p>
               )}
+              <p className="mt-3 text-sm text-slate-700">
+                Checking another city or a holiday week? See the{" "}
+                <Link href="/residential/trash-day" className="font-semibold text-res-teal-dark hover:underline">San Diego trash pickup schedule</Link>.
+              </p>
               <p className="mt-3 text-sm text-slate-700">Once you sign up, we track your trash day for you, holiday weeks included.</p>
             </div>
           )}
@@ -280,14 +293,24 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
         </div>
       </section>
 
+      <CityReviews />
+
       <section className="py-10 md:py-16">
         <div className="max-w-3xl mx-auto px-4">
           <h2 className="text-2xl md:text-3xl font-bold">{city.name} questions</h2>
           <dl className="mt-4 divide-y divide-slate-200">
-            {city.faqs.map((f) => (
+            {faqs.map((f) => (
               <div key={f.q} className="py-4">
                 <dt className="font-semibold">{f.q}</dt>
-                <dd className="mt-1.5 text-slate-700">{f.a}</dd>
+                <dd className="mt-1.5 text-slate-700">
+                  {f.a}
+                  {f.link && (
+                    <>
+                      {" "}
+                      <Link href={f.link.href} className="font-semibold text-res-teal-dark hover:underline">{f.link.label}</Link>
+                    </>
+                  )}
+                </dd>
               </div>
             ))}
           </dl>

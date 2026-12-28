@@ -10,14 +10,15 @@ import { siteForHost, siteUrl, type Site } from "@/lib/sites";
 // lastModified is the date each page's content last changed, not the build time (search engines
 // ignore dates that change on every deploy). Bump a date here when you change that page's content.
 const updated = {
-  home: "2026-12-25",
+  home: "2026-12-28",
   pricing: "2026-12-24",
-  serviceArea: "2026-12-14",
+  serviceArea: "2026-12-28",
+  cities: "2026-12-28", // every city page
   northCounty: "2026-12-22",
-  seniors: "2026-12-22",
-  faq: "2026-12-25",
+  seniors: "2026-12-28",
+  faq: "2026-12-28",
   partners: "2026-12-22",
-  hosts: "2026-12-23",
+  hosts: "2026-12-28",
   blogIndex: "2026-12-22",
   valetHome: "2026-11-20",
   privacy: "2026-12-22",
@@ -63,10 +64,10 @@ function pages(site: Site): MetadataRoute.Sitemap {
     { url: `${SITE}/hosts`, lastModified: day(updated.hosts), changeFrequency: "monthly", priority: 0.6 },
     ...blog,
     ...about,
-    // Trash day content: the same "Updated" date the pages show.
+    // Trash day content: the "Updated" date the pages show, or the city pages' own date if that's later.
     ...["/trash-day", ...cityPages.map((c) => `/${c.slug}`)].map((path) => ({
       url: `${SITE}/residential${path}`,
-      lastModified: new Date(trashDayUpdated()),
+      lastModified: new Date(path !== "/trash-day" && updated.cities > trashDayUpdated() ? updated.cities : trashDayUpdated()),
       changeFrequency: "monthly" as const,
       priority: 0.6,
     })),

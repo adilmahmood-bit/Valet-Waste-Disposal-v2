@@ -146,7 +146,8 @@ export default function SeniorsPage() {
           </dl>
           <p className="mt-6 text-sm text-slate-600">
             See <Link href="/residential/pricing" className="font-semibold text-res-teal-dark underline underline-offset-4">pricing</Link>,{" "}
-            <Link href="/residential/north-county" className="font-semibold text-res-teal-dark underline underline-offset-4">North County cities</Link> or{" "}
+            <Link href="/residential/north-county" className="font-semibold text-res-teal-dark underline underline-offset-4">North County cities</Link>,{" "}
+            <Link href="/residential/trash-day" className="font-semibold text-res-teal-dark underline underline-offset-4">when trash day is</Link> or{" "}
             <Link href="/residential/faq" className="font-semibold text-res-teal-dark underline underline-offset-4">all questions</Link>.
           </p>
         </div>

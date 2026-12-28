@@ -19,7 +19,15 @@ export type Faq = {
 export const reliableFaq: Faq = {
   q: "Are you reliable?",
   a: "Yes, we're reliable because we're locally owned and operated. No gig workers managed from people 3 states over. Photo proof on every visit and if anything goes wrong the owner shows up the same day.",
+  link: { href: "/about", label: "About us" },
 };
+
+// First question on every city page. Prices come from config, so they can't go out of date.
+export const cityCostFaq = (city: string): Faq => ({
+  q: `How much does trash can valet cost in ${city}?`,
+  a: `${money(weekly.basePrice)} a month month-to-month, or ${money(annual.basePrice)} a month with a 12-month agreement. That covers up to ${weekly.includedBins} cans, typically trash and recycling. Extra cans, green waste included, are ${money(weekly.extraBinPrice)} each per month. Steep driveways, stairs or a long walk to the curb may need a custom price.`,
+  link: { href: "/residential/pricing", label: "See plans and pricing" },
+});
 
 // The first two answer, word for word, questions people
 // ask Google and AI assistants ("...takes my trash cans to the curb?", "...North County San Diego").
