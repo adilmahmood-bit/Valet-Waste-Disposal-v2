@@ -65,6 +65,8 @@ export const sixHolidays: Holiday[] = ["newYears", "memorial", "independence", "
 // Source: sandiego.gov/environmental-services/collection/general and /collection/schedule (checked 2026-11-15;
 // cart, hours and 2026 holiday text confirmed by Adil 2026-11-15). Independence Day added 2026-12-14 (Adil):
 // /collection/general lists it, and the 2026 schedule left it out only because July 4, 2026 is a Saturday.
+// Sunday holidays: the City collected on its normal schedule the week of July 5, 2021 (July 4 was a Sunday;
+// NBC 7 and KPBS, 2021-07-05). Its 2027 dates weren't posted yet on 2026-12-26.
 const sanDiego: TrashCollector = {
   name: "The City of San Diego",
   who: "Most single-family homes here are served by the City of San Diego's Environmental Services Department.",
@@ -81,7 +83,7 @@ const sanDiego: TrashCollector = {
       "Carts must be at the curb or alley by 6 a.m. on collection day and brought back in by 6 p.m. the same day, then stored out of view from the street.",
     placement: "Wheels against the curb and handles facing your home, about 3 feet from other carts, parked cars, poles, trees and mailboxes.",
     holidays:
-      "No pickup on New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving or Christmas. Starting on the holiday, pickup is one day later for the rest of that week, so a Friday pickup moves to Saturday.",
+      "No pickup on New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving or Christmas. When one falls on a weekday, pickup is one day later from that day through the end of the week, so a Friday pickup moves to Saturday.",
     // Source: sandiego.gov/environmental-services/recycling/residential/mattresses and
     // /recycling/residential/curbside, /collection/general (checked 2026-11-23).
     bulky:
@@ -110,10 +112,10 @@ export const sanDiegoAtAGlance: [string, string][] = [
 // Sources: EDCO service-schedules page for each city, and EDCO's "Proper Cart Placement"
 // set-out graphic (edcostage.wpengine.com/wp-content/uploads/2022/06/Set-out-Instructions.jpg),
 // confirmed by Adil 2026-11-15. EDCO publishes no bring-in time.
-// Same rule for every EDCO city (Adil confirmed 2026-11-15). EDCO's page contradicts itself on
-// Sunday holidays (one line says no delay, the example says Sunday delays), so pages don't say.
+// Same rule for every EDCO city (Adil confirmed 2026-11-15). EDCO's page says holidays
+// on a Saturday or Sunday don't delay pickup (rechecked 2026-12-26).
 const edcoHolidays =
-  "No pickup on New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving or Christmas. If your day falls on or after the holiday, it moves one day later that week, so Friday pickup moves to Saturday. Days before the holiday don't change, and a holiday on a Saturday doesn't delay pickup. On other holidays, like MLK Day, Presidents' Day, Cesar Chavez Day and Veterans Day, set your carts out as usual.";
+  "No pickup on New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving or Christmas. If your day falls on or after the holiday, it moves one day later that week, so Friday pickup moves to Saturday. Days before the holiday don't change, and a holiday on a Saturday or Sunday doesn't delay pickup. On other holidays, like MLK Day, Presidents' Day, Cesar Chavez Day and Veterans Day, set your carts out as usual.";
 
 const edcoRules: CollectionRules = {
   carts: "Trash and recycling are typically collected on the same day.",
