@@ -118,6 +118,7 @@ function StopRow({ stop: s }: { stop: Stop }) {
         <input type="hidden" name="type" value={s.type} />
         <select name="status" defaultValue={s.visit?.status ?? (s.paused ? "skipped" : "done")} className={field} aria-label="Visit status">
           <option value="done">Done</option>
+          {s.type === "out" && <option value="cans_empty">Cans empty</option>}
           <option value="missed">Missed</option>
           <option value="skipped">Skipped (paused)</option>
           <option value="issue">Issue</option>

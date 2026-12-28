@@ -30,6 +30,7 @@ export function Home({
     `${properties.length} ${properties.length === 1 ? "property" : "properties"}`,
     count("out") ? `${count("out")} out at curb` : null,
     count("in") ? `${count("in")} back in` : null,
+    count("empty") ? `${count("empty")} with empty cans` : null,
     count("scheduled") ? `${count("scheduled")} scheduled` : null,
     count("starting") ? `${count("starting")} starting soon` : null,
     count("review") ? `${count("review")} in review` : null,

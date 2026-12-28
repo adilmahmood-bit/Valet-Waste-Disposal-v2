@@ -16,6 +16,7 @@ const tones: Record<string, string> = {
   quote_needed: "bg-amber-100 text-amber-900",
   open: "bg-amber-100 text-amber-900",
   issue: "bg-amber-100 text-amber-900",
+  cans_empty: "bg-sky-100 text-sky-800",
   paused: "bg-slate-200 text-slate-700",
   skipped: "bg-slate-200 text-slate-700",
   cancelled: "bg-red-100 text-red-800",

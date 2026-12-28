@@ -16,6 +16,7 @@ import { STATUS, statusOf } from "./status";
 const VISIT: Record<string, { label: string; color: string; bg: string }> = {
   done: { label: "Done", color: P.green, bg: "#dcfce7" },
   missed: { label: "Missed", color: P.red, bg: "#fee2e2" },
+  cans_empty: { label: "Cans empty", color: P.navy, bg: "#e0eef7" },
   skipped: { label: "Skipped", color: "#4b5563", bg: "#f3f4f6" },
   issue: { label: "Issue", color: P.amber, bg: "#fef3c7" },
 };
@@ -351,8 +352,8 @@ function ServiceRow({
         Trash day {shortDate(s.pickup)}
       </p>
       <div className="mt-2 grid gap-3 sm:grid-cols-2">
-        <VisitBox label="Cans out" v={s.out} street={street} large={large} />
-        {!pushOut && (
+        <VisitBox label={s.out?.status === "cans_empty" ? "Cans checked" : "Cans out"} v={s.out} street={street} large={large} />
+        {!pushOut && s.out?.status !== "cans_empty" && (
           <VisitBox
             label="Cans back in"
             v={s.back}
@@ -401,9 +402,14 @@ function VisitBox({
       {/* With a photo, the time is stamped on the photo instead. */}
       {v && !v.photoUrl && (
         <p className="mt-1 text-sm" style={{ color: P.muted }}>
-          {v.status === "done"
+          {v.status === "done" || v.status === "cans_empty"
             ? `${shortDate(v.date)} at ${timeSD(v.completedAt)}`
             : shortDate(v.date)}
+        </p>
+      )}
+      {v?.status === "cans_empty" && (
+        <p className="mt-1 text-sm">
+          There was no trash in your cans, so we left them in place.
         </p>
       )}
       {v?.note && <p className="mt-1 text-sm">{v.note}</p>}

@@ -113,6 +113,8 @@ export async function loadPortal(customerId: string): Promise<PortalProperty[]> 
         if (pickup < today) continue;
         // Today's cans are already back in: the next pickup is the following one.
         if (pickup === today && visits.some((v) => v.address_id === address.id && v.type === "back" && v.date === today && v.status === "done")) continue;
+        // Cans were empty, so they stayed in place: nothing more happens for this pickup.
+        if (visits.some((v) => v.address_id === address.id && v.type === "out" && v.status === "cans_empty" && v.date === addDays(pickup, -1))) continue;
         if (sub?.start_date && pickup < sub.start_date) continue;
         if (sub?.plan === "one_time" && sub.start_date && pickup !== sub.start_date) continue;
         const o = orderFor(address.id, pickup);
