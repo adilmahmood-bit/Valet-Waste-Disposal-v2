@@ -9,7 +9,7 @@ import { residential, chatbotOn } from "@/config/residential";
 // 22575) and in the style of the CCPA, which doesn't currently apply to us (see 1798.140(d)).
 // Update UPDATED and the text whenever what we collect, the tools we use, or who we share with
 // changes, and review it at least once a year.
-const UPDATED = "December 24, 2026"; // set to the day SAVE_UNSENT_FORMS or the chatbot is turned on
+const UPDATED = "December 28, 2026"; // set to the day SAVE_UNSENT_FORMS or the chatbot is turned on
 
 export const metadata: Metadata = {
   title: { absolute: "Privacy Notice | Doorstep Disposal" },
@@ -95,7 +95,7 @@ export default function PrivacyPage() {
         <h2 className={h2}>Cookies and analytics</h2>
         <p className={p}>We use these on our website:</p>
         <ul className={ul}>
-          <li><strong>Our own cookies</strong> that remember which flyer, post or referral link brought you to our site, so we know which ones work.</li>
+          <li><strong>Our own cookies and browser storage</strong> that remember which flyer, post or referral link brought you to our site, so we know which ones work, and whether we have already shown you our free trial offer.</li>
           <li><strong>HubSpot</strong> cookies, which record the pages you visit. If you sign up or fill out a form, HubSpot links those visits to your contact record so we can see how you found us.</li>
           <li><strong>Microsoft Clarity</strong>, which records how visitors use our pages (clicks, scrolling and page views) and produces heatmaps and session replays, so we can find and fix problems. Clarity masks text you type into forms.</li>
           <li><strong>Google Analytics</strong>, which uses cookies to count visits and see which pages people view and how they found us.</li>

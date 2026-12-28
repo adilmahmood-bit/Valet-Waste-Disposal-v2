@@ -400,6 +400,12 @@ export default function TrashDayPage() {
             </div>
           </div>
 
+          <p className="mt-5 text-slate-700">
+            Host a short-term rental? See the{" "}
+            <Link href="/blog/airbnb-checkout-rules-trash" className="font-semibold text-res-teal-dark hover:underline">Airbnb checkout rules for trash</Link> and our{" "}
+            <Link href="/hosts" className="font-semibold text-res-teal-dark hover:underline">trash service for hosts</Link>.
+          </p>
+
           <h2 className="mt-12 text-2xl md:text-3xl font-bold">Trash day questions</h2>
           <dl className="mt-4 divide-y divide-slate-200">
             {topFaqs.map((f) => (

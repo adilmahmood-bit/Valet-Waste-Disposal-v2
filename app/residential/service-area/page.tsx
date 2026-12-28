@@ -58,6 +58,10 @@ export default async function ServiceAreaPage({ searchParams }: { searchParams: 
             </li>
           ))}
         </ul>
+        <p className="mt-5 text-slate-700">
+          Need your pickup day? See the{" "}
+          <Link href="/residential/trash-day" className="font-semibold text-res-teal-dark underline underline-offset-4">San Diego trash pickup schedule</Link>.
+        </p>
       </section>
     </div>
   );
