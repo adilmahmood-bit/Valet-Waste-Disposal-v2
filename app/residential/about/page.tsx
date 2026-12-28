@@ -30,7 +30,7 @@ export default function AboutPage() {
   const { contact } = residential;
   const row = "flex items-center gap-4";
   const tile = "grid size-11 shrink-0 place-items-center rounded-xl bg-res-teal-dark";
-  const outline = "block rounded-full border-2 border-white/60 px-6 py-3.5 text-center font-semibold hover:border-res-teal hover:text-res-teal";
+  const button = "block rounded-full bg-res-teal-dark px-6 py-3.5 text-center font-semibold hover:bg-res-teal";
   return (
     <>
       <section className="relative overflow-hidden bg-res-navy text-white">
@@ -112,17 +112,18 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Told by Adil (2026-12-24); the quote is from Dana's Google review, word for word. */}
+      {/* Told by Adil (2026-12-24); the quote is from Dana's Google review, word for word.
+          The story leaves the name out; only the review shows it (Adil, 2026-12-28). */}
       <section className="pt-12 md:pt-20">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 md:grid-cols-2 md:items-center md:gap-14">
           <div>
             <p className={`${eyebrow} text-res-teal-dark`}>Who we do it for</p>
-            <h2 className={h2}>Dana&apos;s story</h2>
+            <h2 className={h2}>One customer&apos;s story</h2>
             <p className={p}>
-              Dana&apos;s son moved out of state, and a few steps to the street made the trash cans awkward to manage. Dana called to see
+              One of our customers has a son who moved out of state, and a few steps to the street made the trash cans awkward to manage. They called to see
               if we could help, and I called right back.
             </p>
-            <p className={p}>Now we take the cans out and bring them back every week. Dana is exactly who we do this for.</p>
+            <p className={p}>Now we take the cans out and bring them back every week. This is exactly who we do it for.</p>
           </div>
           <figure className="lift rounded-3xl bg-[#A7E1E8] p-7 md:p-10">
             <IconQuoteFilled size={36} className="text-res-teal-dark" aria-hidden="true" />
@@ -150,7 +151,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Dana is above, so this uses the set without Dana. */}
+      {/* That customer's review is quoted above, so this uses the set without it. */}
       <Reviews page="str" />
 
       <section className="bg-res-navy py-12 md:py-20 text-white">
@@ -174,9 +175,9 @@ export default function AboutPage() {
             </ul>
           </div>
           <div className="grid gap-3">
-            <Link href="/residential/pricing" className="block rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-6 py-3.5 text-center font-semibold hover:border-res-teal hover:bg-res-teal">See plans and pricing</Link>
-            <Link href="/residential/service-area" className={outline}>Check if we serve your street</Link>
-            <Link href="/contact" className={outline}>Contact us</Link>
+            <Link href="/residential/pricing" className={button}>See plans and pricing</Link>
+            <Link href="/residential/service-area" className={button}>Check if we serve your street</Link>
+            <Link href="/contact" className={button}>Contact us</Link>
           </div>
         </div>
       </section>

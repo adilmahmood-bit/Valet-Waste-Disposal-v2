@@ -127,7 +127,7 @@ export default function NorthCountyPage() {
             </p>
             <Link
               href="/residential/pricing"
-              className="text-shadow-none mt-4 block w-full sm:inline-block sm:w-auto rounded-full border-2 border-white/70 px-6 py-3 text-center font-semibold text-white hover:border-res-teal hover:text-res-teal"
+              className="text-shadow-none mt-4 block w-full sm:inline-block sm:w-auto rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-6 py-3 text-center font-semibold text-white hover:border-res-teal hover:bg-res-teal"
             >
               See plans and pricing
             </Link>
@@ -222,7 +222,7 @@ export default function NorthCountyPage() {
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link href="/residential/signup" className="rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-navy">Get started</Link>
-              <Link href="/residential/pricing" className="rounded-full border-2 border-res-navy px-6 py-3 font-semibold hover:bg-res-navy hover:text-white">See plans and pricing</Link>
+              <Link href="/residential/pricing" className="rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-6 py-3 font-semibold text-white hover:border-res-navy hover:bg-res-navy">See plans and pricing</Link>
             </div>
           </div>
         </div>

@@ -80,7 +80,7 @@ export default function PartnersPage() {
             <Link href={contactHref("insurance")} className="rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-navy">
               Request our insurance certificate
             </Link>
-            <Link href="/residential/signup/full?multi=1" className="rounded-full border-2 border-res-navy px-6 py-3 font-semibold hover:bg-res-navy hover:text-white">
+            <Link href="/residential/signup/full?multi=1" className="rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-6 py-3 font-semibold text-white hover:border-res-navy hover:bg-res-navy">
               Sign up to {max} properties
             </Link>
           </div>

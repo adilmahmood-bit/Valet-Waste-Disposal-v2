@@ -9,7 +9,7 @@ import { SITE, residentialBusiness, faqPage, breadcrumbs } from "@/components/re
 import { cityPages, cityBySlug } from "@/components/residential/cities";
 import ZipCheck from "@/components/residential/ZipCheck";
 import { CityReviews } from "@/components/residential/Reviews";
-import { cityCostFaq, type Faq } from "@/components/residential/faq";
+import { cityCostFaq, nearMeFaq, type Faq } from "@/components/residential/faq";
 import StickyCta from "@/components/residential/StickyCta";
 import JsonLd from "@/components/JsonLd";
 import { trashCollectors, ruleLabels } from "@/components/residential/trashDay";
@@ -50,7 +50,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
   const { contact } = residential;
   const others = cityPages.filter((c) => c.slug !== city.slug);
   const collector = trashCollectors[city.slug];
-  const faqs: Faq[] = [cityCostFaq(city.name), ...city.faqs];
+  const faqs: Faq[] = [cityCostFaq(city.name), nearMeFaq(city.name), ...city.faqs];
   const year = guideYear();
   const updated = trashDayUpdated();
 
@@ -115,7 +115,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
             </div>
             <Link
               href="/residential/pricing"
-              className="text-shadow-none mt-4 block w-full sm:inline-block sm:w-auto rounded-full border-2 border-white/70 px-6 py-3 text-center font-semibold text-white hover:border-res-teal hover:text-res-teal"
+              className="text-shadow-none mt-4 block w-full sm:inline-block sm:w-auto rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-6 py-3 text-center font-semibold text-white hover:border-res-teal hover:bg-res-teal"
             >
               See plans and pricing
             </Link>
@@ -196,7 +196,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
                 href={collector.lookupUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-2 rounded-full bg-res-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-res-teal-dark"
+                className="mt-4 inline-flex items-center gap-2 rounded-full bg-res-teal-dark px-5 py-2.5 text-sm font-semibold text-white hover:bg-res-navy"
               >
                 Look up your trash day <IconExternalLink size={16} aria-hidden="true" />
               </a>
@@ -287,7 +287,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link href="/residential/signup" className="rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-navy">Get started</Link>
-              <Link href="/residential/pricing" className="rounded-full border-2 border-res-navy px-6 py-3 font-semibold hover:bg-res-navy hover:text-white">See plans and pricing</Link>
+              <Link href="/residential/pricing" className="rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-6 py-3 font-semibold text-white hover:border-res-navy hover:bg-res-navy">See plans and pricing</Link>
             </div>
           </div>
         </div>

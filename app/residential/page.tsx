@@ -109,7 +109,7 @@ export default function ResidentialHome() {
               <AddToCart plan={weekly.id} className="md:hidden text-shadow-none mt-4 block w-full rounded-full bg-res-teal-dark px-6 py-3.5 font-semibold text-white" />
               <Link
                 href="/residential/pricing"
-                className="text-shadow-none mt-3 md:mt-4 block w-full sm:inline-block sm:w-auto rounded-full border-2 border-white/70 px-6 py-3 text-center font-semibold text-white hover:border-res-teal hover:text-res-teal"
+                className="text-shadow-none mt-3 md:mt-4 block w-full sm:inline-block sm:w-auto rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-6 py-3 text-center font-semibold text-white hover:border-res-teal hover:bg-res-teal"
               >
                 See plans and pricing
               </Link>
@@ -142,11 +142,11 @@ export default function ResidentialHome() {
               ))}
             </ul>
             <AddToCart plan={weekly.id} className="mt-6 block w-full rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-teal" />
-            <div className="mt-3 flex flex-wrap gap-3">
-              <a href={`tel:${contact.phoneHref}`} className="inline-flex items-center gap-2 rounded-full border-2 border-white/40 px-5 py-2.5 font-semibold hover:border-res-teal">
+            <div className="mt-3 flex flex-wrap justify-center gap-3">
+              <a href={`tel:${contact.phoneHref}`} className="inline-flex items-center gap-2 rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-5 py-2.5 font-semibold text-white hover:border-res-teal hover:bg-res-teal">
                 <IconPhone size={18} aria-hidden="true" /> Call
               </a>
-              <a href={`sms:${contact.phoneHref}`} className="inline-flex items-center gap-2 rounded-full border-2 border-white/40 px-5 py-2.5 font-semibold hover:border-res-teal">
+              <a href={`sms:${contact.phoneHref}`} className="inline-flex items-center gap-2 rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-5 py-2.5 font-semibold text-white hover:border-res-teal hover:bg-res-teal">
                 <IconMessage size={18} aria-hidden="true" /> Text
               </a>
             </div>

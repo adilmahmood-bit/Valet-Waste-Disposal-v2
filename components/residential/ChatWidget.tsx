@@ -115,7 +115,7 @@ export default function ChatWidget() {
         ref={bubble}
         type="button"
         onClick={() => window.dispatchEvent(new Event(OPEN_CHAT))}
-        className="fixed right-4 bottom-24 md:right-6 md:bottom-6 z-40 inline-flex items-center gap-2 rounded-full bg-res-navy p-3.5 md:px-4 md:py-3 font-semibold text-white shadow-lg ring-2 ring-white/70 hover:bg-res-teal-dark"
+        className="fixed right-4 bottom-24 md:right-6 md:bottom-6 z-40 inline-flex items-center gap-2 rounded-full bg-res-teal-dark p-3.5 md:px-4 md:py-3 font-semibold text-white shadow-lg ring-2 ring-white/70 hover:bg-res-navy"
       >
         <IconMessageCircle size={22} aria-hidden="true" /> <span className="sr-only md:not-sr-only">Chat</span>
       </button>

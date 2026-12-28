@@ -29,6 +29,13 @@ export const cityCostFaq = (city: string): Faq => ({
   link: { href: "/residential/pricing", label: "See plans and pricing" },
 });
 
+// Second question on every city page, for people searching "trash can valet near me".
+export const nearMeFaq = (city: string): Faq => ({
+  q: `Is there a trash can valet near me in ${city}?`,
+  a: `Yes. Doorstep Disposal is locally owned and serves ${city} every week. We take your cans to the curb the evening before pickup and bring them back after. Enter your ZIP code at the top of this page to check your street.`,
+  link: { href: "#check", label: "Check my address" },
+});
+
 // The first two answer, word for word, questions people
 // ask Google and AI assistants ("...takes my trash cans to the curb?", "...North County San Diego").
 export const faqs: Faq[] = [

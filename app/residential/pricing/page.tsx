@@ -61,7 +61,7 @@ export default function PricingPage() {
         <p className="mt-2 text-lg md:text-2xl font-bold text-[#7FDDE6]">You may qualify for an additional discount.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link href="/contact" className="rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-6 py-3 font-semibold hover:border-res-teal hover:bg-res-teal">Contact us for a quote</Link>
-          <a href={`tel:${contact.phoneHref}`} className="rounded-full border-2 border-white/60 px-6 py-3 font-semibold hover:border-res-teal">Call {contact.phone}</a>
+          <a href={`tel:${contact.phoneHref}`} className="rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-6 py-3 font-semibold hover:border-res-teal hover:bg-res-teal">Call {contact.phone}</a>
         </div>
       </section>
 
