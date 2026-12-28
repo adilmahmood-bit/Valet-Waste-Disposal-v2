@@ -131,7 +131,7 @@ function NextSteps({ zip, place, plan, dark, bar }: { zip?: string; place?: stri
   const contact = new URLSearchParams({ place: zip ?? place ?? "" }).toString();
   const button = "block w-full rounded-full border-2 px-5 py-3 text-center font-semibold transition-colors";
   const note = `mt-1.5 text-center text-xs ${dark ? "text-white/80" : "text-slate-600"}`;
-  const outline = `${button} ${bar ? "border-white/70 text-white hover:border-white hover:bg-white hover:text-res-navy" : dark ? "border-white/70 text-white hover:border-res-teal hover:text-res-teal" : "border-res-navy text-res-navy hover:bg-res-navy hover:text-white"}`;
+  const secondary = `${button} ${bar ? "border-white/70 text-white hover:border-white hover:bg-white hover:text-res-navy" : dark ? "border-res-teal-dark bg-res-teal-dark text-white hover:border-res-teal hover:bg-res-teal" : "border-res-teal-dark bg-res-teal-dark text-white hover:border-res-navy hover:bg-res-navy"}`;
   return (
     <div className="mt-3 grid gap-3">
       <div>
@@ -147,12 +147,12 @@ function NextSteps({ zip, place, plan, dark, bar }: { zip?: string; place?: stri
         <Link
           href={`/contact?${contact}`}
           onClick={() => trackEvent("choose_contact")}
-          className={outline}
+          className={secondary}
         >
           Contact us
         </Link>
         {chatbotOn && (
-          <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_CHAT))} className={outline}>Chat with us</button>
+          <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_CHAT))} className={secondary}>Chat with us</button>
         )}
       </div>
     </div>

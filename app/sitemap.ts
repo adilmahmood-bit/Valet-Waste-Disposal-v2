@@ -22,7 +22,7 @@ const updated = {
   blogIndex: "2026-12-22",
   valetHome: "2026-11-20",
   privacy: "2026-12-22",
-  about: "2026-12-24", // the /about and /contact pages on both sites
+  about: "2026-12-28", // the /about and /contact pages on both sites
 };
 const day = (iso: string) => new Date(iso);
 

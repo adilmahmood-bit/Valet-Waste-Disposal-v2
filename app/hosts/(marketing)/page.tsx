@@ -133,7 +133,7 @@ export default function HostsPage() {
           </div>
           <Link
             href="/hosts/portal"
-            className="mt-4 inline-flex items-center gap-2 rounded-full border-2 border-white/60 px-5 py-2.5 text-sm font-semibold text-shadow-none hover:border-res-teal hover:bg-white/10"
+            className="mt-4 inline-flex items-center gap-2 rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-5 py-2.5 text-sm font-semibold text-shadow-none hover:border-res-teal hover:bg-res-teal"
           >
             <IconDeviceMobile size={18} aria-hidden="true" /> See the host portal
           </Link>

@@ -39,7 +39,7 @@ export default function PlanCards() {
             </ul>
             <AddToCart
               plan={p.id}
-              className={`mt-6 text-center rounded-full px-5 py-3 font-semibold transition-colors ${p.mostPopular ? "bg-res-teal-dark text-white hover:bg-res-navy" : "border-2 border-res-navy hover:bg-res-navy hover:text-white"}`}
+              className="mt-6 text-center rounded-full bg-res-teal-dark px-5 py-3 font-semibold text-white transition-colors hover:bg-res-navy"
             />
           </div>
         );

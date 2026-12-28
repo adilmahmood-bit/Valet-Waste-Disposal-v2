@@ -302,7 +302,7 @@ export default function TrashDayPage() {
           </div>
           <a
             href="#holidays"
-            className="text-shadow-none mt-5 inline-block rounded-full bg-res-teal px-5 py-3 font-semibold text-white hover:bg-res-teal-dark"
+            className="text-shadow-none mt-5 inline-block rounded-full bg-res-teal-dark px-5 py-3 font-semibold text-white hover:bg-res-teal"
           >
             San Diego Trash Holiday Guide {year}
           </a>
@@ -402,7 +402,7 @@ export default function TrashDayPage() {
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <Link href="/residential/signup" className="rounded-full bg-res-teal-dark px-6 py-3 font-semibold text-white hover:bg-res-navy">Get started</Link>
-              <Link href="/residential/pricing" className="rounded-full border-2 border-res-navy px-6 py-3 font-semibold hover:bg-res-navy hover:text-white">See plans and pricing</Link>
+              <Link href="/residential/pricing" className="rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-6 py-3 font-semibold text-white hover:border-res-navy hover:bg-res-navy">See plans and pricing</Link>
             </div>
           </div>
 

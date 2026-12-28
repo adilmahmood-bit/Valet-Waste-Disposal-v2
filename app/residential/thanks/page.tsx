@@ -95,14 +95,14 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
         <div className="mt-8 rounded-2xl bg-res-mist p-5">
           <p className="font-semibold">After your first service</p>
           <p className="mt-1 text-slate-700">If you like how it goes, a Google review helps your neighbors find us.</p>
-          <a href={GOOGLE_REVIEW} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-full border-2 border-res-navy px-5 py-2.5 text-sm font-semibold hover:bg-res-navy hover:text-white">
+          <a href={GOOGLE_REVIEW} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-5 py-2.5 text-sm font-semibold text-white hover:border-res-navy hover:bg-res-navy">
             Review us on Google
           </a>
         </div>
       )}
 
       <div className="mt-8 flex flex-col sm:flex-row gap-3">
-        <Link href="/residential/signup/full?add=1" className="text-center rounded-full border-2 border-res-navy px-6 py-3 font-semibold hover:bg-res-navy hover:text-white">
+        <Link href="/residential/signup/full?add=1" className="text-center rounded-full border-2 border-res-teal-dark bg-res-teal-dark px-6 py-3 font-semibold text-white hover:border-res-navy hover:bg-res-navy">
           Add another property
         </Link>
         <Link href="/" className="text-center rounded-full px-6 py-3 font-semibold text-res-teal-dark">

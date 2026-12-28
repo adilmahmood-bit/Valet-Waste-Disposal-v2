@@ -124,7 +124,7 @@ function HaulerLink({ area }: { area: { url: string; linkLabel: string } }) {
       href={area.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="mt-3 inline-flex items-center gap-2 rounded-full bg-res-navy px-5 py-2.5 text-sm font-semibold text-white hover:bg-res-teal-dark"
+      className="mt-3 inline-flex items-center gap-2 rounded-full bg-res-teal-dark px-5 py-2.5 text-sm font-semibold text-white hover:bg-res-navy"
     >
       Look up your trash day <IconExternalLink size={16} aria-hidden="true" />
       <span className="sr-only">(opens the {area.linkLabel})</span>
