@@ -66,8 +66,7 @@ export function timelineOf(p: PortalProperty): string {
 // The newest visit photo: this week's, else the latest one in the history.
 export function latestPhotoOf(p: PortalProperty): { url: string; label: string; at: string } | null {
   const visits = [p.thisWeek?.back, p.thisWeek?.out, ...p.history.flatMap((h) => [h.back, h.out])];
-  for (const v of visits) if (v?.photoUrl) return { url: v.photoUrl, label: v.status === "cans_empty" ? "Cans empty" : v.type === "out" ? "Cans out" : "Back in", at: v.completedAt };
+  for (const v of visits) if (v?.photoUrl) return { url: v.photoUrl, label: v.status === "cans_empty" ? "Cans empty" : v.type === "out" ? "Cans out" : "Back in", at: visitTime(v) };
   return null;
 }
 
-export const photoTime = (iso: string) => dayTime(iso);
