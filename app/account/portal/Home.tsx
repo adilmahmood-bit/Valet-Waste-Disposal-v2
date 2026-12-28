@@ -6,7 +6,7 @@ import type { PortalRequest } from "@/lib/residential/portal-requests";
 import { residential } from "@/config/residential";
 import { REQUEST_LABEL } from "@/lib/residential/portal-requests";
 import { Card, P, Pill } from "./Shell";
-import { latestPhotoOf, photoTime, STATUS, statusOf, timelineOf } from "./status";
+import { latestPhotoOf, STATUS, statusOf, timelineOf } from "./status";
 
 const money = (n: number) => (Number.isInteger(Number(n)) ? `$${Number(n)}` : `$${Number(n).toFixed(2)}`);
 
@@ -152,7 +152,7 @@ export function Home({
                       <>
                         {photo.label}
                         <br />
-                        {photoTime(photo.at)}
+                        {photo.at}
                       </>
                     ) : (
                       "Photos appear after each visit."
