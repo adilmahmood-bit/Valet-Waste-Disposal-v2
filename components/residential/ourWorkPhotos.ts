@@ -10,9 +10,19 @@ export const workPhotos: WorkPhoto[] = [
     alt: "Light blue recycling can and gray trash can at the curb in front of a blue single-story home in the College Area, San Diego",
   },
   {
-    src: "/our-work/trash-can-valet-old-town-san-diego.jpg", w: 1280, h: 960, area: "Old Town, San Diego",
-    caption: "The hillside of Old Town, San Diego: these steps made trash day hard for our senior customer. Now we take care of it every week.",
-    alt: "Gray City of San Diego trash can at the curb at night beside brick steps leading up to a hillside home in Old Town, San Diego",
+    src: "/our-work/trash-can-valet-old-town-hillside.jpg", w: 1280, h: 960, area: "Old Town, San Diego",
+    caption: "The hillside of Old Town, San Diego: the steps here made trash day hard for our senior customer. Now we take care of it every week.",
+    alt: "Green waste, recycling and trash cans lined up at the curb in front of hillside homes with brick steps in Old Town, San Diego",
+  },
+  {
+    src: "/our-work/trash-can-valet-mission-hills-san-diego.jpg", w: 1280, h: 960, area: "Mission Hills, San Diego",
+    caption: "Mission Hills, San Diego: trash, green waste and recycling at the curb the evening before pickup.",
+    alt: "Gray trash can, green waste can and blue recycling can at the curb in front of a white Spanish-style home in Mission Hills, San Diego",
+  },
+  {
+    src: "/our-work/trash-can-valet-middletown-san-diego.jpg", w: 1280, h: 960, area: "Middletown, San Diego",
+    caption: "Middletown, San Diego: all three cans lined up and ready for the morning truck.",
+    alt: "Green waste, recycling and trash cans at the curb in front of a gray home with a white picket fence in Middletown, San Diego",
   },
   {
     src: "/our-work/trash-can-valet-solana-beach.jpg", w: 1280, h: 960, area: "Solana Beach",
