@@ -13,7 +13,7 @@ const updated = {
   home: "2026-12-30",
   pricing: "2026-12-24",
   serviceArea: "2026-12-28",
-  cities: "2026-12-28", // every city page
+  cities: "2026-12-30", // every city page
   northCounty: "2026-12-22",
   seniors: "2026-12-28",
   faq: "2026-12-28",
