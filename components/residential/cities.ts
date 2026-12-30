@@ -67,6 +67,14 @@ export const allCityPages: CityPage[] = [
     ],
     strHeavy: false,
     photo: { position: "50% 80%", file: "san-diego-bay-skyline" },
+    workPhotos: {
+      heading: "Our work in San Diego",
+      note: "Real photos from our San Diego routes.",
+      shots: [
+        { src: "/our-work/trash-can-valet-old-town-hillside.jpg", alt: "Green waste, recycling and trash cans lined up at the curb in front of hillside homes with brick steps in Old Town, San Diego", caption: "The hillside of Old Town: the steps here made trash day hard for our senior customer. Now we take care of it every week." },
+        { src: "/our-work/trash-can-valet-college-area.jpg", alt: "Light blue recycling can and gray trash can at the curb in front of a blue single-story home in the College Area, San Diego", caption: "College Area: recycling and trash at the curb and ready for pickup." },
+      ],
+    },
   },
   // Escondido: only the ZIPs in residential.serviceZips are listed (92025 added by Adil 2026-12-01).
   {
@@ -549,6 +557,14 @@ export const allCityPages: CityPage[] = [
     ],
     strHeavy: true,
     photo: { position: "50% 50%" },
+    workPhotos: {
+      heading: "Our work in Uptown",
+      note: "Real photos from our Uptown routes.",
+      shots: [
+        { src: "/our-work/trash-can-valet-mission-hills-san-diego.jpg", alt: "Gray trash can, green waste can and blue recycling can at the curb in front of a white Spanish-style home in Mission Hills, San Diego", caption: "Mission Hills: trash, green waste and recycling at the curb the evening before pickup." },
+        { src: "/our-work/trash-can-valet-middletown-san-diego.jpg", alt: "Green waste, recycling and trash cans at the curb in front of a gray home with a white picket fence in Middletown, San Diego", caption: "Middletown: all three cans lined up and ready for the morning truck." },
+      ],
+    },
   },
   {
     slug: "north-park",
@@ -580,6 +596,13 @@ export const allCityPages: CityPage[] = [
     ],
     strHeavy: false,
     photo: { position: "50% 45%" },
+    workPhotos: {
+      heading: "Our work in North Park",
+      note: "Real photo from our North Park route.",
+      shots: [
+        { src: "/our-work/trash-can-valet-north-park.jpg", alt: "City of San Diego green waste, recycling and trash cans lined up at the curb in North Park, San Diego for trash day", caption: "All three City of San Diego cans out and ready for collection day." },
+      ],
+    },
   },
   {
     slug: "coronado",

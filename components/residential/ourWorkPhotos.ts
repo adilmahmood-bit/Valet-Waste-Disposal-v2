@@ -55,7 +55,7 @@ export const workPhotos: WorkPhoto[] = [
     alt: "City of Carlsbad trash and recycling cans at the curb at dusk the evening before pickup, Carlsbad Village area",
   },
   {
-    src: "/our-work/trash-can-valet-golden-hill.jpg", w: 720, h: 1280, area: "Golden Hill, San Diego",
+    src: "/our-work/trash-can-valet-golden-hill-san-diego.jpg", w: 720, h: 1280, area: "Golden Hill, San Diego",
     caption: "Golden Hill, San Diego: recycling out for a hillside townhome, with a photo at every stop.",
     alt: "Recycling can set at the curb on a hillside townhome street in Golden Hill, San Diego, with a view toward the mountains",
   },

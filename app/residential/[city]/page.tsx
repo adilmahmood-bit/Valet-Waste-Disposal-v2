@@ -137,7 +137,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
                 {city.workPhotos.shots.map((s) => (
                   <li key={s.src}>
                     <figure className="lift overflow-hidden rounded-2xl border border-slate-200">
-                      <Image src={s.src} alt={s.alt} width={1280} height={720} sizes="(min-width: 640px) 720px, 100vw" className="aspect-video w-full object-cover" />
+                      <Image src={s.src} alt={s.alt} width={1280} height={960} sizes={city.workPhotos!.shots.length > 1 ? "(min-width: 768px) 360px, (min-width: 640px) 50vw, 100vw" : "(min-width: 768px) 720px, 100vw"} className="aspect-[4/3] w-full object-cover" />
                       <figcaption className="p-3 text-sm text-slate-700">{s.caption}</figcaption>
                     </figure>
                   </li>
