@@ -17,3 +17,6 @@ export function siteForHost(host: string | null | undefined): Site {
 }
 
 export const siteUrl = (site: Site) => (site === "valet" ? VALET : DOORSTEP);
+
+// Set by proxy.ts on Adil's and Adnan's own browsers; analytics leave out any browser that has it (lib/client/gtag.ts).
+export const SKIP_COOKIE = "skip_analytics";

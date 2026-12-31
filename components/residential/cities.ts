@@ -176,7 +176,7 @@ export const allCityPages: CityPage[] = [
   {
     slug: "oceanside",
     name: "Oceanside",
-    zips: ["92054", "92056", "92057", "92058"],
+    zips: ["92054", "92056", "92057"],
     intro:
       "Trash can valet for Oceanside homes, from the beach neighborhoods to the inland ZIPs. We roll your cans to the curb the evening before pickup and bring them back after.",
     localHeading: "Trash day in Oceanside",
@@ -194,7 +194,7 @@ export const allCityPages: CityPage[] = [
     faqs: [
       {
         q: "Do you serve all of Oceanside?",
-        a: "Yes. We serve all four Oceanside ZIP codes: 92054, 92056, 92057 and 92058.",
+        a: "We serve most of it: ZIP codes 92054, 92056 and 92057. We do not serve 92058 right now, but you can join the waitlist.",
       },
       {
         q: "Can you handle cans for my Oceanside vacation rental?",

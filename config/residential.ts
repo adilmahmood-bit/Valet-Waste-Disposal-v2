@@ -226,8 +226,8 @@ export const residential = {
     "92083", "92091", "92092", "92093", "92096", "92109", "92111", "92117",
     "92121", "92122", "92126", "92127", "92128", "92129", "92130", "92131",
     "92145", "92161",
-    // Coastal North County: the rest of Oceanside
-    "92054", "92057", "92058",
+    // Coastal North County: Oceanside (92058 taken out by Adil 2026-12-30)
+    "92054", "92057",
     // Coastal San Diego: Point Loma, Ocean Beach; Bay Park / West Clairemont / east Mission Bay
     "92106", "92107", "92110",
     // Central San Diego, added by Adil 2026-11-03: Downtown, Uptown (Hillcrest, Mission Hills, Bankers Hill), North Park

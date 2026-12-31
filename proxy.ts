@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { posts } from "@/lib/blog";
-import { VALET, DOORSTEP, siteForHost } from "@/lib/sites";
+import { VALET, DOORSTEP, SKIP_COOKIE, siteForHost } from "@/lib/sites";
 
 // One app, two websites. The domain a visitor came in on decides what they see.
 //
@@ -26,7 +26,22 @@ function moved(req: NextRequest, base: string, path: string) {
   return NextResponse.redirect(new URL(`${path}${req.nextUrl.search}`, base), 301);
 }
 
+// Keeps our own visits out of the analytics. ?analytics=off on either site marks that browser (each domain has
+// its own cookie), ?analytics=on unmarks it, and opening the admin while signed in marks it again.
+// Set here and not in the page because Safari deletes anything a page saves after 7 days without a visit.
+function markOwnBrowser(req: NextRequest, res: NextResponse) {
+  const choice = req.nextUrl.searchParams.get("analytics");
+  const signedIn = under(req.nextUrl.pathname, "/admin") && req.cookies.has("vwd_admin");
+  if (choice === "on") res.cookies.delete(SKIP_COOKIE);
+  else if (choice === "off" || signedIn) res.cookies.set(SKIP_COOKIE, "1", { path: "/", sameSite: "lax", maxAge: 400 * 86_400 });
+  return res;
+}
+
 export function proxy(req: NextRequest) {
+  return markOwnBrowser(req, route(req));
+}
+
+function route(req: NextRequest) {
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   const site = siteForHost(host);
   const path = req.nextUrl.pathname;
