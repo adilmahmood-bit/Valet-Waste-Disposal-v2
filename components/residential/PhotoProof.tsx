@@ -1,30 +1,31 @@
 import Image from "next/image";
 import { IconCamera } from "@tabler/icons-react";
 
-// Cans out / cans back strip near the top of the homes and hosts pages. Real photos from
-// our Carlsbad route, picked by Adil 2026-12-22. The stamp on each shows what customers see in their
+// Cans out / cans back strip near the top of the homes and hosts pages. Photos from
+// our San Diego route, picked by Adil 2026-12-31. In the "back" photo AI moved the blue can to sit centered,
+// so the section doesn't call them "real photos". The stamp on each shows what customers see in their
 // account; its address and times are an example set by Adil, and the section says so.
-const EXAMPLE_ADDRESS = ["250 N Pacific St", "Oceanside, CA 92054"];
+const EXAMPLE_ADDRESS = ["250 N Pacific St", "San Diego, CA 92109"];
 const shots = [
   {
-    src: "/our-work/trash-can-valet-carlsbad-village.jpg",
+    src: "/our-work/trash-can-valet-north-park.jpg",
     label: "Cans out",
     when: "The evening before pickup",
     stamp: "Wed 5:03 PM",
-    alt: "City of Carlsbad trash and recycling cans at the curb at dusk the evening before trash day",
-    w: 1280,
-    h: 720,
-    position: "30% 50%",
+    alt: "Green, blue and gray City of San Diego cans lined up at the curb in front of a home",
+    w: 720,
+    h: 1280,
+    position: "50% 32%",
   },
   {
-    src: "/our-work/trash-can-valet-carlsbad-village-back.jpg",
+    src: "/our-work/trash-can-valet-san-diego-back.jpg",
     label: "Cans back",
     when: "After the truck comes",
     stamp: "Thu 1:53 PM",
-    alt: "City of Carlsbad trash, recycling and green waste cans lined up back in a side yard after pickup",
-    w: 720,
-    h: 1280,
-    position: "50% 45%",
+    alt: "Green, blue and gray cans lined up back in their spot against a wood fence after pickup",
+    w: 1125,
+    h: 2000,
+    position: "50% 46%",
   },
 ];
 
@@ -40,7 +41,7 @@ export default function PhotoProof() {
           <p className="mt-2 md:text-lg">
             We take a photo when your cans go out and another when they&apos;re back. See them anytime in your online account.
           </p>
-          <p className="mt-2 text-sm text-res-navy/75">Real photos from our Carlsbad route. The address and times on them are an example.</p>
+          <p className="mt-2 text-sm text-res-navy/75">Photos from our San Diego route. The address and times on them are an example.</p>
         </div>
         <ul className="grid grid-cols-2 gap-3 md:gap-5">
           {shots.map((s) => (
